@@ -3211,6 +3211,8 @@ var PF = (function(){
   // (Images → Transformations, хост img.poont.space). Оригинал не трогаем: в базе
   // остаётся прежняя ссылка, а размер выбирается при показе. Старые ссылки
   // pub-….r2.dev понимаются так же. Не наше хранилище — ссылка как есть.
+  // Размеры — только 400, 800 и 1200 (как в мини-аппе и на публичной странице): каждый
+  // размер каждого фото Cloudflare считает в месячный лимит, меньше размеров — меньше расход.
   var IMG_ORIGIN = 'https://img.poont.space';
   function photoUrl(u, w){
     u = String(u || '');
@@ -4703,7 +4705,7 @@ var PF = (function(){
     var need = PHOTOS_MIN - photos.length;
     var thumbs = photos.map(function(u, pi){
       return '<div class="ph-thumb" draggable="true" data-pi="'+pi+'">' +
-        '<img src="'+esc(photoUrl(u, 320))+'" alt="">' +
+        '<img src="'+esc(photoUrl(u, 400))+'" alt="">' +
         (pi === 0 ? '<span class="ph-cover">обложка</span>' : '') +
         '<button class="ph-del" data-url="'+esc(u)+'" type="button" aria-label="Удалить фото">×</button></div>';
     }).join('');
@@ -4946,7 +4948,7 @@ var PF = (function(){
       var card = document.createElement('div');
       card.className = 'listing-card';
       var photo = (Array.isArray(h.photos) && h.photos[0])
-        ? '<div class="listing-photo"><img src="'+esc(photoUrl(h.photos[0], 600))+'" alt="" loading="lazy"></div>'
+        ? '<div class="listing-photo"><img src="'+esc(photoUrl(h.photos[0], 800))+'" alt="" loading="lazy"></div>'
         : '<div class="listing-photo listing-photo-empty">Нет фото</div>';
       var meta = [hallTypeLabel(h.hallType), h.capacity ? 'до '+h.capacity+' чел.' : '', h.areaM2 ? h.areaM2+' м²' : ''].filter(Boolean).join(' · ');
       card.innerHTML =
@@ -8038,7 +8040,7 @@ var PF = (function(){
         ['Описание', clip(h.description, 180), 'нет — пара фраз помогает выбрать пространство'] ]);
       case 'media':
         var ph = h.photos || [];
-        var thumbs = ph.slice(0, 5).map(function(u){ return '<img src="' + esc(photoUrl(u, 160)) + '" alt="" loading="lazy">'; }).join('');
+        var thumbs = ph.slice(0, 5).map(function(u){ return '<img src="' + esc(photoUrl(u, 400)) + '" alt="" loading="lazy">'; }).join('');
         var extra = [h.videoTourUrl ? 'видео-тур' : '', h.tour3dUrl ? '3D-тур' : ''].filter(Boolean).join(', ');
         return (thumbs ? '<div class="sc-thumbs">' + thumbs + '</div>' : '') +
           (ph.length ? esc(ph.length + ' фото') + (ph.length < PHOTOS_MIN ? ' · добавьте ещё ' + (PHOTOS_MIN - ph.length) + ' — нужно минимум ' + PHOTOS_MIN : '') : emptyLine('Нет ни одного фото — без них пространство почти не выбирают')) +
