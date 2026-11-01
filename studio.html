@@ -986,6 +986,8 @@
   .ph-thumb{position:relative;aspect-ratio:4/3;border-radius:var(--r-sm);overflow:hidden;background:var(--surface-2);border:1px solid var(--line);cursor:grab;}
   .ph-thumb img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;}
   .ph-thumb.dragging{opacity:.4;}
+  .ph-thumb{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+  .ph-thumb.lifted{z-index:3;box-shadow:0 10px 24px rgba(17,19,24,.35);outline:2px solid var(--accent);transition:none;}
   .ph-thumb.target{outline:2px solid var(--accent);outline-offset:1px;}
   .ph-cover{position:absolute;left:6px;bottom:6px;background:rgba(17,19,24,.72);color:#fff;font-size:10px;font-weight:600;padding:2px 6px;border-radius:4px;pointer-events:none;}
   .ph-del{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;border:none;background:rgba(17,19,24,.72);color:#fff;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;}
@@ -1481,6 +1483,8 @@
      это отняло бы у владельца щипковый зум. */
   @media (pointer:coarse){
     .row input,.row select,.row textarea,.pg-bar input,.hours-day input,.fld input,.fld textarea{font-size:var(--fs-lg);}
+    /* Любое поле ввода: шрифт мельче 16px iPhone при касании приближает страницу. */
+    input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:max(16px, 1em) !important;}
   }
   .row .name{flex:1 1 100%;min-width:0;}
   .row .num{width:96px;}
@@ -3290,7 +3294,7 @@ var PF = (function(){
     var parts = onlyPeople ? [] : [hasOwnRate ? (hasRules ? 'от ' : '') + p.rate + ' ' + CUR + '/ч' : 'цена не указана'];
     if(p.guestPricing) parts.push(gpSummary(p.guestPricing));
     if(hasRules && !onlyPeople) parts.push('цены по часам');
-    if(hasMin) parts.push('мин. ' + (p.minBookingMin/60) + ' ч');
+    if(hasMin) parts.push('мин. ' + durLabel(p.minBookingMin));
     if(hasCap) parts.push('до ' + p.capacity + ' чел.');
     if(hasStand) parts.push('стоя ' + p.standingCapacity);
     if(hasSeat) parts.push('сидя ' + p.seatedCapacity);
@@ -3902,7 +3906,12 @@ var PF = (function(){
   function pmCap(h, p){ return Number.isInteger(p.capacity) ? p.capacity : h.capacity; }
   function pmModel(p){ return p.guestPricing && p.guestPricing.mode === 'perPerson' ? 'guest' : 'hour'; }
   function pmRent(p){ return gpRentApplies(p.guestPricing); }
-  function pmStudioMin(){ return settingsDraft.minBookingMin === 30 ? 30 : 60; }
+  // Минимум — любое число минут; при бронировании округляется до шага начала пространства.
+  function pmMinFact(h, min){
+    var st = [15, 30, 60].indexOf(h && h.slotStepMin) >= 0 ? h.slotStepMin : (settingsDraft.slotStep || 60);
+    return min > 0 && min % st ? ' Брони начинаются ' + startEvery(st) + ', поэтому фактически — ' + durLabel(effMinOf(min, st)) + '.' : '';
+  }
+  function pmStudioMin(){ return Number.isInteger(settingsDraft.minBookingMin) ? settingsDraft.minBookingMin : 60; }
   function pmMinTxt(m){ return m < 60 ? m + ' мин' : (m % 60 ? String(m / 60).replace('.', ',') : m / 60) + ' ч'; }
   function pmPl(n, a, b, c){ var m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c); }
   function pmFrom(n){ return 'от ' + n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'гостя' : 'гостей'); }
@@ -4024,6 +4033,9 @@ var PF = (function(){
       e.rate = model === 'hour' ? 'Укажите цену за час — без неё цель не показать клиенту' : 'Укажите аренду за час или выберите «Только за гостей»';
     }
     if(p.capacity != null && !(Number.isInteger(p.capacity) && p.capacity >= 1 && p.capacity <= 1000)) e.capacity = 'Гостей максимум — целое от 1 до 1000';
+    if(p.minBookingMin != null && !(Number.isInteger(p.minBookingMin) && p.minBookingMin >= 1 && p.minBookingMin <= 480)) e.minM = 'Минимальная бронь — от 1 до 480 минут';
+    if(p.bufferMin != null && !(Number.isInteger(p.bufferMin) && p.bufferMin >= 0 && p.bufferMin <= 120)) e.packM = 'Время на сборы — от 0 до 120 минут';
+    if(p.prepMin != null && !(Number.isInteger(p.prepMin) && p.prepMin >= 0 && p.prepMin <= 240)) e.prepM = 'Подготовка — от 0 до 240 минут';
     if(g && g.mode === 'extra'){
       if(!(Number.isInteger(g.included) && g.included >= 1)) e.included = 'Сколько гостей входит в цену — хотя бы 1';
       else if(cap >= 1 && g.included >= cap) e.included = 'Это не меньше максимума (' + cap + ') — доплата никогда не сработает. Уменьшите число или увеличьте максимум.';
@@ -4255,16 +4267,15 @@ var PF = (function(){
     html += '</div>';
 
     // ---- Бронирование ----
-    var minOpts = [['inherit','Как у площадки · ' + pmMinTxt(pmStudioMin())],[30,'30 мин'],[60,'1 ч'],[120,'2 ч'],[180,'3 ч'],[240,'4 ч']];
-    if(Number.isInteger(p.minBookingMin) && [30,60,120,180,240].indexOf(p.minBookingMin) === -1) minOpts.push([p.minBookingMin, pmMinTxt(p.minBookingMin)]);
+    // Минуты — свободным числом; пустое поле — «как у площадки» (значение площадки — в подсказке).
+    var asStudio = function(v){ return 'Пусто — как у площадки: ' + (v ? durLabel(v) : 'нет') + '.'; };
     html += '<div class="pm-blk"><div class="pm-blk-h"><h4>Бронирование</h4><span>Правила для этой цели</span></div>' +
-      pmRow('Минимальная бронь', pmSeg('minH', minOpts, Number.isInteger(p.minBookingMin) ? p.minBookingMin : 'inherit')) +
-      pmRow('Время на сборы', pmSeg('pack', [['inherit', 'Как у площадки · ' + (settingsDraft.bufferMin ? durLabel(settingsDraft.bufferMin) : 'нет')]]
-          .concat(withOwn(PACK_OPTS, p.bufferMin)), Number.isInteger(p.bufferMin) ? p.bufferMin : 'inherit'),
-        { small:'в конце брони клиента' }) +
-      pmRow('Подготовка', pmSeg('prep', [['inherit', 'Как у площадки · ' + (settingsDraft.prepMin ? durLabel(settingsDraft.prepMin) : 'нет')]]
-          .concat(withOwn([[0, 'Нет'], [15, '15 мин'], [30, '30 мин'], [60, '1 ч'], [120, '2 ч']], p.prepMin)), Number.isInteger(p.prepMin) ? p.prepMin : 'inherit'),
-        { small:'перерыв после брони', hint:'После праздника обычно нужно больше времени, чем после съёмки.' }) +
+      pmRow('Минимальная бронь', pmIn('minM', p.minBookingMin, { int:true, sm:true, ph:String(pmStudioMin()), bad:e.minM, label:'Минимальная бронь, минут' }) + '<span class="pm-u">мин</span>',
+        { err:e.minM, hint:asStudio(pmStudioMin()) + pmMinFact(h, Number.isInteger(p.minBookingMin) ? p.minBookingMin : pmStudioMin()) }) +
+      pmRow('Время на сборы', pmIn('packM', p.bufferMin, { int:true, sm:true, ph:String(settingsDraft.bufferMin || 0), bad:e.packM, label:'Время на сборы, минут' }) + '<span class="pm-u">мин</span>',
+        { small:'в конце брони клиента', err:e.packM, hint:asStudio(settingsDraft.bufferMin) }) +
+      pmRow('Подготовка', pmIn('prepM', p.prepMin, { int:true, sm:true, ph:String(settingsDraft.prepMin || 0), bad:e.prepM, label:'Подготовка, минут' }) + '<span class="pm-u">мин</span>',
+        { small:'перерыв после брони', err:e.prepM, hint:asStudio(settingsDraft.prepMin) + ' После праздника обычно нужно больше времени, чем после съёмки.' }) +
       pmRow('Подтверждение', pmSeg('confirm', [['inherit','Как у площадки · ' + (settingsDraft.autoConfirm ? 'сразу' : 'вручную')],['yes','Сразу'],['no','Вручную']], p.autoConfirm == null ? 'inherit' : p.autoConfirm ? 'yes' : 'no'),
         { hint:p.autoConfirm == null ? '' : p.autoConfirm ? 'Бронь сразу встаёт в расписание.' : 'Каждая заявка ждёт вашего ответа.' }) +
       (pmRent(p) ? pmRow('Целый день', pmIn('dayPct', p.fullDayDiscountPct, { int:true, sm:true, ph:'0', bad:e.dayPct }) + '<span class="pm-u">% скидки на бронь в 8 часов</span>',
@@ -4459,7 +4470,7 @@ var PF = (function(){
       if(o.own){ p.extras = p.extras || []; p.extras.push({ label:o.own, qty:null }); }
       else { p.equipment = p.equipment || []; p.equipment.push(o.it.code); }
       PM.hi = -1; pmRerender(i);
-      var nq = document.getElementById('pmEqQ'); if(nq){ nq.value = ''; nq.focus(); }
+      var nq = document.getElementById('pmEqQ'); if(nq) nq.value = '';
     }
     q.addEventListener('input', function(e){ e.stopPropagation(); PM.hi = 0; draw(); });
     q.addEventListener('keydown', function(e){
@@ -4484,6 +4495,9 @@ var PF = (function(){
     else if(f === 'xprice') g.price = pmNum(raw);
     else if(f === 'standingCapacity' || f === 'seatedCapacity') p[f] = pmInt(raw);
     else if(f === 'dayPct') p.fullDayDiscountPct = pmInt(raw);
+    else if(f === 'minM') p.minBookingMin = pmInt(raw);
+    else if(f === 'packM') p.bufferMin = pmInt(raw);
+    else if(f === 'prepM') p.prepMin = pmInt(raw);
     else if(/^tp\d+$/.test(f)) g.tiers[+f.slice(2)].price = pmNum(raw);
     else if(/^tf\d+$/.test(f)) g.tiers[+f.slice(2)].from = pmInt(raw);
     else if(/^pkh\d+$/.test(f)) p.packages[+f.slice(3)].hours = pmNum(raw);
@@ -4535,7 +4549,7 @@ var PF = (function(){
     if(act === 'offer'){
       hallPurposes(h).push({ code:PM.code, rate:null, minBookingMin:null, capacity:null, standingCapacity:null, seatedCapacity:null,
         equipment:[], equipmentQty:{}, extras:[], packages:[], priceRules:null, guestPricing:null, autoConfirm:null, fullDayDiscountPct:null, active:true });
-      pmRerender(i); var rf = document.getElementById('pm-f-rate'); if(rf) rf.focus(); return;
+      pmRerender(i); return;
     }
     if(!p) return;
     if(act === 'active'){ p.active = a.checked; pmRerender(i); return; }
@@ -4560,7 +4574,7 @@ var PF = (function(){
     if(act === 'grent'){ p.guestPricing.withRent = a.checked; pmRerender(i); return; }
     if(act === 'tadd'){ var t = p.guestPricing.tiers, last = t[t.length - 1]; t.push({ from:(last.from || 1) + 1, price:Math.max(0, (last.price || 1) - 1) }); pmRerender(i); return; }
     if(act === 'tdel'){ p.guestPricing.tiers.splice(+a.dataset.k, 1); pmRerender(i); return; }
-    if(act === 'pkadd'){ p.packages = p.packages || []; p.packages.push({ hours:3, price:null }); pmRerender(i); var pk = document.getElementById('pm-f-pkp' + (p.packages.length - 1)); if(pk) pk.focus(); return; }
+    if(act === 'pkadd'){ p.packages = p.packages || []; p.packages.push({ hours:3, price:null }); pmRerender(i); return; }
     if(act === 'pkdel'){ p.packages.splice(+a.dataset.k, 1); pmRerender(i); return; }
     if(act === 'grid'){
       if(PM.grid && PG.dirty){ var ge = pmApplyGrid(i); if(ge){ pmToast(ge); return; } }
@@ -4601,7 +4615,7 @@ var PF = (function(){
       if(prev >= 0 && prev !== i) renderHallPurposes(prev);
       renderHallPurposes(i);
       var el = document.querySelector('.hall-purposes[data-i="' + i + '"] .pm-in.bad, .hall-purposes[data-i="' + i + '"] .pm-pk-i.bad input');
-      if(el){ el.focus({ preventScroll:true }); el.scrollIntoView({ block:'center', behavior: scReduced() ? 'auto' : 'smooth' }); }
+      if(el) el.scrollIntoView({ block:'center', behavior: scReduced() ? 'auto' : 'smooth' });
       pmToast('Проверьте отмеченные поля в «' + purposeLabel(bad.code) + '»');
       return Promise.reject(new Error('validation'));
     }
@@ -4707,7 +4721,7 @@ var PF = (function(){
           (need > 0 ? 'нужно ещё ' + need : 'можно ещё ' + left) + '</span></button>';
     }
     box.innerHTML = (photos.length ? '<div class="ph-grid">' + thumbs + '</div>' : '') + zone +
-      (photos.length > 1 ? '<div class="ph-hint">Перетащите фото, чтобы поменять порядок. Первое — обложка.</div>' : '') +
+      (photos.length > 1 ? '<div class="ph-hint"><span class="ph-t-drag">Перетащите фото, чтобы поменять порядок.</span><span class="ph-t-touch">Удерживайте фото и перетащите, чтобы поменять порядок.</span> Первое — обложка.</div>' : '') +
       (st.msg ? '<div class="ph-msg ' + st.kind + '" role="alert">' + esc(st.msg) + '</div>' : '');
 
     box.querySelectorAll('.ph-del').forEach(function(b){
@@ -4734,7 +4748,70 @@ var PF = (function(){
       e.preventDefault(); depth = 0; over(false);
       if(drop && e.dataTransfer.files.length) uploadHallPhotos(i, e.dataTransfer.files);
     };
-    // Порядок — перетаскиванием превью между собой.
+    // Телефон: HTML-перетаскивание на касаниях не работает. Долгое нажатие (0,35 с) поднимает
+    // фото, дальше оно едет за пальцем; отпустили над другим фото — встаёт на его место.
+    // Сдвинули палец раньше — это прокрутка страницы, фото не трогаем.
+    var lp = null;
+    var lpReset = function(){
+      if(!lp) return;
+      clearTimeout(lp.timer);
+      lp.el.classList.remove('lifted'); lp.el.style.transform = '';
+      box.querySelectorAll('.ph-thumb.target').forEach(function(x){ x.classList.remove('target'); });
+      lp = null;
+    };
+    var lpTarget = function(x, y){
+      lp.el.style.visibility = 'hidden';
+      var hit = document.elementFromPoint(x, y);
+      lp.el.style.visibility = '';
+      var t = hit && hit.closest ? hit.closest('.ph-thumb') : null;
+      return t && box.contains(t) && t !== lp.el ? t : null;
+    };
+    box.querySelectorAll('.ph-thumb').forEach(function(el){
+      el.addEventListener('touchstart', function(e){
+        if(e.touches.length !== 1 || e.target.closest('.ph-del')) return;
+        var t = e.touches[0];
+        lpReset();
+        lp = { el:el, from:+el.dataset.pi, x:t.clientX, y:t.clientY, on:false, to:null };
+        lp.timer = setTimeout(function(){
+          if(!lp) return;
+          lp.on = true; el.classList.add('lifted');
+          if(navigator.vibrate) try{ navigator.vibrate(10); }catch(_){}
+        }, 350);
+      }, { passive:true });
+    });
+    // Блок не пересоздаётся при перерисовке: прошлые обработчики снимаем, иначе они копились бы
+    // и одно перетаскивание сохранялось бы несколько раз.
+    if(box._phTouch){
+      box.removeEventListener('touchmove', box._phTouch.move);
+      box.removeEventListener('touchend', box._phTouch.end);
+      box.removeEventListener('touchcancel', box._phTouch.cancel);
+    }
+    box._phTouch = {};
+    box._phTouch.move = function(e){
+      if(!lp) return;
+      var t = e.touches[0], dx = t.clientX - lp.x, dy = t.clientY - lp.y;
+      if(!lp.on){ if(Math.abs(dx) > 8 || Math.abs(dy) > 8) lpReset(); return; }
+      e.preventDefault();   // поднятое фото едет за пальцем, страница стоит
+      lp.el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.06)';
+      var tg = lpTarget(t.clientX, t.clientY);
+      box.querySelectorAll('.ph-thumb.target').forEach(function(x){ if(x !== tg) x.classList.remove('target'); });
+      if(tg) tg.classList.add('target');
+      lp.to = tg ? +tg.dataset.pi : null;
+    };
+    box._phTouch.end = function(){
+      if(!lp) return;
+      var from = lp.from, to = lp.to, moved = lp.on && to != null && to !== from;
+      lpReset();
+      if(!moved) return;
+      var arr = (h.photos||[]).slice();
+      arr.splice(to, 0, arr.splice(from, 1)[0]);
+      saveHallPhotos(i, arr);
+    };
+    box._phTouch.cancel = lpReset;
+    box.addEventListener('touchmove', box._phTouch.move, { passive:false });
+    box.addEventListener('touchend', box._phTouch.end);
+    box.addEventListener('touchcancel', box._phTouch.cancel);
+    // Компьютер: порядок — перетаскиванием превью между собой.
     var dragFrom = null;
     box.querySelectorAll('.ph-thumb').forEach(function(el){
       el.addEventListener('dragstart', function(e){ dragFrom = +el.dataset.pi; el.classList.add('dragging'); try{ e.dataTransfer.setData('text/x-ph', el.dataset.pi); e.dataTransfer.effectAllowed = 'move'; }catch(_){} });
@@ -5693,7 +5770,8 @@ var PF = (function(){
         if(sm >= r.from && sm < r.to){ if(r.minMin != null) minMin = r.minMin; break; }
       }
     }
-    return Math.max(1, Math.ceil(minMin / QB.slotMin));
+    var st = qbHallStep(hall);   // минимум — любое число минут, до шага начала округляется вверх (как сервер)
+    return Math.max(1, Math.ceil(Math.ceil(minMin / st) * st / QB.slotMin));
   }
   function qbCellState(hallId, slot){
     var w = qbDayWindow(QB.date, qbHallById(hallId));
@@ -8449,7 +8527,7 @@ var PF = (function(){
       onPick([b.getAttribute('data-' + P + 'pick')], '');
     }; });
     var op = scope.querySelector('[data-' + P + 'other-open]');
-    if(op) op.onclick = function(){ onOpen(); var i = $(P + 'Other'); if(i) i.focus(); };
+    if(op) op.onclick = function(){ onOpen(); };
     var inp = $(P + 'Other'), go = scope.querySelector('[data-' + P + 'other-go]');
     if(inp){
       inp.oninput = function(){ onOther(this.value); };
@@ -9146,12 +9224,20 @@ var PF = (function(){
   var PACK_OPTS = [[0, 'Нет'], [5, '5 мин'], [10, '10 мин'], [15, '15 мин'], [20, '20 мин'], [30, '30 мин']];
   var PREP_OPTS = [[0, 'Нет'], [15, '15 мин'], [30, '30 мин'], [60, '1 ч']];
   function withOwn(opts, v){ return opts.some(function(o){ return o[0] === v; }) || !Number.isInteger(v) ? opts : opts.concat([[v, durLabel(v)]]); }
+  // Минимум владелец задаёт любым числом минут; при бронировании он округляется вверх до шага
+  // начала брони (сервер — lib/rules.js minDurationFor). Подсказка — когда округление что-то меняет.
+  function effMinOf(min, step){ return Math.ceil(min / step) * step; }
+  function minWarnHtml(min, step){
+    if(!(min > 0) || !(min % step)) return '';
+    return '<div class="bk-warn">Брони начинаются ' + startEvery(step) + ', поэтому минимум ' + durLabel(min) + ' фактически — ' + durLabel(effMinOf(min, step)) + '.</div>';
+  }
   function startEvery(step){ return step === 60 ? 'ровно в час' : 'каждые ' + step + ' мин'; }
   function prepWarnHtml(prep, step){
     if(!prep || !(prep % step)) return '';
     var real = Math.ceil(prep / step) * step;
+    var fine = prep % 30 === 0 ? 30 : prep % 15 === 0 ? 15 : 0;   // шаг, при котором подготовка ляжет точно
     return '<div class="bk-warn">Брони начинаются ' + startEvery(step) + ', поэтому подготовка ' + durLabel(prep) +
-      ' фактически займёт ' + durLabel(real) + '. Точнее — с началом брони каждые ' + (prep % 30 ? 15 : 30) + ' мин (в «Тонкой настройке времени»).</div>';
+      ' фактически займёт ' + durLabel(real) + '.' + (fine && fine < step ? ' Точнее — с началом брони каждые ' + fine + ' мин (в «Тонкой настройке времени»).' : '') + '</div>';
   }
   function packPrepBarHtml(minDur, pack, prep, step){
     var from = 14 * 60, len = Math.max(120, minDur), end = from + len, free = end - pack;
@@ -9307,7 +9393,6 @@ var PF = (function(){
     var row = el.closest('.bk-tier');
     if(row) row.insertAdjacentElement('afterend', d); else (el.closest('.fr-c') || el.parentNode).appendChild(d);
     el.classList.add('invalid'); el.setAttribute('aria-invalid', 'true');
-    if(el.focus) el.focus({ preventScroll:true });
     el.scrollIntoView({ block:'center', behavior: scReduced() ? 'auto' : 'smooth' });
     flash($('wzNote'), 'Проверьте отмеченное поле');
   }
@@ -9362,11 +9447,11 @@ var PF = (function(){
       : 'Сейчас по часу: ' + timeLens() + ', начало ровно в час. Нужны брони по 15 или 30 минут — откройте.'; };
     var timeLens = function(){ var m = Number(s.minBookingMin); return 'бронь ' + [m, m + 60, m + 120].map(durLabel).join(', ') + '…'; };
     $('wzBody').innerHTML =
-      frow('Минимальная бронь', frSeg('bkMinDur', [[30, '30 мин'], [60, '1 ч']], s.minBookingMin),
+      frow('Минимальная бронь', frNum('bkMinDur', s.minBookingMin, 'мин', ' type="number" inputmode="numeric" min="1" max="480" step="1"') + '<div id="bkMinWarn"></div>',
         { note:'Клиент не сможет забронировать меньше. У отдельной цели пространства минимум может быть больше — это в ценах пространства.' }) +
-      frow('Время на сборы', frSeg('bkPack', withOwn(PACK_OPTS, s.bufferMin), s.bufferMin),
-        { hint:'в конце брони клиента', note:'Входит в бронь: клиент платит за всё время, но освобождает пространство раньше. Клиент видит это при бронировании.' }) +
-      frow('Подготовка', frSeg('bkPrep', withOwn(PREP_OPTS, s.prepMin), s.prepMin) + '<div id="bkPrepWarn"></div>',
+      frow('Время на сборы', frNum('bkPack', s.bufferMin, 'мин', ' type="number" inputmode="numeric" min="0" max="120" step="1"'),
+        { hint:'в конце брони клиента', note:'Входит в бронь: клиент платит за всё время, но освобождает пространство раньше. Клиент видит это при бронировании. 0 — без сборов.' }) +
+      frow('Подготовка', frNum('bkPrep', s.prepMin, 'мин', ' type="number" inputmode="numeric" min="0" max="240" step="1"') + '<div id="bkPrepWarn"></div>',
         { hint:'между бронями', note:'Перерыв после каждой брони: это время нельзя забронировать, следующий клиент начнёт не раньше. У цели пространства можно задать своё — в её ценах.' }) +
       '<div id="bkPackPrep" class="bk-prev"></div>' +
       fineHtml('bkFine', own(), own(), fineSum(),
@@ -9378,32 +9463,33 @@ var PF = (function(){
     function pick(id, v){ $(id).querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', Number(x.dataset.v) === Number(v)); }); }
     function sync(){
       fineSet('bkFine', own(), fineSum());
-      $('bkTimeEx').innerHTML = timeExHtml(Number(s.minBookingMin), Number(s.durationStep), Number(s.slotStep));
-      $('bkPrepWarn').innerHTML = prepWarnHtml(Number(s.prepMin) || 0, Number(s.slotStep) || 60);
-      $('bkPackPrep').innerHTML = packPrepBarHtml(Number(s.minBookingMin), Number(s.bufferMin) || 0, Number(s.prepMin) || 0, Number(s.slotStep) || 60);
+      var st = Number(s.slotStep) || 60, minEff = effMinOf(Number(s.minBookingMin) || 60, st);
+      $('bkTimeEx').innerHTML = timeExHtml(minEff, Number(s.durationStep), st);
+      $('bkMinWarn').innerHTML = minWarnHtml(Number(s.minBookingMin) || 0, st);
+      $('bkPrepWarn').innerHTML = prepWarnHtml(Number(s.prepMin) || 0, st);
+      $('bkPackPrep').innerHTML = packPrepBarHtml(minEff, Number(s.bufferMin) || 0, Number(s.prepMin) || 0, st);
     }
-    wireSeg('bkPack', function(v){ s.bufferMin = Number(v); sync(); });
-    wireSeg('bkPrep', function(v){ s.prepMin = Number(v); sync(); });
-    // Минимум должен делиться на шаг начала (так проверяет сервер): подстраиваем второе.
-    wireSeg('bkMinDur', function(v){ s.minBookingMin = Number(v); if(s.slotStep > s.minBookingMin){ s.slotStep = s.minBookingMin; pick('bkStep', s.slotStep); } sync(); });
-    wireSeg('bkStep', function(v){ s.slotStep = Number(v); if(s.minBookingMin % s.slotStep){ s.minBookingMin = 60; pick('bkMinDur', 60); } sync(); });
+    // Минуты — свободным числом; пустое поле до сохранения считается нулём (сборы, подготовка).
+    var minutesIn = function(id, key){ $(id).addEventListener('input', function(){ var v = parseInt(this.value, 10); s[key] = isFinite(v) ? v : (key === 'minBookingMin' ? null : 0); sync(); }); };
+    minutesIn('bkMinDur', 'minBookingMin'); minutesIn('bkPack', 'bufferMin'); minutesIn('bkPrep', 'prepMin');
+    wireSeg('bkStep', function(v){ s.slotStep = Number(v); sync(); });
     wireSeg('bkDurStep', function(v){ s.durationStep = Number(v); sync(); });
     $('bkFineReset').addEventListener('click', function(){
       s.durationStep = 60; s.slotStep = 60; pick('bkDurStep', 60); pick('bkStep', 60);
-      if(s.minBookingMin % 60){ s.minBookingMin = 60; pick('bkMinDur', 60); }
       sync();
     });
     sync();
   };
   WZ_SAVERS.bkTiming = function(){
-    var min = Number(BKE.s.minBookingMin);
+    var min = BKE.s.minBookingMin;
     var step = Number(BKE.s.slotStep);
-    if([30, 60].indexOf(min) < 0) return bad('Минимальная бронь — 30 минут или 1 час', '#bkMinDur');
+    if(!(Number.isInteger(min) && min >= 1 && min <= 480)) return bad('Минимальная бронь — от 1 до 480 минут', '#bkMinDur');
     if([15, 30, 60].indexOf(step) < 0) return bad('Шаг — 15, 30 или 60 минут', '#bkStep');
-    if(min % step) return bad('Минимальная бронь должна быть кратна шагу: при шаге 1 час — от 1 часа', '#bkMinDur');
     var dstep = Number(BKE.s.durationStep || step);
     if([15, 30, 60].indexOf(dstep) < 0) return bad('Шаг длительности — 15, 30 или 60 минут', '#bkDurStep');
-    var pack = Number(BKE.s.bufferMin) || 0, prep = Number(BKE.s.prepMin) || 0;
+    var pack = BKE.s.bufferMin, prep = BKE.s.prepMin;
+    if(!(Number.isInteger(pack) && pack >= 0 && pack <= 120)) return bad('Время на сборы — от 0 до 120 минут', '#bkPack');
+    if(!(Number.isInteger(prep) && prep >= 0 && prep <= 240)) return bad('Подготовка — от 0 до 240 минут', '#bkPrep');
     if(pack >= min) return bad('Время на сборы должно быть короче минимальной брони', '#bkPack');
     return saveSettingsPatch({ minBookingMin: min, slotStepMin: step, durationStepMin: dstep, bufferMin: pack, prepMin: prep });
   };
