@@ -906,11 +906,29 @@
   .ob-purps .ob-choice:hover::after,.ob-purps .ob-choice:focus-visible::after{opacity:1;transform:none;color:var(--accent-dark);}
   @media (hover:none){ .ob-purps .ob-choice::after{opacity:1;transform:none;} }
   @media (prefers-reduced-motion:reduce){ .ob-purps .ob-choice::after{transition:none;} }
-  .ob-other-row{display:flex;gap:8px;} .ob-other-row .name{flex:1;min-width:0;}
   .ob-examples{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;}
   .ob-examples i{font-style:normal;font-size:var(--fs-xs);color:var(--text-2);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-pill);padding:1px 8px;}
   .ob-choice.on .ob-examples i{background:var(--surface);}
-  .ob-other{max-width:480px;}
+  /* «Пространство и цена» */
+  .ob-purp{display:flex;align-items:center;gap:10px;align-self:flex-start;max-width:100%;padding:8px 12px 8px 8px;border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--line);font-size:var(--fs-sm);color:var(--text-2);}
+  .ob-purp b{color:var(--text);}
+  .ob-purp-ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;background:var(--accent-bg);color:var(--accent-dark);}
+  .ob-purp-ic svg{width:18px;height:18px;}
+  .ob-sect{display:flex;flex-direction:column;gap:12px;}
+  .ob-sect + .ob-sect{padding-top:18px;border-top:1px solid var(--line);}
+  .ob-sect h3{margin:0;font-size:var(--fs-lg);display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+  .ob-sect h3 span{font-size:var(--fs-xs);font-weight:400;color:var(--text-3);}
+  .ob-two.ob-two-cap{grid-template-columns:minmax(0,1fr) 180px;}
+  @media (max-width:560px){ .ob-two.ob-two-cap{grid-template-columns:1fr;} }
+  .ob-opts.ob-opts-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+  @media (max-width:560px){ .ob-opts.ob-opts-2{grid-template-columns:1fr;} }
+  .ob-price-fields{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start;}
+  .ob-price-fields .seg button{white-space:nowrap;font-size:var(--fs-sm);padding:7px 12px;}
+  .ob-err{font-size:var(--fs-sm);color:var(--red);}
+  .ob-card .bad{border-color:var(--red) !important;box-shadow:0 0 0 3px var(--red-bg);}
+  .ob-see{display:flex;flex-direction:column;gap:3px;border-radius:var(--r-md);background:var(--accent-bg);padding:11px 14px;font-size:var(--fs-sm);color:var(--text-2);font-variant-numeric:tabular-nums;}
+  .ob-see b{color:var(--text);}
+  .ob-see-t{font-size:var(--fs-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-dark);}
   .ob-tsug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
   .ob-tsug-b{font:inherit;font-size:var(--fs-xs);border:1px dashed var(--line-strong);background:none;color:var(--text-2);border-radius:var(--r-pill);padding:3px 10px;cursor:pointer;}
   .ob-tsug-b:hover{border-color:var(--accent);color:var(--accent-dark);}
@@ -8611,8 +8629,8 @@ var PF = (function(){
   // у клиентов цель подписана как в HALL_PURPOSE_LIST («Отдых» и т.д.).
   // types — подсказки поля «Тип» на шаге «Пространство» (подписи из справочника space_type).
   var OB_PURPOSES = [
-    { v:'photo',   label:'Снимать',            sub:'фото, видео, подкасты',
-      tags:['фотостудия', 'циклорама', 'подкаст-студия'], types:['Фотостудия', 'Циклорама', 'Пространство для подкастов'],
+    { v:'photo',   label:'Снимать',            sub:'фото, видео, подкасты, запись звука',
+      tags:['фотостудия', 'циклорама', 'подкаст-студия', 'студия звукозаписи'], types:['Фотостудия', 'Циклорама', 'Пространство для подкастов', 'Студия звукозаписи'],
       min:60,  step:60, cap:8,  price:40, hours:'daily', bizPh:'Студия «Свет»', spacePh:'Белый зал' },
     { v:'event',   label:'Праздновать',        sub:'дни рождения, банкеты, вечеринки',
       tags:['банкетный зал', 'лофт', 'детский праздник'], types:['Зал для праздников', 'Банкетный зал', 'Лофт для мероприятий', 'Детское пространство'],
@@ -8620,8 +8638,8 @@ var PF = (function(){
     { v:'leisure', label:'Отдыхать компанией', sub:'игры, кино, пар — своим кругом',
       tags:['игровая комната', 'баня', 'караоке', 'кинозал'], types:['Игровая комната', 'Баня', 'Караоке-бар', 'Кинозал', 'Квест-комната'],
       min:120, step:60, cap:8,  price:60, hours:'late', bizPh:'Игровая «Пиксель»', spacePh:'Игровая комната' },
-    { v:'meeting', label:'Работать и учиться', sub:'встречи, тренинги, занятия',
-      tags:['переговорная', 'учебный класс', 'кабинет'], types:['Переговорная в офисе', 'Учебный класс', 'Учебный класс для тренингов'],
+    { v:'meeting', label:'Работать и учиться', sub:'встречи, тренинги, занятия, репетиции',
+      tags:['переговорная', 'учебный класс', 'танцевальный зал', 'репетиционная'], types:['Переговорная в офисе', 'Учебный класс', 'Танцевальный зал', 'Репетиционная точка'],
       min:60,   step:30, cap:10, price:25, hours:'weekdays', bizPh:'Коворкинг «Точка»', spacePh:'Переговорная на 10' },
   ];
   var OB_ICONS = {
@@ -8679,7 +8697,7 @@ var PF = (function(){
   OB.step = OB.step || 0; OB.max = OB.max || 0;
   if(!Array.isArray(OB.purps)){ OB.purps = (OB.type && OB_LEGACY[OB.type]) || []; OB.other = ''; }
   delete OB.type;
-  var OBD = { title:'', typeText:'', cap:'', purposes:null, prices:{}, hallType:null, confirm:null, cancel:null };   // черновики экранов
+  var OBD = { title:'', typeText:'', cap:'', purposes:null, hallType:null, model:'hour', rate:'', gprice:'', gunit:'booking', min:'', err:{}, confirm:null, cancel:null };   // черновики экранов
   var ME_PHONE = '';
   var MINIAPP_URL = 'https://book.poont.space/';
   var PUBLIC_PAGE_BASE = 'https://poont.space/s/';   // короткий адрес; /s/* отдаёт тот же сервер через Cloudflare
@@ -8741,39 +8759,27 @@ var PF = (function(){
   // можно одну — клик сразу ведёт на следующий шаг, кнопки «Дальше» нет; другие цели
   // владелец добавит на шаге «Пространство». Строка «Ничего не подходит?» открывает поле:
   // там уйти дальше можно кнопкой или Enter.
-  function purposeChoicesHtml(P, sel, other){
-    var open = !!other || (P === 'nh' ? NH.otherOpen : OB.otherOpen);
+  // Четыре цели, одна на пространство; выбор сразу ведёт дальше. Своего ввода нет: точный
+  // тип («баня», «квест-комната») пишут на следующем шаге, в поле «Тип».
+  function purposeChoicesHtml(P, sel){
     return '<div class="ob-choices ob-purps">' + OB_PURPOSES.map(function(p){
-      var on = !other && sel.indexOf(p.v) >= 0;
+      var on = sel.indexOf(p.v) >= 0;
       return '<button type="button" class="ob-choice' + (on ? ' on' : '') + '" data-' + P + 'pick="' + p.v + '" aria-pressed="' + on + '">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + OB_ICONS[p.v] + '</svg>' +
         '<b>' + esc(p.label) + '</b><span>' + esc(p.sub) + '</span>' +
         '<span class="ob-examples">' + p.tags.map(function(x){ return '<i>' + esc(x) + '</i>'; }).join('') + '</span></button>';
     }).join('') + '</div>' +
-      (open
-        ? '<div class="ob-f ob-other"><label for="' + P + 'Other">Что сдаёте, если ничего не подошло</label>' +
-          '<div class="ob-other-row"><input class="name" id="' + P + 'Other" maxlength="80" placeholder="Например, студия звукозаписи" value="' + esc(other) + '">' +
-          '<button type="button" class="btn" data-' + P + 'other-go>Дальше</button></div></div>'
-        : '<p class="ob-note">Ничего не подходит? <button type="button" class="linkish" data-' + P + 'other-open>Напишите, что сдаёте</button></p>');
+      '<p class="ob-note">Не нашли своё? Выберите самое близкое — точный тип пространства укажете на следующем шаге.</p>';
   }
-  // Подключение: onPick(purps, other) — выбрали карточку (purps = [код], other = '') или свой
-  // вариант (purps = [], other = текст); onOther(text) — ввод без перерисовки, чтобы не терять фокус.
-  function purposeChoicesWire(P, scope, onPick, onOther, onOpen){
+  // onPick(purps, other) — выбрали карточку (purps = [код], other = '').
+  function purposeChoicesWire(P, scope, onPick){
     scope.querySelectorAll('[data-' + P + 'pick]').forEach(function(b){ b.onclick = function(){
       onPick([b.getAttribute('data-' + P + 'pick')], '');
     }; });
-    var op = scope.querySelector('[data-' + P + 'other-open]');
-    if(op) op.onclick = function(){ onOpen(); };
-    var inp = $(P + 'Other'), go = scope.querySelector('[data-' + P + 'other-go]');
-    if(inp){
-      inp.oninput = function(){ onOther(this.value); };
-      inp.onkeydown = function(e){ if(e.key === 'Enter'){ e.preventDefault(); onPick([], inp.value.trim()); } };
-    }
-    if(go) go.onclick = function(){ onPick([], ($(P + 'Other').value || '').trim()); };
   }
   function obTypeScreen(){
-    return '<h2 class="ob-h">Зачем к вам приходят?</h2><p class="ob-lead">Выберите главное — другие цели добавите на следующем шаге. От ответа зависят подсказки и начальные значения, всё можно поменять потом.</p>' +
-      purposeChoicesHtml('ob', OB.purps, OB.other);
+    return '<h2 class="ob-h">Зачем к вам приходят?</h2><p class="ob-lead">Выберите главное для первого пространства. От ответа зависят подсказки и начальные значения — поменять можно потом.</p>' +
+      purposeChoicesHtml('ob', OB.purps);
   }
   function obProfileScreen(){
     var t = obType() || PURP_NONE;
@@ -8789,52 +8795,102 @@ var PF = (function(){
   // Форма пространства: название, тип, вместимость, цена по целям. Одна на мастер
   // запуска (P='ob') и на «+ Добавить пространство» (P='nh'): те же поля и подсказки.
   // Префикс P — в id полей и в атрибутах data-<P>price / data-<P>purp / data-<P>unpurp.
+  // Форма «Пространство и цена» — общая для мастера запуска и «+ Добавить пространство».
+  // У пространства одна цель (выбрана на шаге «Для чего»): тип, название, вместимость,
+  // как считается цена («за час» / «за гостя»), цена и минимальная бронь, «Клиент увидит».
+  // D — черновик экрана: purposes [код], pcode — код цели в уже созданном пространстве
+  // (сменили цель — переименуем её), model, rate, gprice, gunit, min (минуты, строкой), err.
   function spaceFormHtml(P, t, D){
-    var others = HALL_PURPOSE_LIST.filter(function(p){ return D.purposes.indexOf(p.v) < 0; });
-    return '<div class="ob-f"><label for="' + P + 'Title">Название пространства</label><input class="name" id="' + P + 'Title" maxlength="120" placeholder="Например, ' + esc(t.spacePh) + '" value="' + esc(D.title) + '"></div>' +
-      '<div class="ob-two"><div class="ob-f"><label for="' + P + 'SpaceType">Тип</label><div style="position:relative"><input class="name" id="' + P + 'SpaceType" autocomplete="off" placeholder="Начните печатать" value="' + esc(D.typeText) + '"><div id="' + P + 'SpaceTypeSuggest" class="addr-suggest" hidden></div></div>' +
-        ((t.types || []).length ? '<div class="ob-tsug">' + t.types.map(function(x){ return '<button type="button" class="ob-tsug-b' + (x === D.typeText ? ' on' : '') + '" data-' + P + 'tsug="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>' : '') + '</div>' +
-        '<div class="ob-f"><label for="' + P + 'Cap">Сколько человек вмещает</label><span class="unitwrap"><input class="num" id="' + P + 'Cap" type="number" min="1" max="1000" placeholder="' + t.cap + '" value="' + esc(D.cap) + '"><span class="u">чел.</span></span></div></div>' +
-      D.purposes.map(function(code){
-        var lab = (HALL_PURPOSE_LIST.filter(function(p){ return p.v === code; })[0] || {}).label || code;
-        return '<div class="ob-f"><label for="' + P + 'Price-' + code + '">Цена за час — ' + esc(lab.toLowerCase()) + '</label><div class="ob-price-row"><span class="unitwrap"><input class="num" id="' + P + 'Price-' + code + '" data-' + P + 'price="' + code + '" type="number" min="1" placeholder="' + ((purpDef(code) || t).price) + '" value="' + esc(D.prices[code] || '') + '"><span class="u">' + esc(CUR) + '/ч</span></span>' +
-          (D.purposes.length > 1 ? '<button type="button" class="linkish" data-' + P + 'unpurp="' + code + '">Не сдаю для ' + esc(purposeGen(code)) + '</button>' : '') + '</div></div>';
-      }).join('') +
-      (others.length ? '<div class="ob-f"><span class="ob-lbl">' + (D.purposes.length ? 'Сдаю ещё и для:' : 'Для чего сдаёте:') + '</span><div class="ob-chips">' +
-        others.map(function(p){ return '<button type="button" class="pm-add-btn" data-' + P + 'purp="' + p.v + '">+ ' + esc(purposeGen(p.v)) + '</button>'; }).join('') + '</div></div>' : '') +
-      '<p class="ob-note">Цены в часы пик, за гостей, пакеты и что входит в аренду — на странице пространства, когда понадобится.</p>';
+    var code = D.purposes[0] || null, pd = code ? purpDef(code) : null, e = D.err || {};
+    if(!D.model) D.model = 'hour';
+    if(!D.gunit) D.gunit = 'booking';
+    if(D.min == null || D.min === '') D.min = String(code ? purpMin(code) : pmStudioMin());
+    var fld = function(id, label, ctl, k, hint){
+      return '<div class="ob-f"><label for="' + P + id + '">' + label + '</label>' + ctl +
+        (e[k] ? '<span class="ob-err" data-err="' + k + '" role="alert">' + esc(e[k]) + '</span>' : hint ? '<span class="ob-help">' + hint + '</span>' : '') + '</div>';
+    };
+    var bad = function(k){ return e[k] ? ' bad' : ''; };
+    var mdl = function(v, ti, s){ return '<button type="button" class="ob-opt' + (D.model === v ? ' on' : '') + '" data-' + P + 'model="' + v + '" aria-pressed="' + (D.model === v) + '"><i></i><span><b>' + ti + '</b><span>' + s + '</span></span></button>'; };
+    var line = pd
+      ? '<div class="ob-purp"><span class="ob-purp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + OB_ICONS[code] + '</svg></span>' +
+          '<span><b>' + esc(pd.label) + '</b> · ' + esc(pd.sub) + '</span><button type="button" class="linkish" data-' + P + 'purpgo>Сменить</button></div>'
+      : '<div class="ob-warn">Сначала выберите, для чего сдаётся пространство. <button type="button" class="linkish" data-' + P + 'purpgo>Выбрать</button></div>';
+    var price = D.model === 'guest'
+      ? fld('GPrice', 'Цена с гостя', '<span class="ob-price-row"><span class="unitwrap"><input class="num' + bad('gprice') + '" id="' + P + 'GPrice" data-' + P + 'f="gprice" inputmode="decimal" autocomplete="off" placeholder="15" value="' + esc(D.gprice || '') + '"><span class="u">' + esc(CUR) + '</span></span>' +
+          '<span class="seg" data-' + P + 'gunit><button type="button" data-v="booking"' + (D.gunit === 'booking' ? ' class="on"' : '') + '>за всю бронь</button><button type="button" data-v="hour"' + (D.gunit === 'hour' ? ' class="on"' : '') + '>за каждый час</button></span></span>', 'gprice')
+      : fld('Rate', 'Цена за час', '<span class="unitwrap"><input class="num' + bad('rate') + '" id="' + P + 'Rate" data-' + P + 'f="rate" inputmode="decimal" autocomplete="off" placeholder="' + (pd || t).price + '" value="' + esc(D.rate || '') + '"><span class="u">' + esc(CUR) + '/ч</span></span>', 'rate');
+    return line +
+      '<div class="ob-sect"><h3>Что за пространство</h3>' +
+        fld('SpaceType', 'Тип', '<div style="position:relative"><input class="name' + bad('type') + '" id="' + P + 'SpaceType" autocomplete="off" placeholder="Начните печатать" value="' + esc(D.typeText) + '"><div id="' + P + 'SpaceTypeSuggest" class="addr-suggest" hidden></div></div>' +
+          ((t.types || []).length ? '<div class="ob-tsug">' + t.types.map(function(x){ return '<button type="button" class="ob-tsug-b' + (x === D.typeText ? ' on' : '') + '" data-' + P + 'tsug="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>' : ''),
+          'type', 'Выберите или напишите свой — так пространство найдут в поиске') +
+        '<div class="ob-two ob-two-cap">' +
+          fld('Title', 'Название', '<input class="name' + bad('title') + '" id="' + P + 'Title" maxlength="120" placeholder="Например, ' + esc(t.spacePh) + '" value="' + esc(D.title) + '">', 'title', 'Клиенты увидят его в карточке') +
+          fld('Cap', 'Вмещает', '<span class="unitwrap"><input class="num' + bad('cap') + '" id="' + P + 'Cap" inputmode="numeric" autocomplete="off" placeholder="' + t.cap + '" value="' + esc(D.cap) + '"><span class="u">чел.</span></span>', 'cap') +
+        '</div></div>' +
+      '<div class="ob-sect"><h3>Цена <span>оплата — напрямую вам</span></h3>' +
+        '<div class="ob-f"><span class="ob-lbl">Как считается цена</span><div class="ob-opts ob-opts-2">' +
+          mdl('hour', 'За час аренды', 'Клиент платит за время. Гости — в цене.') +
+          mdl('guest', 'За каждого гостя', 'Сумма зависит от числа людей: квест, мастер-класс.') + '</div></div>' +
+        '<div class="ob-price-fields">' + price +
+          fld('Min', 'Минимальная бронь', '<span class="unitwrap"><input class="num' + bad('min') + '" id="' + P + 'Min" data-' + P + 'f="min" inputmode="numeric" autocomplete="off" value="' + esc(D.min) + '"><span class="u">мин</span></span>', 'min',
+            '<span id="' + P + 'MinHint">' + spaceMinHint(D) + '</span>') + '</div>' +
+        '<div class="ob-see" id="' + P + 'See">' + spaceSeeHtml(t, D) + '</div>' +
+        '<p class="ob-note">Цена по дням и часам, пакеты, доплата за гостей и скидки — потом, на странице пространства в «Ещё настройки цены».</p></div>';
   }
-  // Подключение полей формы: подсказки типа, ввод в черновик D, цели. rerender — перерисовать экран.
-  function spaceFormWire(P, scope, D, rerender){
+  function spaceMinHint(D){
+    var m = parseInt(D.min, 10), c = D.purposes[0];
+    return m >= 1 ? '= ' + durLabel(m) + (c && m === purpMin(c) && m > 60 ? ' · так обычно бронируют для этой цели' : '') : '';
+  }
+  // «Клиент увидит»: цена в каталоге и пример — самая короткая бронь или компания из 10 человек.
+  function spaceSeeHtml(t, D){
+    var m = parseInt(D.min, 10) || 60, money = function(v){ return gpMoney(v) + ' ' + CUR; }, head = '<span class="ob-see-t">Клиент увидит</span>';
+    if(D.model === 'guest'){
+      var g = pmNum(D.gprice), n = Math.min(parseInt(D.cap, 10) || t.cap || 10, 10), hrs = Math.max(1, Math.ceil(m / 60));
+      if(!(g > 0)) return head + '<span>Укажите цену с гостя — здесь появится пример.</span>';
+      return head + '<span>В каталоге: <b>от ' + money(g) + ' с гостя' + (D.gunit === 'hour' ? ' в час' : '') + '</b></span>' +
+        '<span>Компания из ' + n + ' ' + pmPl(n, 'человека', 'человек', 'человек') + (D.gunit === 'hour' ? ' на ' + durLabel(hrs * 60) : '') + ': <b>' + money(g * n * (D.gunit === 'hour' ? hrs : 1)) + '</b></span>';
+    }
+    var r = pmNum(D.rate);
+    if(!(r > 0)) return head + '<span>Укажите цену — здесь появится, как она выглядит для клиента.</span>';
+    return head + '<span>В каталоге: <b>от ' + money(r) + '/ч</b></span><span>Самая короткая бронь — ' + durLabel(m) + ': <b>' + money(r * Math.max(m, 60) / 60) + '</b></span>';
+  }
+  // Подключение полей формы: подсказки типа, ввод в черновик D. rerender — перерисовать экран,
+  // goPurpose — вернуться к выбору цели.
+  function spaceFormWire(P, scope, D, rerender, goPurpose){
     var all = function(sel){ return scope.querySelectorAll(sel); };
     var typeId = P + 'SpaceType';
-    if($(typeId)){
-      loadDict('space_type');
-      wzComboHelper({ input:typeId, box:typeId + 'Suggest' }, 'space_type', D, 'hallType');
-      // Тип — по выбору на шаге «Что сдаёте»: если он есть в справочнике, берём его код,
-      // иначе оставляем текст (новое слово заведётся при сохранении). Помощник
-      // подсказок при подключении и после загрузки справочника поле переписывает — возвращаем.
-      var typeFill = function(){
-        var el = $(typeId); if(!el || D.hallType || document.activeElement === el) return;
-        var hit = (DICT_CACHE.space_type || []).find(function(d){ return (d.labelRu || '').toLowerCase() === (D.typeText || '').toLowerCase(); });
-        if(hit) D.hallType = hit.code;
-        el.value = hit ? hit.labelRu : D.typeText;
-      };
-      typeFill(); loadDict('space_type').then(typeFill);
-      $(typeId).addEventListener('input', function(){ D.typeText = this.value; D.hallType = null; });
-      $(P + 'Title').oninput = function(){ D.title = this.value; };
-      // Подсказки типа по выбранным целям: клик — в поле, код из справочника, если слово там есть.
-      all('[data-' + P + 'tsug]').forEach(function(b){ b.onclick = function(){
-        var v = b.getAttribute('data-' + P + 'tsug'), el = $(typeId);
-        var hit = (DICT_CACHE.space_type || []).find(function(d){ return (d.labelRu || '').toLowerCase() === v.toLowerCase(); });
-        D.typeText = v; D.hallType = hit ? hit.code : null; el.value = v;
-        all('[data-' + P + 'tsug]').forEach(function(x){ x.classList.toggle('on', x === b); });
-      }; });
-      $(P + 'Cap').oninput = function(){ D.cap = this.value; };
-    }
-    all('[data-' + P + 'price]').forEach(function(i){ i.oninput = function(){ D.prices[i.getAttribute('data-' + P + 'price')] = i.value; }; });
-    all('[data-' + P + 'purp]').forEach(function(b){ b.onclick = function(){ D.purposes.push(b.getAttribute('data-' + P + 'purp')); rerender(); }; });
-    all('[data-' + P + 'unpurp]').forEach(function(b){ b.onclick = function(){ var c = b.getAttribute('data-' + P + 'unpurp'); D.purposes = D.purposes.filter(function(x){ return x !== c; }); rerender(); }; });
+    if(!$(typeId)) return;
+    // Поправили поле с ошибкой — ошибку под ним убираем, не дожидаясь «Дальше».
+    var clearErr = function(k){ if(!D.err || !D.err[k]) return; delete D.err[k]; var m = scope.querySelector('[data-err="' + k + '"]'); if(m) m.remove(); };
+    var soft = function(){ var s = $(P + 'See'); if(s) s.innerHTML = spaceSeeHtml(purpProfile(D.purposes, '') || PURP_NONE, D); var h = $(P + 'MinHint'); if(h) h.innerHTML = spaceMinHint(D); };
+    loadDict('space_type');
+    wzComboHelper({ input:typeId, box:typeId + 'Suggest' }, 'space_type', D, 'hallType');
+    // Тип — по выбору на шаге «Для чего»: если он есть в справочнике, берём его код,
+    // иначе оставляем текст (новое слово заведётся при сохранении). Помощник
+    // подсказок при подключении и после загрузки справочника поле переписывает — возвращаем.
+    var typeFill = function(){
+      var el = $(typeId); if(!el || D.hallType || document.activeElement === el) return;
+      var hit = (DICT_CACHE.space_type || []).find(function(d){ return (d.labelRu || '').toLowerCase() === (D.typeText || '').toLowerCase(); });
+      if(hit) D.hallType = hit.code;
+      el.value = hit ? hit.labelRu : D.typeText;
+    };
+    typeFill(); loadDict('space_type').then(typeFill);
+    $(typeId).addEventListener('input', function(){ D.typeText = this.value; D.hallType = null; clearErr('type'); this.classList.remove('bad');
+      all('[data-' + P + 'tsug]').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-' + P + 'tsug') === D.typeText); }); });
+    $(P + 'Title').oninput = function(){ D.title = this.value; clearErr('title'); this.classList.remove('bad'); };
+    $(P + 'Cap').oninput = function(){ D.cap = this.value; clearErr('cap'); this.classList.remove('bad'); soft(); };
+    // Подсказки типа по цели: клик — в поле, код из справочника, если слово там есть.
+    all('[data-' + P + 'tsug]').forEach(function(b){ b.onclick = function(){
+      var v = b.getAttribute('data-' + P + 'tsug'), el = $(typeId);
+      var hit = (DICT_CACHE.space_type || []).find(function(d){ return (d.labelRu || '').toLowerCase() === v.toLowerCase(); });
+      D.typeText = v; D.hallType = hit ? hit.code : null; el.value = v; el.classList.remove('bad'); clearErr('type');
+      all('[data-' + P + 'tsug]').forEach(function(x){ x.classList.toggle('on', x === b); });
+    }; });
+    all('[data-' + P + 'f]').forEach(function(i){ i.oninput = function(){ var k = i.getAttribute('data-' + P + 'f'); D[k] = i.value; clearErr(k); i.classList.remove('bad'); soft(); }; });
+    all('[data-' + P + 'model]').forEach(function(b){ b.onclick = function(){ D.model = b.getAttribute('data-' + P + 'model'); if(D.err){ delete D.err.rate; delete D.err.gprice; } rerender(); }; });
+    all('[data-' + P + 'gunit] button').forEach(function(b){ b.onclick = function(){ D.gunit = b.dataset.v; rerender(); }; });
+    all('[data-' + P + 'purpgo]').forEach(function(b){ b.onclick = function(){ if(goPurpose) goPurpose(); }; });
   }
   function obSpaceScreen(){
     var t = obType() || PURP_NONE, hi = obHallIdx();
@@ -8916,8 +8972,8 @@ var PF = (function(){
     if(!t) return '<div class="ob-panel"><h3>Заполнено за вас</h3><p>Здесь появится то, что мы подставим сами по вашему выбору: минимальная бронь, часы. Видно сразу — и всё меняется в кабинете.</p></div>';
     var pp = OBD.purposes || t.purposes;
     return '<div class="ob-panel"><h3>Заполнено за вас</h3><p>По выбору: ' + esc(t.label) + '. Поменять — в кабинете, в любой момент.</p><dl class="ob-kv">' +
-      '<dt>Цели</dt><dd>' + (pp.length ? esc(pp.map(purposeLabel).join(', ')) : 'выберете сами') + '</dd>' +
-      '<dt>Мин. бронь</dt><dd>' + esc(purpMinsText(pp, 60)) + '</dd>' +
+      '<dt>Для чего</dt><dd>' + (pp.length ? esc(pp.map(purposeLabel).join(', ')) : 'выберете сами') + '</dd>' +
+      '<dt>Мин. бронь</dt><dd>' + esc(OBD.min ? durLabel(+OBD.min) : purpMinsText(pp, 60)) + '</dd>' +
       '<dt>Время</dt><dd>' + esc(stepsPhrase(t.step, t.step)) + '</dd>' +
       '<dt>Часы</dt><dd>' + esc(fmtWeek(hoursDraft)) + '</dd>' +
       '</dl><p class="ob-note">Уведомления о бронях придут вам в Telegram. Тексты для клиентов — стандартные.</p></div>';
@@ -8961,14 +9017,12 @@ var PF = (function(){
     var scr = $('obScreen');
     var all = function(sel){ return scr.querySelectorAll(sel); };
     // Выбор цели — сразу дальше: это и есть цель пространства, шаг «Пространство» начнётся с неё.
-    purposeChoicesWire('ob', scr, obChoose,
-      function(v){ OB.other = v; obSave(); },
-      function(){ OB.otherOpen = true; obRender(); });
+    purposeChoicesWire('ob', scr, obChoose);
     if($('obAddr')){
       wzAddrHelper({ addr:'obAddr', box:'obAddrSuggest', map:'obMap', mapHint:'obMapHint' }, profileDraft);
       PF.attach($('obPhone'), { iso: profileDraft.country || 'BY' }); PF.setValue($('obPhone'), $('obPhone').value);
     }
-    spaceFormWire('ob', scr, OBD, obRender);
+    spaceFormWire('ob', scr, OBD, obRender, function(){ OB.step = 1; obRender(); window.scrollTo(0, 0); });
     all('[data-obgo-hall]').forEach(function(b){ b.onclick = function(){ goFolder('halls'); wzOpen(+b.dataset.obgoHall); }; });
     var ph = scr.querySelector('.hall-photos[data-i]'); if(ph) renderHallPhotos(+ph.dataset.i);
     if($('obPhotosLater')) $('obPhotosLater').onclick = function(){ OB.photosLater = true; obRender(); };
@@ -9015,7 +9069,7 @@ var PF = (function(){
     var t = obType();
     switch(OB.step){
       case 1:
-        if(!t) return Promise.reject(new Error('Выберите вариант или напишите, что сдаёте'));
+        if(!t) return Promise.reject(new Error('Выберите, для чего сдаётся пространство'));
         if(OB.appliedType === t.key) return Promise.resolve();
         // Начальные значения по цели: шаги времени — в правила брони площадки.
         return saveSettingsPatch({ slotStepMin:t.step, durationStepMin:t.step, minBookingMin:60 })
@@ -9055,7 +9109,7 @@ var PF = (function(){
     var changed = OB.purps.join() !== purps.join() || (OB.other || '') !== other;
     OB.purps = purps; OB.other = other;
     if(changed){
-      OBD.purposes = null; OB.hoursSet = false;
+      OBD.purposes = null; OBD.min = ''; OB.hoursSet = false;
       if(obHallIdx() >= 0) OBD.forId = hallsDraft[obHallIdx()].id;
       else { OBD.typeText = ''; OBD.hallType = null; }
     }
@@ -9070,49 +9124,81 @@ var PF = (function(){
     pre.then(obAction).then(function(){
       OB.busy = false;
       OB.step++; OB.max = Math.max(OB.max, OB.step); obRender(); window.scrollTo(0, 0);
-    }).catch(function(e){ OB.busy = false; if(btn) btn.disabled = false; obMsg((e && e.message) || 'Не получилось сохранить — попробуйте ещё раз'); });
+    }).catch(function(e){
+      OB.busy = false; if(btn) btn.disabled = false;
+      if(e && e.fields){ OBD.err = e.fields; obRender(); var f = $('obScreen').querySelector('.bad'); if(f) f.focus(); }
+      obMsg((e && e.message) || 'Не получилось сохранить — попробуйте ещё раз');
+    });
   }
   // Черновик формы из уже созданного пространства — когда к шагу возвращаются.
-  // Цели «за гостя» в форме не показываем (там нет цены за час) и не трогаем при сохранении.
-  function spaceHourly(p){ return p.active !== false && !(p.guestPricing && p.guestPricing.mode === 'perPerson'); }
+  // В форме — первая включённая цель; остальные (если пространство их уже имеет) не трогаем.
   function spaceDraftFromHall(h, D){
-    var act = hallPurposes(h).filter(spaceHourly);
+    var p = activeHallPurposes(h)[0] || hallPurposes(h)[0] || null, guest = !!p && pmModel(p) === 'guest';
     D.forId = h.id;
     D.title = h.title || h.name || ''; D.cap = h.capacity ? String(h.capacity) : '';
     D.hallType = h.hallType || null; D.typeText = h.hallType ? hallTypeLabel(h.hallType) : '';
-    D.purposes = act.map(function(p){ return p.code; });
-    D.prices = {}; act.forEach(function(p){ if(p.rate > 0) D.prices[p.code] = String(p.rate); });
+    D.purposes = p ? [p.code] : []; D.pcode = p ? p.code : null;
+    D.model = guest ? 'guest' : 'hour';
+    D.rate = p && p.rate > 0 ? String(p.rate) : '';
+    D.gprice = guest ? String(p.guestPricing.tiers[0].price) : '';
+    D.gunit = guest ? p.guestPricing.unit : 'booking';
+    D.min = String(p && Number.isInteger(p.minBookingMin) ? p.minBookingMin : pmStudioMin());
+    D.err = {};
   }
-  // Пространство и его цели — одними запросами и для мастера запуска, и для «+ Добавить пространство».
+  function spaceErrors(P, D){
+    var e = {}, title = ($(P + 'Title').value || '').trim(), cap = parseInt($(P + 'Cap').value, 10), min = parseInt(D.min, 10);
+    if(!D.purposes.length) e.purpose = 'Выберите, для чего сдаётся пространство';
+    if(!D.hallType) e.type = 'Выберите тип или напишите свой — например, «баня»';
+    if(title.length < 2) e.title = 'Как пространство называется у вас — хотя бы 2 буквы';
+    if(!(cap >= 1 && cap <= 1000)) e.cap = 'От 1 до 1000 человек';
+    if(D.model === 'guest'){ var g = pmNum(D.gprice); if(!(g > 0 && g <= 100000)) e.gprice = 'Укажите цену с гостя'; }
+    else { var r = pmNum(D.rate); if(!(r > 0 && r <= 100000)) e.rate = 'Укажите цену за час'; }
+    if(!(String(D.min).trim() === String(min) && min >= 1 && min <= 480)) e.min = 'Целое число минут, от 1 до 480';
+    return e;
+  }
+  // Пространство и его цель — одними запросами и для мастера запуска, и для «+ Добавить пространство».
   // idx >= 0 — пространство уже создано (вернулись к шагу): правим его, а не создаём второе.
-  // Минимальная бронь по типу (баня — от 2 ч) — у новой цели: у площадки минимум до 1 ч.
   // extra — поля пространства поверх обязательных (свой шаг времени); onCreated(idx) —
-  // как только пространство сохранено, до записи целей: при сбое целей повторное «Дальше» его не задвоит.
+  // как только пространство сохранено, до записи цели: при сбое цели повторное «Дальше» его не задвоит.
+  // Ошибки полей — в e.fields (форма покажет их под полями).
   function spaceSave(P, D, t, extra, idx, onCreated){
-    var title = ($(P + 'Title').value || '').trim(), cap = parseInt($(P + 'Cap').value, 10);
+    var e = spaceErrors(P, D);
+    if(Object.keys(e).length){ var er = new Error(e.purpose || 'Проверьте отмеченные поля'); er.fields = e; return Promise.reject(er); }
+    D.err = {};
+    var title = ($(P + 'Title').value || '').trim(), cap = parseInt($(P + 'Cap').value, 10), code = D.purposes[0], min = parseInt(D.min, 10);
+    var rate = D.model === 'hour' ? pmNum(D.rate) : null, gp = D.model === 'guest' ? pmNum(D.gprice) : null;
     var old = idx >= 0 ? hallsDraft[idx] : null;
-    var otherActive = old && hallPurposes(old).some(function(p){ return p.active !== false && !spaceHourly(p); });
-    if(title.length < 2) return Promise.reject(new Error('Введите название пространства'));
-    if(!D.hallType) return Promise.reject(new Error('Укажите тип пространства — например, «баня» или «переговорная»'));
-    if(!(cap >= 1 && cap <= 1000)) return Promise.reject(new Error('Вместимость — от 1 до 1000 человек'));
-    if(!D.purposes.length && !otherActive) return Promise.reject(new Error('Выберите, для чего сдаёте пространство'));
-    var bad = D.purposes.filter(function(c){ var r = Number(D.prices[c]); return !(r > 0 && r <= 100000); })[0];
-    if(bad) return Promise.reject(new Error('Укажите цену за час для ' + purposeGen(bad)));
-    var rate = D.purposes.length ? Math.min.apply(null, D.purposes.map(function(c){ return Number(D.prices[c]); })) : (old ? old.rate : 0);
+    var hallRate = rate || (old ? old.rate : 0) || 0;
+    // Цель из формы — поверх того, что у пространства уже есть: пакеты, сетка цен, ступени
+    // «за гостя», состав аренды остаются. Сменили цель — переименовываем ту же.
+    var applyPurpose = function(list){
+      var p = list.filter(function(x){ return x.code === (D.pcode || code); })[0] || list.filter(function(x){ return x.code === code; })[0];
+      if(!p){ p = mapPurpose({ code:code, active:true }); list.push(p); }
+      p.code = code; p.active = true;
+      p.minBookingMin = min === pmStudioMin() ? null : min;
+      var g = p.guestPricing;
+      if(D.model === 'hour'){ p.rate = rate; if(g && g.mode === 'perPerson') p.guestPricing = null; }
+      else {
+        if(g && g.mode === 'perPerson'){ g.tiers[0].price = gp; g.unit = D.gunit; }
+        else p.guestPricing = { mode:'perPerson', unit:D.gunit, withRent:false, tiers:[{ from:1, price:gp }] };
+        if(p.guestPricing.withRent === false) p.packages = [];
+      }
+      // сменили цель на ту, что у пространства уже была выключенной, — остаётся одна
+      return list.filter(function(x){ return x === p || x.code !== code; });
+    };
     if(old){
       // Вернулись к шагу и ничего не поменяли — писать нечего.
-      var same = old.name === title && old.capacity === cap && old.hallType === D.hallType &&
-        Object.keys(extra || {}).every(function(f){ return old[f] === extra[f]; }) &&
-        hallPurposes(old).filter(spaceHourly).length === D.purposes.length &&
-        D.purposes.every(function(c){ var p = hallPurposes(old).filter(function(x){ return x.code === c; })[0]; return p && spaceHourly(p) && p.rate === Number(D.prices[c]); });
+      var now = JSON.stringify(hallPurposes(old).map(pmCleanOne)), next = JSON.stringify(applyPurpose(hallPurposes(old).map(mapPurpose)).map(pmCleanOne));
+      var same = old.name === title && old.capacity === cap && old.hallType === D.hallType && now === next &&
+        Object.keys(extra || {}).every(function(f){ return old[f] === extra[f]; });
       if(same) return Promise.resolve(idx);
     }
     var nh = null, before = hallsDraft.map(function(h){ return h.id; });
     if(old){
-      old.name = title; old.title = title; old.capacity = cap; old.hallType = D.hallType; old.rate = rate;
+      old.name = title; old.title = title; old.capacity = cap; old.hallType = D.hallType; old.rate = hallRate;
       Object.assign(old, extra || {});
     } else {
-      nh = mapHall(Object.assign({ name:title, title:title, capacity:cap, rate:rate, hallType:D.hallType }, extra || {}));
+      nh = mapHall(Object.assign({ name:title, title:title, capacity:cap, rate:hallRate, hallType:D.hallType }, extra || {}));
       hallsDraft.push(nh);
     }
     return saveHallsNow().then(function(){
@@ -9123,33 +9209,22 @@ var PF = (function(){
       if(!old && onCreated) onCreated(k);
       var h = hallsDraft[k];
       D.forId = h.id;
-      // Цели правим поверх того, что у пространства уже есть: пакеты, сетки цен и состав
-      // аренды остаются. Убранную в форме цель выключаем, а не удаляем.
-      var list = hallPurposes(h).map(mapPurpose);
-      D.purposes.forEach(function(c){
-        var pr = Number(D.prices[c]), p = list.filter(function(x){ return x.code === c; })[0];
-        if(p){ p.active = true; p.rate = pr; return; }
-        p = mapPurpose({ code:c, active:true, rate:pr });
-        if(purpMin(c) > 60) p.minBookingMin = purpMin(c);
-        list.push(p);
-      });
-      list.forEach(function(p){ if(spaceHourly(p) && D.purposes.indexOf(p.code) < 0) p.active = false; });
-      h.purposes = list;
+      h.purposes = applyPurpose(hallPurposes(h).map(mapPurpose));
       return api('PUT', '/admin/halls/' + encodeURIComponent(h.id) + '/purposes', pmClean(h))
         .then(function(res){
           h.purposes = (Array.isArray(res.purposes) ? res.purposes : pmClean(h)).map(mapPurpose);
           var mr = hallMinRate(h); if(mr != null) h.rate = mr;
           if(HALLS_BY_ID[h.id]){ HALLS_BY_ID[h.id].purposes = clone(h.purposes); HALLS_BY_ID[h.id].rate = h.rate; }
+          D.pcode = code;
           pmSnap(k);
           return k;
         })
-        .catch(function(e){ throw new Error('Пространство ' + (old ? 'сохранено' : 'создано') + ', но цены не сохранились: ' + e.message + '. Задайте их на странице пространства.'); });
+        .catch(function(e){ throw new Error('Пространство ' + (old ? 'сохранено' : 'создано') + ', но цена не сохранилась: ' + e.message + '. Задайте её на странице пространства.'); });
     }).catch(function(e){
       if(nh){ var j = hallsDraft.indexOf(nh); if(j >= 0 && !nh.id) hallsDraft.splice(j, 1); }
       throw e;
     });
   }
-
 
   // Запуск студии виден владельцу, пока студия не опубликована.
   function syncLaunchNav(){
@@ -9189,8 +9264,8 @@ var PF = (function(){
   function nhOpen(){
     if(ED.key) edCancel();
     WZ.open = false;
-    NH = { step:0, max:0, idx:-1, purps:[], other:'', otherOpen:false, photosLater:false,
-      d:{ title:'', typeText:'', cap:'', purposes:null, prices:{}, hallType:null } };
+    NH = { step:0, max:0, idx:-1, purps:[], other:'', photosLater:false,
+      d:{ title:'', typeText:'', cap:'', purposes:null, hallType:null, model:'hour', rate:'', gprice:'', gunit:'booking', min:'', err:{} } };
     $('hallsListView').hidden = true; $('wzView').hidden = true; $('nhView').hidden = false;
     window.scrollTo(0, 0);
     loadDict('space_type');
@@ -9200,16 +9275,16 @@ var PF = (function(){
   function nhScreenHtml(){
     var t = nhType(), d = NH.d;
     if(NH.step === 0){
-      return '<h2 class="ob-h">Зачем приходят в это пространство?</h2><p class="ob-lead">Выберите главное — другие цели добавите на следующем шаге. Часы работы и условия отмены не трогаем — они общие для площадки.</p>' +
-        purposeChoicesHtml('nh', NH.purps, NH.other);
+      return '<h2 class="ob-h">Для чего сдаётся это пространство?</h2><p class="ob-lead">Выберите главное. От этого зависят подсказки на следующем шаге и как пространство подписано у клиентов — поменять можно потом.</p>' +
+        purposeChoicesHtml('nh', NH.purps);
     }
     if(NH.step === 1){
       t = t || PURP_NONE;
       if(d.purposes == null) d.purposes = t.purposes.slice();
       if(!d.typeText) d.typeText = t.spaceType;
-      return '<h2 class="ob-h">Название, тип и цена</h2><p class="ob-lead">' + (NH.idx >= 0
+      return '<h2 class="ob-h">Пространство и цена</h2><p class="ob-lead">' + (NH.idx >= 0
           ? 'Пространство уже создано — здесь можно поправить главное.'
-          : 'Комната или зал, который бронируют. Остальное — описание, удобства, правила — в его карточке, когда понадобится.') + '</p>' +
+          : 'Главное, чтобы клиент понял, что бронирует и сколько это стоит. Описание, удобства и правила — потом, на странице пространства.') + '</p>' +
         spaceFormHtml('nh', t, d);
     }
     if(NH.step === 3) return nhCheckHtml();
@@ -9241,15 +9316,15 @@ var PF = (function(){
   }
   function nhSide(){
     var t = nhType();
-    if(!t) return '<div class="ob-panel"><h3>Заполнено за вас</h3><p>Здесь появится то, что подставим по вашему выбору: цели, минимальная бронь, шаг времени. Общие правила площадки — часы и отмена — остаются как есть.</p></div>';
-    var pp = NH.d.purposes || t.purposes, own = nhOwnSteps(t);
+    if(!t) return '<div class="ob-panel"><h3>Как у площадки</h3><p>Новое пространство берёт общие правила площадки — часы, подтверждение и отмену. Своё для него — потом, на его странице.</p></div>';
+    var own = nhOwnSteps(t);
     var sS = own.slotStepMin || settingsDraft.slotStep || 60, sD = own.durationStepMin || settingsDraft.durationStep || settingsDraft.slotStep || 60;
     var hasOwn = own.slotStepMin != null || own.durationStepMin != null;
-    return '<div class="ob-panel"><h3>Заполнено за вас</h3><p>По выбору: ' + esc(t.label) + '. Поменять — на странице пространства, в любой момент.</p><dl class="ob-kv">' +
-      '<dt>Цели</dt><dd>' + (pp.length ? esc(pp.map(purposeLabel).join(', ')) : 'выберете сами') + '</dd>' +
-      '<dt>Мин. бронь</dt><dd>' + esc(purpMinsText(pp, settingsDraft.minBookingMin || 60)) + '</dd>' +
-      '<dt>Время</dt><dd>' + (hasOwn ? 'своё · ' : 'как у площадки · ') + esc(stepsPhrase(sD, sS)) + '</dd>' +
-      '<dt>Часы</dt><dd>как у площадки · ' + esc(fmtWeek(hoursDraft)) + '</dd>' +
+    return '<div class="ob-panel"><h3>Как у площадки</h3><p>Новое пространство берёт общие правила. Своё для него — на его странице, в любой момент.</p><dl class="ob-kv">' +
+      '<dt>Часы</dt><dd>' + esc(fmtWeek(hoursDraft)) + '</dd>' +
+      '<dt>Время</dt><dd>' + (hasOwn ? 'своё для этой цели · ' : '') + esc(stepsPhrase(sD, sS)) + '</dd>' +
+      '<dt>Брони</dt><dd>' + (settingsDraft.autoConfirm ? 'сразу встают в расписание' : 'подтверждаете вручную') + '</dd>' +
+      '<dt>Отмена</dt><dd>как в «Правилах брони»</dd>' +
       '</dl></div>';
   }
   function nhFootRight(){
@@ -9281,10 +9356,8 @@ var PF = (function(){
   }
   function nhWire(){
     var scr = $('nhScreen');
-    purposeChoicesWire('nh', scr, nhChoose,
-      function(v){ NH.other = v; },
-      function(){ NH.otherOpen = true; nhRender(); });
-    spaceFormWire('nh', scr, NH.d, nhRender);
+    purposeChoicesWire('nh', scr, nhChoose);
+    spaceFormWire('nh', scr, NH.d, nhRender, function(){ NH.step = 0; nhRender(); window.scrollTo(0, 0); });
     var ph = scr.querySelector('.hall-photos[data-i]'); if(ph) renderHallPhotos(+ph.dataset.i);
     if($('nhPhotosLater')) $('nhPhotosLater').onclick = function(){ NH.photosLater = true; nhRender(); };
     $('nhBack').onclick = function(){
@@ -9309,7 +9382,7 @@ var PF = (function(){
     var t = nhType();
     switch(NH.step){
       case 0:
-        return t ? Promise.resolve() : Promise.reject(new Error('Выберите вариант или напишите, что сдаёте'));
+        return t ? Promise.resolve() : Promise.reject(new Error('Выберите, для чего сдаётся пространство'));
       case 1:
         // Сначала — тип пространства: из поля «Тип» в словарь (новое слово заведётся само).
         var pre = $('nhSpaceType') && $('nhSpaceType').value.trim() ? wzComboResolve('nhSpaceType', 'space_type', NH.d, 'hallType') : Promise.resolve();
@@ -9325,7 +9398,7 @@ var PF = (function(){
     var changed = NH.purps.join() !== purps.join() || NH.other !== other;
     NH.purps = purps; NH.other = other;
     if(changed){
-      NH.d.purposes = null;
+      NH.d.purposes = null; NH.d.min = '';   // минимальная бронь — по новой цели
       if(NH.idx < 0){ NH.d.typeText = ''; NH.d.hallType = null; }   // пространство уже создано — его тип остаётся
     }
     nhNext();
@@ -9337,7 +9410,11 @@ var PF = (function(){
     nhAction().then(function(){
       NH.busy = false;
       NH.step++; NH.max = Math.max(NH.max, NH.step); nhRender(); window.scrollTo(0, 0);
-    }).catch(function(e){ NH.busy = false; if(btn) btn.disabled = false; nhMsg((e && e.message) || 'Не получилось сохранить — попробуйте ещё раз'); });
+    }).catch(function(e){
+      NH.busy = false; if(btn) btn.disabled = false;
+      if(e && e.fields){ NH.d.err = e.fields; nhRender(); var f = $('nhScreen').querySelector('.bad'); if(f) f.focus(); }
+      nhMsg((e && e.message) || 'Не получилось сохранить — попробуйте ещё раз');
+    });
   }
 
   // ======== «Бронирование»: правила карточками ========
