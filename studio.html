@@ -2808,7 +2808,7 @@ input.stp-in:focus{background:var(--hover) !important;}
 
 /* «Правила брони»: значения колонками; метка в шапке не нужна — значения и так видны */
 #bkSecs .sc-h .sc-chip{display:none;}
-#bkSecs .sc.open .sc-sum{display:block;border-bottom:1px solid var(--line);margin-bottom:6px;}
+#bkSecs .sc.open .sc-sum{display:block;border-bottom:1px solid var(--line);margin-bottom:18px;}
 #bkSecs .sc.open .sc-h{padding-bottom:6px;}
 .sc:not(.open) .bk-open-only{display:none;}
 .bk-extra{margin-top:12px;font-size:13px;color:var(--text-2);}
@@ -3032,6 +3032,105 @@ input.stp-in:focus{background:var(--hover) !important;}
   .ob-foot .ob-msg:not(:empty) + .btn{margin-left:0;}
   .ob-foot .btn{flex:1 1 auto;}
 }
+/* ============================================================
+   Этап 4: настройки — «Площадка», «Правила брони», «Допы», «Команда и уведомления»
+   ============================================================ */
+#sec-studio,#sec-bkrules,#sec-equip,#sec-team,#sec-notify{max-width:920px;}
+/* состояние сохранения справа от заголовка */
+.save-st{float:right;display:inline-flex;align-items:center;gap:10px;margin-top:20px;font-size:13px;color:var(--text-2);}
+.save-st:empty{display:none;}
+.save-st::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);}
+.save-st.busy::before{background:var(--text-3);}
+.save-st.bad{color:var(--red);} .save-st.bad::before{background:var(--red);}
+/* сводки: длинное значение — в две строки, не обрубком */
+#stSecs .sc-kv dd,#bkSecs .sc-kv dd{white-space:normal;line-height:1.45;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;}
+#stSecs .sc-kv,#bkSecs .sc-kv{align-items:start;}
+#stSecs .sc-kv :is(dt,dd),#bkSecs .sc-kv :is(dt,dd){height:100%;}
+#stSecs .sc.open .sc-sum{display:block;border-bottom:1px solid var(--line);margin-bottom:18px;}
+#stSecs .sc.open .sc-h{padding-bottom:6px;}
+#bkSecs .sc-h .sc-chip{display:none;}
+#bkSecs .sc.open .sc-sum{display:block;border-bottom:1px solid var(--line);margin-bottom:18px;}
+#bkSecs .sc.open .sc-h{padding-bottom:6px;}
+.sc:not(.open) .bk-open-only{display:none;}
+.bk-extra{margin-top:14px;font-size:13px;color:var(--text-2);}
+.bk-open-only{margin-top:14px;}
+.bk-note{font-size:12px;color:var(--text-3);line-height:1.5;max-width:640px;}
+/* варианты и флажки в редакторах */
+.bk-opts{display:flex;flex-direction:column;gap:10px;}
+.bk-opt{border:1px solid var(--line-strong);border-radius:10px;background:transparent;padding:16px;}
+.bk-opt:hover{border-color:var(--text-3);}
+.bk-opt.on{border-color:var(--accent);background:var(--accent-bg);box-shadow:none;}
+.bk-opt b{font-size:14px;font-weight:500;} .bk-opt-d{font-size:12px;line-height:1.45;color:var(--text-2);}
+.bk-prev{background:none;border:0;padding:20px 0 4px;border-top:1px solid var(--line);border-radius:0;}
+.nt-prev{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.5;}
+.nt-prev b{font-weight:600;}
+.bk-prev + .fine{margin-top:20px;}
+.fine-tog .car{font-size:16px;}
+#bkRemWrap .fr-c .seg{vertical-align:top;}
+.nt-vars{gap:8px;margin-top:12px;}
+.nt-vars button{min-height:32px;padding:0 12px;border:1px dashed var(--line-strong);border-radius:8px;background:transparent;font-size:12px;font-weight:500;color:var(--text-2);}
+.nt-vars button:hover{color:var(--text);border-color:var(--text-3);}
+.nt-vars [data-reset]{border-color:transparent;text-decoration:underline;text-underline-offset:3px;}
+/* группы */
+.set-group{margin-top:44px;padding-top:0;border-top:0;}
+.set-group-t{font-family:var(--f);font-size:17px;font-weight:500;letter-spacing:-.005em;text-transform:none;color:var(--text);margin-bottom:8px;}
+.set-group > .muted{font-size:13px;line-height:1.55;max-width:640px;}
+.nt-sub{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);margin:28px 0 8px;}
+/* допы */
+#equipEd{border-top:1px solid var(--line);}
+.eq-item{margin:0;padding:20px 0 22px;border-bottom:1px solid var(--line) !important;}
+.eq-item .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:0;}
+.eq-item .row input.name{flex:1 1 240px;width:auto;min-width:0;}
+.eq-item .row select{width:auto;flex:none;}
+.eq-where{gap:8px;margin-top:14px;font-size:13px;}
+.eq-where [data-eqh]::before{content:'+';margin-right:7px;opacity:.6;}
+.eq-where [data-eqh].on::before{content:'✓';opacity:1;}
+.eq-hint{margin-top:10px;font-size:12px;color:var(--text-3);}
+.eq-none{padding:24px 0;font-size:14px;color:var(--text-2);border-bottom:1px solid var(--line);}
+#equipAdd{min-height:44px;margin-top:20px;padding:0 18px;border:1px dashed var(--line-strong);border-radius:10px;font-size:13px;color:var(--text-2);}
+#equipAdd:hover{color:var(--text);border-color:var(--text-3);background:transparent;}
+/* команда */
+#teamList{border-top:1px solid var(--line);}
+.tm-row,.tm-row:first-child{gap:16px;padding:18px 0;border-top:0;border-bottom:1px solid var(--line);}
+.tm-name{font-size:16px;font-weight:500;}
+.tm-sub{font-size:13px;margin-top:3px;}
+.tm-actions{gap:10px;margin-top:18px;}
+#sec-team .btn.ghost{min-height:44px;border-color:var(--line-strong);color:var(--text);}
+#sec-team .btn.ghost:hover{background:var(--hover);}
+#sec-team .tm-row .btn.ghost{min-height:36px;}
+.tm-link{margin-top:20px;padding:18px 20px;border-radius:12px;background:var(--surface);}
+/* уведомления: строка и тумблер справа */
+#sec-notify > .muted{margin-bottom:0 !important;}
+.nt-ev{justify-content:space-between;flex-direction:row-reverse;gap:20px;min-height:56px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;}
+.nt-ev > span,.nt-ev > b{flex:1 1 auto;min-width:0;}
+.nt-ev > b{font-size:16px;font-weight:500;}
+.nt-ev input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:44px;min-width:44px;height:24px;margin:0;border:0;border-radius:12px;
+  background:transparent;box-shadow:inset 0 0 0 1px var(--line-strong);cursor:pointer;transition:background .2s,box-shadow .2s;}
+.nt-ev input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border:0;border-radius:50%;background:var(--text-2);
+  transform:none;transition:transform .2s,background .2s;}
+.nt-ev input[type=checkbox]:checked{background:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);}
+.nt-ev input[type=checkbox]:checked::after{background:var(--on-accent);transform:translateX(20px);}
+.nt-ev input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.nt-tpl{background:var(--surface);border-radius:12px;padding:14px 24px 22px;margin-top:10px;}
+.nt-tpl .nt-ev{border-bottom:0;min-height:44px;}
+.nt-tpl .muted{font-size:13px;margin-top:4px;}
+#ntBody > .set-group:first-child{margin-top:32px;}
+.set-group > .muted + .nt-tpl{margin-top:20px;}
+.nt-tpl .nt-prev{margin-top:16px;}
+@media (max-width:760px){
+  .save-st{float:none;display:flex;margin:0 0 14px;}
+  /* сводка в две колонки: пары «подпись — значение» по две в ряд */
+  #stSecs .sc-kv,#bkSecs .sc-kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row;gap:2px 16px;}
+  #stSecs .sc-kv :is(dt,dd),#bkSecs .sc-kv :is(dt,dd){height:auto;padding:0;border-left:0;grid-column:1;}
+  #stSecs .sc-kv :is(dt,dd):nth-of-type(even),#bkSecs .sc-kv :is(dt,dd):nth-of-type(even){grid-column:2;}
+  :is(#stSecs,#bkSecs) .sc-kv dt:nth-of-type(-n+2){grid-row:1;} :is(#stSecs,#bkSecs) .sc-kv dd:nth-of-type(-n+2){grid-row:2;}
+  :is(#stSecs,#bkSecs) .sc-kv dt:nth-of-type(n+3){grid-row:3;margin-top:10px;} :is(#stSecs,#bkSecs) .sc-kv dd:nth-of-type(n+3){grid-row:4;}
+  .nt-tpl{padding:12px 16px 18px;}
+  .tm-row{flex-wrap:wrap;} .tm-who{flex:1 1 200px;}
+  .tm-actions .btn{flex:1 1 100%;}
+  .eq-item .row input.name{flex:1 1 calc(100% - 52px);}
+  .eq-item .row .del{order:1;} .eq-item .row :is(.unitwrap,select){order:2;}
+}
 /* PAPER:END */
 </style>
 </head>
@@ -3153,7 +3252,7 @@ input.stp-in:focus{background:var(--hover) !important;}
          удобства, часы работы (карточка studioHours).
          Раньше это правилось изнутри КАЖДОГО пространства и меняло все сразу. -->
     <div class="card" id="sec-studio" data-folder="main" data-owner-only="1">
-      <h2>Площадка</h2>
+      <span class="save-st" data-save-st role="status"></span><h2>Площадка</h2>
       <div class="muted" style="margin:-6px 0 18px">Общее для всех пространств: меняется здесь — применяется везде.</div>
       <div id="stSecs"></div>
       <div class="note" id="stNote"></div>
@@ -3225,7 +3324,7 @@ input.stp-in:focus{background:var(--hover) !important;}
     <!-- Правила бронирования — карточками, как «Площадка» и зал (0051+):
          сводка человеческим языком и схема у каждого правила, правка на месте. -->
     <div class="card" id="sec-bkrules" data-folder="booking" data-owner-only="1">
-      <h2>Правила бронирования</h2>
+      <span class="save-st" data-save-st role="status"></span><h2>Правила бронирования</h2>
       <div class="muted" style="margin:-6px 0 18px">Как принимаются брони и какие условия действуют при отмене, переносе и прогуле. Платформа деньги не принимает: расчёты — напрямую между клиентом и площадкой.</div>
       <div id="bkSecs"></div>
       <div class="note" id="bkNote"></div>
@@ -3317,17 +3416,17 @@ input.stp-in:focus{background:var(--hover) !important;}
     </div>
 
     <div class="card" id="sec-equip" data-folder="equipment">
-      <h2>Допы за плату</h2>
+      <span class="save-st" data-save-st role="status"></span><h2>Допы за плату</h2>
       <div class="muted" style="margin-bottom:12px">Что клиент может взять сверху за отдельную плату. Что входит в аренду бесплатно — в цели пространства.</div>
       <div id="equipEd"></div>
       <div class="actions">
-        <button class="btn ghost small" id="equipAdd" type="button">+ Позиция</button>
+        <button class="btn ghost small" id="equipAdd" type="button">+ Добавить позицию</button>
       </div>
       <div class="note" id="equipNote"></div>
     </div>
 
     <div class="card" id="sec-team" data-folder="team">
-      <h2>Команда</h2>
+      <span class="save-st" data-save-st role="status"></span><h2>Команда</h2>
       <div class="muted" style="margin-bottom:10px">Владелец — полный доступ. Администратор — брони, клиенты и блокировки времени; настройки, пространства, команда и интеграции ему не видны.</div>
       <div id="teamList"><span class="muted">Загрузка…</span></div>
       <div class="set-group">
@@ -4304,10 +4403,19 @@ var PF = (function(){
     SV.dirty[key] = false;
     svSyncBar();
   }
+  // Сохранитель вернул SV_STALE: пока шёл запрос, черновик снова поправили. На сервере — то, что
+  // отправляли (before), черновик остаётся «грязным» и уйдёт следующим запросом.
+  var SV_STALE = {};
+  function svSaved(key, before, res){
+    if(res !== SV_STALE){ svSnap(key); return; }
+    SV.snaps[key] = before;
+    svCheck(key);
+  }
   function svCheck(key){
     var s = SV.savers[key];
     if(!s) return;
     SV.dirty[key] = JSON.stringify(s.draftFn()) !== SV.snaps[key];
+    if(!SV.dirty[key] && typeof PSV !== 'undefined' && PSV) PSV.bad[key] = false;   // вернули как было
     svSyncBar();
     if(SV.dirty[key]) paperSvSchedule(key);
   }
@@ -4316,12 +4424,13 @@ var PF = (function(){
     if(!bar) return;
     var dirtyKeys = Object.keys(SV.dirty).filter(function(k){ return SV.dirty[k]; });
     var wasOn = !bar.hidden;
-    bar.hidden = !dirtyKeys.some(function(k){ return typeof PSV !== 'undefined' && PSV.failed[k]; });
+    bar.hidden = !dirtyKeys.some(function(k){ return typeof PSV !== 'undefined' && PSV && PSV.failed[k]; });
     var labels = dirtyKeys.map(function(k){ return SV.savers[k].label ? SV.savers[k].label() : ''; });
     $('svBarText').innerHTML = labels.length && labels.every(Boolean) ? 'Не сохранено: <b>' + esc(labels.join('; ')) + '</b>' : 'Есть несохранённые изменения';
     $('svBarRevert').hidden = !(dirtyKeys.length && dirtyKeys.every(function(k){ return SV.savers[k].revert; }));
     if(!wasOn && !bar.hidden) bar.classList.add('sv-bar-in');
     if(bar.hidden) bar.classList.remove('sv-bar-in');
+    if(typeof PSV !== 'undefined' && PSV) paperState();
   }
   // Кнопка сохраняет ВСЕ грязные секции разом (обычно она одна — но если
   // владелец успел отредактировать, скажем, и профиль, и оборудование, не
@@ -4335,7 +4444,8 @@ var PF = (function(){
     btn.disabled = true;
     btn.textContent = 'Сохраняем…';
     return Promise.all(keys.map(function(k){
-      return SV.savers[k].saveFn().then(function(){ svSnap(k); }).catch(function(){ /* причина — в заметке секции */ });
+      var before = JSON.stringify(SV.savers[k].draftFn());
+      return SV.savers[k].saveFn().then(function(res){ svSaved(k, before, res); }).catch(function(){ /* причина — в заметке секции */ });
     })).then(function(){
       btn.disabled = false;
       btn.textContent = 'Сохранить';
@@ -5631,9 +5741,16 @@ var PF = (function(){
       pmToast('Проверьте отмеченные поля в «' + purposeLabel(bad.code) + '»');
       return Promise.reject(new Error('validation'));
     }
-    var clean = pmClean(h);
+    var clean = pmClean(h), sent = JSON.stringify(clean);
     return api('PUT', '/admin/halls/' + encodeURIComponent(h.id) + '/purposes', clean)
       .then(function(res){
+        i = pmIdx(h.id);
+        if(i < 0) return;
+        h = hallsDraft[i];
+        if(JSON.stringify(pmClean(h)) !== sent){   // печатали дальше, пока шёл запрос
+          PMSNAP[h.id] = (Array.isArray(res.purposes) ? res.purposes : clean).map(mapPurpose);
+          return SV_STALE;
+        }
         h.purposes = (Array.isArray(res.purposes) ? res.purposes : clean).map(mapPurpose);
         // Цена пространства на сервере пересчиталась из целей (0052) — так же и здесь.
         var mr = hallMinRate(h); if(mr != null) h.rate = mr;
@@ -6057,7 +6174,7 @@ var PF = (function(){
     hallIds:Array.isArray(e.hallIds) && e.hallIds.length ? e.hallIds.slice() : null }; }
   function renderEquip(){
     var c = $('equipEd'); c.innerHTML = '';
-    if(!equipDraft.length) c.innerHTML = '<div class="muted">Оборудования нет.</div>';
+    if(!equipDraft.length) c.innerHTML = '<div class="eq-none">Пока ничего нет. Добавьте, что клиент может взять за плату: свет, фон, уборку.</div>';
     var night = !!FEATURES.nightly || equipDraft.some(function(it){ return it.unit === 'night'; });
     var halls = hallsDraft.filter(function(h){ return h.id; });
     equipDraft.forEach(function(it, i){
@@ -6065,11 +6182,12 @@ var PF = (function(){
       var where = it.hallIds && it.hallIds.length ? it.hallIds : null;
       box.innerHTML = '<div class="row">' +
         '<input class="name" data-i="'+i+'" data-f="name" placeholder="Название" value="'+esc(it.name)+'">' +
-        '<span class="unitwrap"><input class="num" type="number" min="0" step="1" data-i="'+i+'" data-f="price" value="'+esc(it.price)+'"><span class="u">'+CUR+'</span></span>' +
+        '<span class="unitwrap"><input class="num" type="number" min="0" step="1" data-i="'+i+'" data-f="price" aria-label="Цена" placeholder="0" value="'+(it.price >= 0 ? esc(it.price) : '')+'"><span class="u">'+CUR+'</span></span>' +
         '<select data-i="'+i+'" data-f="unit"><option value="flat"'+(it.unit==='flat'?' selected':'')+'>за бронь</option><option value="hour"'+(it.unit==='hour'?' selected':'')+'>за час</option>' +
           (night ? '<option value="night"'+(it.unit==='night'?' selected':'')+'>за ночь</option>' : '') + '</select>' +
         (night ? '<span class="unitwrap" title="Сколько штук клиент может взять в посуточную бронь">до <input class="num eq-qty" type="number" min="1" max="20" step="1" data-i="'+i+'" data-f="maxQty" value="'+esc(it.maxQty || 1)+'"><span class="u">шт.</span></span>' : '') +
-        '<button class="del" data-i="'+i+'" type="button">✕</button></div>' +
+        '<button class="del" data-i="'+i+'" type="button" aria-label="Убрать позицию">✕</button></div>' +
+        (it.id ? '' : '<div class="eq-hint">Впишите название и цену — позиция сохранится сама.</div>') +
         (halls.length > 1 ? '<div class="eq-where">Где есть: ' +
           '<button type="button" class="chip-tog' + (where ? '' : ' on') + '" data-eqall="'+i+'" aria-pressed="'+(!where)+'">во всех</button>' +
           halls.map(function(h){
@@ -6084,7 +6202,10 @@ var PF = (function(){
         it[f] = f==='price' ? parseFloat(inp.value) : f==='maxQty' ? parseInt(inp.value, 10) : inp.value;
       });
     });
-    c.querySelectorAll('.del').forEach(function(b){ b.addEventListener('click', function(){ equipDraft.splice(+b.dataset.i,1); renderEquip(); }); });
+    c.querySelectorAll('.del').forEach(function(b){ b.addEventListener('click', function(){
+      var it = equipDraft[+b.dataset.i];
+      if(it.id && !confirm('Убрать «' + (it.name || 'позицию') + '» из допов? Клиенты сразу перестанут её видеть.')) return;
+      equipDraft.splice(+b.dataset.i,1); renderEquip(); }); });
     c.querySelectorAll('[data-eqall]').forEach(function(b){ b.addEventListener('click', function(){ equipDraft[+b.dataset.eqall].hallIds = null; renderEquip(); }); });
     c.querySelectorAll('[data-eqh]').forEach(function(b){
       b.addEventListener('click', function(){
@@ -7730,20 +7851,50 @@ var PF = (function(){
   });
 
   // ---------- save handlers ----------
-  $('equipAdd').addEventListener('click', function(){ equipDraft.push({name:'',price:10,unit:'flat',maxQty:1,hallIds:null}); renderEquip(); });
+  $('equipAdd').addEventListener('click', function(){ equipDraft.push({name:'',price:undefined,unit:'flat',maxQty:1,hallIds:null}); renderEquip();
+    var n = $('equipEd').querySelectorAll('input.name'); if(n.length) n[n.length - 1].focus(); });
+  // Новая позиция без названия или цены ещё не готова: не отправляем её и не ругаемся.
+  function eqReady(it){ return !!it.id || (!!(it.name || '').trim() && it.price >= 0); }
+  function eqOut(it){ return {id:it.id,name:(it.name||'').trim(),price:it.price,unit:it.unit,maxQty:it.maxQty||1,hallIds:it.hallIds||null}; }
   function saveEquip(){
-    for(var i=0;i<equipDraft.length;i++){ var it=equipDraft[i];
-      if(!it.name||!it.name.trim()){ flash($('equipNote'),'У каждой позиции должно быть название'); return Promise.reject(new Error('validation')); }
-      if(!(it.price>=0)){ flash($('equipNote'),'Цена — число от 0'); return Promise.reject(new Error('validation')); }
-      if(['flat','hour','night'].indexOf(it.unit) < 0){ flash($('equipNote'),'Единица — за бронь, за час или за ночь'); return Promise.reject(new Error('validation')); }
-      if(!(it.maxQty >= 1 && it.maxQty <= 20)){ flash($('equipNote'),'Количество — от 1 до 20'); return Promise.reject(new Error('validation')); } }
-    return api('PUT','/admin/equipment', equipDraft.map(function(it){ return {id:it.id,name:it.name.trim(),price:it.price,unit:it.unit,maxQty:it.maxQty||1,hallIds:it.hallIds||null}; }))
-      .then(function(u){ equipDraft = u.filter(function(e){return e.active!==false;}).map(eqMap); renderEquip(); flash($('equipNote'),'Допы обновлены',true); })
+    var list = equipDraft.filter(eqReady), box = $('equipEd');
+    box.querySelectorAll('.invalid').forEach(function(x){ x.classList.remove('invalid'); x.removeAttribute('aria-invalid'); });
+    var fail = function(it, f, msg){
+      var el = box.querySelector('[data-i="' + equipDraft.indexOf(it) + '"][data-f="' + f + '"]');
+      if(el){ el.classList.add('invalid'); el.setAttribute('aria-invalid', 'true'); }
+      flash($('equipNote'), msg); return Promise.reject(new Error('validation'));
+    };
+    for(var i=0;i<list.length;i++){ var it=list[i];
+      if(!it.name||!it.name.trim()) return fail(it, 'name', 'У каждой позиции должно быть название');
+      if(!(it.price>=0)) return fail(it, 'price', 'Цена — число от 0');
+      if(['flat','hour','night'].indexOf(it.unit) < 0) return fail(it, 'unit', 'Единица — за бронь, за час или за ночь');
+      if(!(it.maxQty >= 1 && it.maxQty <= 20)) return fail(it, 'maxQty', 'Количество — от 1 до 20'); }
+    var sent = JSON.stringify(list.map(eqOut));
+    return api('PUT','/admin/equipment', list.map(eqOut))
+      .then(function(u){
+        // Поля не перерисовываем — в них могут печатать; новым позициям забираем id с сервера.
+        var known = {}, fresh;
+        list.forEach(function(it){ if(it.id) known[it.id] = 1; });
+        fresh = u.filter(function(e){ return e.active !== false && !known[e.id]; });
+        var stale = JSON.stringify(equipDraft.filter(eqReady).map(eqOut)) !== sent;
+        JSON.parse(sent).forEach(function(x, k){
+          if(x.id) return;
+          var f = fresh.findIndex(function(e){ return e.name === x.name && e.unit === x.unit; });
+          if(f >= 0) list[k].id = fresh.splice(f, 1)[0].id;
+        });
+        $('equipNote').textContent = '';
+        return stale ? SV_STALE : undefined;
+      })
       .catch(function(e){ flash($('equipNote'), e.message); throw e; });
   }
-  svRegister('equipment', function(){ return equipDraft; }, saveEquip);
+  svRegister('equipment', function(){ return equipDraft.filter(eqReady).map(eqOut); }, saveEquip);
   ['input','change','click'].forEach(function(evt){
-    $('sec-equip').addEventListener(evt, function(){ svCheck('equipment'); });
+    $('sec-equip').addEventListener(evt, function(){
+      svCheck('equipment');
+      if(SV.dirty.equipment) return;
+      $('equipNote').textContent = '';
+      $('equipEd').querySelectorAll('.invalid').forEach(function(x){ x.classList.remove('invalid'); x.removeAttribute('aria-invalid'); });
+    });
   });
 
   function hhmmToMin(v){
@@ -7808,11 +7959,11 @@ var PF = (function(){
     var on = function(k){ return ntDraft.off.indexOf(k) < 0; };
     var h = '<div class="set-group"><div class="set-group-t">Вам и команде</div>';
     c.staffEvents.forEach(function(e){
-      h += '<label class="nt-ev"><input type="checkbox" data-off="staff.' + esc(e.key) + '"' + (on('staff.' + e.key) ? ' checked' : '') + '><span>' + esc(e.label) + '</span></label>';
+      h += '<label class="nt-ev"><input type="checkbox" role="switch" data-off="staff.' + esc(e.key) + '"' + (on('staff.' + e.key) ? ' checked' : '') + '><span>' + esc(e.label) + '</span></label>';
     });
-    h += '<div class="muted" style="margin-top:10px">Кому приходят эти сообщения:</div>';
+    h += '<div class="nt-sub">Кому приходят эти сообщения</div>';
     c.members.forEach(function(m){
-      h += '<label class="nt-ev"><input type="checkbox" data-member="' + esc(m.userId) + '"' + (ntDraft.muted.indexOf(m.userId) < 0 ? ' checked' : '') + '><span>' + esc(m.name) +
+      h += '<label class="nt-ev"><input type="checkbox" role="switch" data-member="' + esc(m.userId) + '"' + (ntDraft.muted.indexOf(m.userId) < 0 ? ' checked' : '') + '><span>' + esc(m.name) +
            ' <span class="nt-tag">· ' + (m.role === 'owner' ? 'владелец' : 'администратор') + (m.telegramId ? '' : ' · нет Telegram — сообщения не дойдут') + '</span></span></label>';
     });
     h += '</div><div class="set-group"><div class="set-group-t">Клиентам</div>' +
@@ -7827,7 +7978,7 @@ var PF = (function(){
       h += '<div class="nt-tpl">';
       h += isRem
         ? '<div><b>' + esc(e.label) + '</b></div><div class="muted">Включить и выбрать время — в «Правила брони → Напоминание клиенту».</div>'
-        : '<label class="nt-ev" style="padding:0"><input type="checkbox" data-off="client.' + esc(e.key) + '"' + (on('client.' + e.key) ? ' checked' : '') + '><b>' + esc(e.label) + '</b></label>';
+        : '<label class="nt-ev" style="padding:0"><input type="checkbox" role="switch" data-off="client.' + esc(e.key) + '"' + (on('client.' + e.key) ? ' checked' : '') + '><b>' + esc(e.label) + '</b></label>';
       h += '<textarea data-tpl="' + esc(e.key) + '" maxlength="' + c.templateMax + '" rows="4">' + esc(ntDraft.tpl[e.key]) + '</textarea>';
       h += '<div class="nt-vars">';
       e.placeholders.forEach(function(p){ h += '<button type="button" data-var="' + esc(e.key) + '|' + esc(p) + '">{' + esc(p) + '}</button>'; });
@@ -7838,10 +7989,23 @@ var PF = (function(){
     $('ntBody').innerHTML = h;
   }
   function saveNotify(){
-    return api('PUT', '/admin/notifications', ntNorm())
-      .then(function(cat){ ntSetDraft(cat); renderNotify(); flash($('ntNote'), 'Уведомления сохранены', true); })
+    var sent = JSON.stringify(ntNorm());
+    return api('PUT', '/admin/notifications', JSON.parse(sent))
+      .then(function(cat){
+        if(JSON.stringify(ntNorm()) !== sent){ ntCat = cat; return SV_STALE; }
+        ntSetDraft(cat); ntSync(); $('ntNote').textContent = '';
+      })
       .catch(function(e){ flash($('ntNote'), e.message); throw e; });
   }
+  // После сохранения перерисовываем, только если на экране не то, что в черновике (стёрли текст —
+  // вернулся стандартный), и не под руками у того, кто печатает.
+  function ntSync(){
+    var box = $('ntBody');
+    if(box.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') return;
+    var off = Array.prototype.some.call(box.querySelectorAll('[data-tpl]'), function(t){ return t.value !== ntDraft.tpl[t.dataset.tpl]; });
+    if(off) renderNotify();
+  }
+  $('ntBody').addEventListener('focusout', function(){ setTimeout(function(){ if(ntCat && !SV.dirty.notify) ntSync(); }, 0); });
   svRegister('notify', ntNorm, saveNotify);
   function ntToggle(list, val, on){
     var i = list.indexOf(val);
@@ -7939,7 +8103,7 @@ var PF = (function(){
     }).join('');
     var inv = t.invites || [];
     $('invList').innerHTML = inv.length
-      ? '<div class="muted" style="margin-top:14px">Ждут ответа:</div>' + inv.map(function(i){
+      ? '<div class="nt-sub">Ждут ответа</div>' + inv.map(function(i){
           return '<div class="tm-row"><div class="tm-who"><div>Ссылка для ' + (i.role === 'owner' ? 'совладельца' : 'администратора') + '</div>' +
                  '<div class="tm-sub">создана ' + esc(teamDate(i.createdAt)) + ', действует до ' + esc(teamDate(i.expiresAt)) + '</div></div>' +
                  '<button class="btn ghost small" type="button" data-revoke="' + esc(i.id) + '">Отозвать</button></div>';
@@ -8046,7 +8210,7 @@ var PF = (function(){
       // hallsDraft: тот мутирует, пока владелец правит зал в другой папке.
       QB.halls = (ov.halls||[]).filter(function(h){return h.active!==false;});
       qbRecalcStep();
-      if(!SV.dirty.equipment){
+      if(!SV.dirty.equipment && equipDraft.every(eqReady)){   // недописанную новую позицию тоже не стираем
         equipDraft = (ov.equipment||[]).filter(function(e){return e.active!==false;}).map(eqMap);
         svSnap('equipment');
       }
@@ -8057,6 +8221,7 @@ var PF = (function(){
       dashTotal = Number.isFinite(ov.bookingsTotal) ? ov.bookingsTotal : (ov.bookings || []).length;
       dashPendingTotal = Number.isFinite(ov.pendingCount) ? ov.pendingCount : 0;
       renderHalls(); renderEquip();
+      renderSettings();   // «Отличается у» и пример цены берутся из пространств
       renderBookings(ov.bookings || []);
       // Ещё раз — уже с названиями залов: очередь приходит своим запросом и
       // могла отрисоваться раньше overview, когда HALLS_BY_ID ещё пуст.
@@ -9111,7 +9276,7 @@ var PF = (function(){
         var am = STUDIO_AMENITY_GROUPS[0].items.filter(function(x){ return amenitiesDraft[x.f]; }).map(function(x){ return x.label; });
         var ownWifi = (hallsDraft || []).filter(function(h){ return (h.wifiSsid || '').trim(); }).map(hallNm);
         return kvHtml([['Удобства', clip(am.join(', '), 160), 'не отмечены'],
-          ['Wi-Fi', wifiDraft.wifiSsid ? '«' + wifiDraft.wifiSsid + '» · клиент видит после подтверждения брони' : '', 'сеть не указана'],
+          ['Wi-Fi', wifiDraft.wifiSsid ? '«' + wifiDraft.wifiSsid + '»' : '', 'сеть не указана'],
           ['Свой Wi-Fi', ownWifi.length ? clip(ownWifi.join(', '), 120) : '', 'у всех пространств — сеть площадки']]);
       case 'parking':
         var a = amenitiesDraft, park = a.parkingAvailable === true ? 'есть' : a.parkingAvailable === false ? 'нет' : '';
@@ -9481,7 +9646,6 @@ var PF = (function(){
     bkPrep:[[0, 'нет'], [15, '15 мин'], [30, '30 мин'], [60, '1 ч']],
     bkLmHours:[[2, '2 ч'], [3, '3 ч'], [6, '6 ч'], [12, '12 ч']],
     bkLmPct:[[10, '10%'], [20, '20%'], [30, '30%']],
-    bkRemMin:[[60, '1 ч'], [120, '2 ч'], [180, '3 ч']],
     bkNoShow:[[0, '0%'], [50, '50%'], [100, '100%']],
     bkResched:[[0, '0%'], [25, '25%'], [50, '50%']] };
   function paperHintsSync(inp, box){
@@ -9551,6 +9715,44 @@ var PF = (function(){
     loadDict('space_type').then(sync);
   }
 
+  // «Правила брони» — в карточке главные значения колонками, как в «Площадке».
+  // Схемы и превью остаются внутри редактора; пояснение про деньги — только в открытой.
+  function paperBkSum(key){
+    var s = settingsDraft, pol = policyDraft || [], rows = [], extra = '', open = '';
+    switch(key){
+      case 'bkConfirm':
+        rows = [['Брони', s.autoConfirm ? 'сразу в расписание' : 'подтверждаю вручную'],
+          ['Ответ на заявку', s.autoConfirm ? 'не нужен' : 'до ' + HOLD_HOURS_UI + ' ч'],
+          ['Клиенты с долгом', s.debtBlocksAutoconfirm ? 'вручную' : 'как все']];
+        extra = diffHtml(confirmDiffs()); break;
+      case 'bkTiming':
+        rows = [['Минимум', durLabel(s.minBookingMin)], ['Начало', (s.slotStep || 60) >= 60 ? 'ровно в час' : 'каждые ' + durLabel(s.slotStep)],
+          ['Сборы', s.bufferMin ? durLabel(s.bufferMin) : 'нет'], ['Подготовка', s.prepMin ? durLabel(s.prepMin) : 'нет']];
+        extra = diffHtml(timingDiffs()); break;
+      case 'bkCancel':
+        var f = pol[0], l = pol[pol.length - 1], late = l ? 100 - l.refundPct : 0;
+        rows = [['Бесплатно', !f ? '—' : f.refundPct >= 100 ? (pol.length > 1 ? 'за ' + f.hoursBefore + ' ч' : 'всегда') : 'нет'],
+          ['Позже', late ? 'до ' + late + '%' : 'бесплатно'],
+          ['Неявка', s.noShowFeePct ? 'до ' + s.noShowFeePct + '%' : 'не требуем'],
+          ['Перенос', s.rescheduleFeePct ? 'до ' + s.rescheduleFeePct + '%' : 'бесплатно']];
+        open = '<div class="bk-note">Платформа деньги не принимает: суммы записываются клиенту как предложенные — вы подтверждаете их или списываете. Оплата — напрямую площадке.</div>';
+        break;
+      case 'bkLastminute':
+        var r = exampleRate();
+        rows = s.lastminuteEnabled
+          ? [['Скидка', '−' + s.lastminutePct + '%'], ['Если до окна меньше', s.lastminuteHours + ' ч'],
+             ['Например', r ? r + ' → ' + Math.round(r * (100 - s.lastminutePct)) / 100 + ' ' + CUR + '/ч' : '—']]
+          : [['Скидка', 'выключена']];
+        break;
+      case 'bkReminder':
+        rows = s.reminderEnabled
+          ? [['Когда', 'за ' + durLabel(s.reminderMinutesBefore)], ['Где', 'в Telegram'], ['Кнопки', 'как добраться, такси']]
+          : [['Напоминание', 'выключено']];
+        break;
+    }
+    return kvHtml(rows) + (extra ? '<div class="bk-extra">' + extra + '</div>' : '') + (open ? '<div class="bk-open-only">' + open + '</div>' : '');
+  }
+
   // сохранение сразу — без «Сохранить» и «Отмена».
   // Когда: ушли из поля или выбрали вариант (change), нажали чип/сегмент/«±»
   // (клик по кнопке), пауза в наборе текста или числа. Сохраняет тот же
@@ -9595,6 +9797,7 @@ var PF = (function(){
     PS.busy = true; PS.again = false;
     var my = ++PS.n;   // поздний ответ прежнего запроса не сбрасывает состояние нового
     if(ED.key === key) $('wzNote').textContent = 'Сохраняю…';
+    paperState();
     PS.p = Promise.resolve(r).then(function(){
       if(my !== PS.n){ paperRerender(scope); return; }
       PS.busy = false; PS.err = false;
@@ -9615,9 +9818,20 @@ var PF = (function(){
       }
       else flash($(SCOPE_NOTE[scope]), 'Не сохранилось: ' + ((e && e.message) || 'ошибка'));
     });
+    PS.p.then(paperState);
     return PS.p;
   }
-  function paperSchedule(ms){ clearTimeout(PS.t); PS.t = setTimeout(paperSaveNow, ms); }
+  function paperSchedule(ms){ clearTimeout(PS.t); PS.t = setTimeout(paperSaveNow, ms); paperState(); }
+  // «Всё сохранено» справа от заголовка настроек: одно состояние на весь кабинет.
+  function paperState(){
+    var any = function(o){ return Object.keys(o).some(function(k){ return o[k]; }); };
+    var st = any(PSV.failed) || (PS.err && !PS.bad) ? ['bad', 'Не сохранилось'] : PS.err || any(PSV.bad) ? ['bad', 'Проверьте отмеченное поле']
+      : PS.t || PS.busy || any(PSV.t) || any(PSV.busy) ? ['busy', 'Сохраняю…'] : ['ok', 'Всё сохранено'];
+    document.querySelectorAll('[data-save-st]').forEach(function(el){
+      if(el.textContent !== st[1]) el.textContent = st[1];
+      el.className = 'save-st ' + st[0];
+    });
+  }
   // Уходим из редактора (другой раздел, другое пространство): несохранённое —
   // сохранить сейчас, пока поля ещё на месте; с ошибкой — откатить.
   function paperLeave(){
@@ -9626,12 +9840,13 @@ var PF = (function(){
     var ok = pending ? !PS.bad : !PS.err;
     PS.err = false;
     if(ok) edClose(); else edCancel();
+    paperState();
     return pending && ok;
   }
   function paperCloseEd(){
     // Сеть или сервер подвели — «×» пробует сохранить ещё раз, а не выбрасывает правку.
     if(PS.t || PS.busy || (PS.err && !PS.bad)){ paperSaveNow().then(function(){ if(!PS.err && !PS.busy && ED.key) edClose(); }); return; }
-    if(PS.err){ PS.err = false; edCancel(); return; }
+    if(PS.err){ PS.err = false; edCancel(); paperState(); return; }
     edClose();
   }
   // Свернули браузер или закрывают вкладку, а правка ещё не ушла — отправляем сейчас.
@@ -9668,20 +9883,21 @@ var PF = (function(){
   // Правка → через паузу сохраняется сама. Цель с ошибкой (пустая цена, пока
   // печатают) молча ждёт; ошибки показываем, когда ушли из поля (change).
   // Плашка внизу появляется, только если сохранение не прошло.
-  var PSV = { t:{}, busy:{}, again:{}, failed:{} };
+  var PSV = { t:{}, busy:{}, again:{}, failed:{}, bad:{} };
   function paperSvSchedule(key, ms, force){
-    PSV.failed[key] = false;   // новая правка — новая попытка; не прошла — плашка вернётся
+    PSV.failed[key] = PSV.bad[key] = false;   // новая правка — новая попытка; не прошла — плашка вернётся
     clearTimeout(PSV.t[key]);
     PSV.t[key] = setTimeout(function(){ paperSvSave(key, force); }, ms || 900);
+    paperState();
   }
   function paperSvSave(key, force){
     delete PSV.t[key];
     var s = SV.savers[key];
-    if(!s || !SV.dirty[key]) return;
+    if(!s || !SV.dirty[key]){ paperState(); return; }
     if(PSV.busy[key]){ PSV.again[key] = true; return; }
     if(key.indexOf('purp:') === 0 && !force){
       var k = pmIdx(key.slice(5)), h = hallsDraft[k];
-      if(h && hallPurposes(h).some(function(p){ return Object.keys(pmErrors(h, p)).length; })) return;
+      if(h && hallPurposes(h).some(function(p){ return Object.keys(pmErrors(h, p)).length; })){ paperState(); return; }
     }
     PSV.busy[key] = true;
     // Сохранение целей перерисовывает страницу пространства (renderHalls →
@@ -9700,12 +9916,14 @@ var PF = (function(){
       paperFinishAnims();
       // Ошибка проверки уже показана под полем — плашку не зовём; плашка
       // («Не сохранено… Сохранить») — только если не дошло до сервера/сервер отказал.
-      PSV.busy[key] = false; PSV.failed[key] = !ok && !(err && err.message === 'validation');
+      PSV.busy[key] = false; PSV.bad[key] = !ok && !!err && err.message === 'validation'; PSV.failed[key] = !ok && !PSV.bad[key];
       svSyncBar();
       if(PSV.again[key]){ PSV.again[key] = false; svCheck(key); }
     };
+    paperState();
+    var before = JSON.stringify(s.draftFn());
     Promise.resolve().then(function(){ return s.saveFn(); })
-      .then(function(){ svSnap(key); done(true); }, function(e){ done(false, e); });
+      .then(function(res){ svSaved(key, before, res); done(true); }, function(e){ done(false, e); });
   }
   $('sec-halls').addEventListener('change', function(e){
     var i = pmHallOf(e.target), h = hallsDraft[i];
@@ -10767,8 +10985,8 @@ var PF = (function(){
     var arrow = '<span class="bk-flow-a" aria-hidden="true">→</span>';
     return '<div class="bk-flow">' + (auto
       ? step('Клиент бронирует') + arrow + step('Бронь сразу в расписании', 'ok')
-      : step('Клиент отправляет заявку') + arrow + step('Слот держится до ' + HOLD_HOURS_UI + ' ч', 'wait') + arrow +
-        step('Вы подтверждаете', 'ok') + '<span class="bk-flow-or">или не успели — заявка истекает, слот свободен</span>') +
+      : step('Клиент отправляет заявку') + arrow + step('Время держится до ' + HOLD_HOURS_UI + ' ч', 'wait') + arrow +
+        step('Вы подтверждаете', 'ok') + '<span class="bk-flow-or">Не ответили за ' + HOLD_HOURS_UI + ' ч — заявка истекает, время снова свободно.</span>') +
       '</div>' + (auto && debt ? '<div class="bk-note">Клиенты с долгом — через ваше подтверждение: их бронь придёт заявкой.</div>' : '');
   }
   // ---- Сборы и подготовка (0070) ----
@@ -10852,29 +11070,6 @@ var PF = (function(){
     }
     return '';
   }
-  function bkSummary(key){
-    var s = settingsDraft;
-    switch(key){
-      case 'bkConfirm': return confirmFlowHtml(s.autoConfirm, s.debtBlocksAutoconfirm) + diffHtml(confirmDiffs());
-      case 'bkTiming':
-        return '<div class="bk-line">Бронь от <b>' + esc(durLabel(s.minBookingMin)) + '</b>, ' + esc(stepsPhrase(s.durationStep || s.slotStep, s.slotStep)) + '.</div>' +
-          '<div class="bk-line">' + packPrepPhrase(s.bufferMin || 0, s.prepMin || 0) + '</div>' +
-          diffHtml(timingDiffs());
-      case 'bkCancel': return cancelTimelineHtml(policyDraft, s.noShowFeePct, s.rescheduleFeePct) +
-        '<div class="bk-note">Платформа деньги не принимает: суммы по этим правилам записываются клиенту как <b>предложенные</b>. В карточке клиента вы подтверждаете их, отмечаете оплаченными или списываете. Клиент видит эти условия до брони и перед отменой.</div>';
-      case 'bkLastminute':
-        if(!s.lastminuteEnabled) return '<div class="bk-line">Пустые окна продаются по обычной цене. Можно включить скидку на время, до которого осталось мало часов.</div>';
-        var r = exampleRate();
-        return '<div class="bk-line">Если до свободного окна меньше <b>' + s.lastminuteHours + ' ч</b>, клиент видит его на <b>' + s.lastminutePct + '%</b> дешевле.' +
-          (r ? ' Например, ' + r + ' → <b>' + Math.round(r * (100 - s.lastminutePct)) / 100 + ' ' + CUR + '/ч</b>.' : '') + ' Пакеты часов не дешевеют.</div>';
-      case 'bkReminder':
-        return s.reminderEnabled
-          ? '<div class="bk-line">За <b>' + esc(durLabel(s.reminderMinutesBefore)) + '</b> до начала клиент получит сообщение в Telegram с кнопками «Как добраться» и «Вызвать такси».</div>' +
-            (remEvent() ? '<div class="nt-prev bk-rem-prev">' + ntPreview(ntDraft.tpl[REM_KEY] || remEvent().defaultTemplate) + '</div>' : '')
-          : '<div class="bk-line">Клиенты не получают напоминание перед бронью. Включите — меньше опозданий и прогулов.</div>';
-    }
-    return '';
-  }
   function renderBookingPage(){
     if(!$('bkSecs')) return;
     if(ED.scope === 'booking') parkEditor();
@@ -10882,7 +11077,7 @@ var PF = (function(){
     BK_SECTIONS.forEach(function(x){ if(groups.indexOf(x.grp) < 0) groups.push(x.grp); });
     $('bkSecs').innerHTML = groups.map(function(g){
       return '<div class="sc-group">' + esc(g) + '</div>' + BK_SECTIONS.filter(function(x){ return x.grp === g; }).map(function(x){
-        return secCardHtml(x, bkChip(x.key), bkSummary(x.key), ED.scope === 'booking' && ED.key === x.key);
+        return secCardHtml(x, bkChip(x.key), paperBkSum(x.key), ED.scope === 'booking' && ED.key === x.key);
       }).join('');
     }).join('');
     var host = $('bkSecs').querySelector('[data-ed-host]');
@@ -11053,14 +11248,15 @@ var PF = (function(){
     function tierRows(){
       return pol.map(function(t, i){
         var last = i === pol.length - 1;
+        var nm = last ? (pol.length > 1 ? 'Позже' : 'В любое время') : (i === 0 ? 'Заранее' : 'Ближе к началу');
         return '<div class="bk-tier">' +
-          '<span class="bk-tier-when">' + (last
-            ? (pol.length > 1 ? 'Отмена позже' : 'Отмена в любое время')
-            : 'Отмена за <input class="num" type="number" min="1" max="720" data-i="' + i + '" data-f="hoursBefore" value="' + esc(t.hoursBefore) + '"> ч и раньше') + '</span>' +
-          '<span class="bk-tier-what">площадка вправе потребовать <span class="unitwrap"><input class="num" type="number" min="0" max="100" step="5" data-i="' + i + '" data-f="claimPct" value="' + esc(100 - t.refundPct) + '"><span class="u">% стоимости</span></span></span>' +
-          '<span class="bk-tier-what">перенос ' + segHtml('bkRf' + i, [{ v:1, t:'бесплатно' }, { v:0, t:'платно' }], t.rescheduleFree ? 1 : 0) + '</span>' +
-          (!last ? '<button class="bk-del" type="button" data-del="' + i + '" aria-label="Убрать ступень">×</button>' : '') +
-        '</div>';
+          '<div class="bk-tier-h"><span class="bk-tier-n">' + nm + '</span>' +
+            (!last ? '<button class="bk-del" type="button" data-del="' + i + '" aria-label="Убрать ступень">×</button>' : '') + '</div>' +
+          (last ? '<div class="bk-tier-l">' + (pol.length > 1 ? 'Отмена позже — после предыдущей ступени и до начала брони' : 'Отмена в любое время до начала брони') + '</div>'
+            : '<div class="bk-tier-f"><span class="bk-tier-l">Отмена не позже чем за</span><span class="fr-unit"><input class="num" type="number" min="1" max="720" data-i="' + i + '" data-f="hoursBefore" value="' + esc(t.hoursBefore) + '"><span>ч до начала</span></span></div>') +
+          '<div class="bk-tier-f"><span class="bk-tier-l">Площадка вправе потребовать</span><span class="fr-unit"><input class="num" type="number" min="0" max="100" step="5" data-i="' + i + '" data-f="claimPct" value="' + esc(100 - t.refundPct) + '"><span>% стоимости</span></span></div>' +
+          '<div class="bk-tier-f"><span class="bk-tier-l">Перенос</span>' + segHtml('bkRf' + i, [{ v:1, t:'бесплатно' }, { v:0, t:'платно' }], t.rescheduleFree ? 1 : 0) + '</div>' +
+          '</div>';
       }).join('');
     }
     function draw(){
@@ -11071,9 +11267,9 @@ var PF = (function(){
     $('wzBody').innerHTML =
       frow('Условия отмены', '<div id="bkTiers" class="bk-tiers"></div><button class="linkish" type="button" id="bkTierAdd">+ Добавить ступень</button>',
         { hint:'Чем ближе к началу брони, тем большую долю стоимости площадка вправе потребовать. Ступени — от ранней отмены к поздней.' }) +
-      frow('Не пришёл и не отменил', '<span class="bk-tier-what">вправе потребовать <span class="unitwrap"><input class="num" type="number" min="0" max="100" step="5" id="bkNoShow" value="' + esc(s.noShowFeePct) + '"><span class="u">% стоимости</span></span></span>',
+      frow('Неявка — вправе потребовать', '<span class="fr-unit"><input class="num" type="number" min="0" max="100" step="5" id="bkNoShow" value="' + esc(s.noShowFeePct) + '"><span>% стоимости</span></span>',
         { hint:'0% — ничего не требовать. Сумма записывается клиенту как предложенная — вы подтверждаете её или списываете.' }) +
-      frow('Платный перенос', '<span class="bk-tier-what">вправе потребовать <span class="unitwrap"><input class="num" type="number" min="0" max="100" step="5" id="bkResched" value="' + esc(s.rescheduleFeePct) + '"><span class="u">% стоимости</span></span></span>') +
+      frow('Платный перенос — вправе потребовать', '<span class="fr-unit"><input class="num" type="number" min="0" max="100" step="5" id="bkResched" value="' + esc(s.rescheduleFeePct) + '"><span>% стоимости</span></span>') +
       '<div id="bkCancelPrev" class="bk-prev"></div>';
     function sync(){ $('bkCancelPrev').innerHTML = cancelTimelineHtml(pol, parseInt($('bkNoShow').value, 10) || 0, parseInt($('bkResched').value, 10) || 0); }
     $('bkTiers').addEventListener('input', function(e){
