@@ -8,7 +8,7 @@
 <title>Площадка · Кабинет</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <script>
 /* TH:BEGIN — тема интерфейса: ночная/дневная (_dev/theme.js) */
 (function(){
@@ -2282,6 +2282,286 @@
 /* «Открыть Яндекс Карты» (необязательный промо-блок; обязательные © и «Условия использования» не трогаем). */
 .ymaps3--controls_bottom.ymaps3--controls_left{display:none!important;}
 /* MP:END */
+/* PAPER:BEGIN — оформление «Бумага» (design_handoff_poont_cabinet, v4).
+   Этап 1: токены обеих тем, шрифты, базовые контролы, каркас.
+   Подключается ПОСЛЕДНИМ: переопределяет значения, не трогая разметку и логику. */
+
+/* ---------- токены: дневная тема ---------- */
+:root{
+  --f:'Golos Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --f-mono:'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --fs-xs:12px; --fs-sm:13px; --fs-md:14px; --fs-lg:16px; --fs-xl:24px; --fs-2xl:42px;
+  --r-sm:8px; --r-ctl:10px; --r-md:12px; --r-pill:8px;
+
+  --p-bg2:#e6e1d6; --p-page:#f4f0e8;
+  --bg:#ebe6dc; --surface:#faf8f3; --surface-2:#f1ece2; --raised:#ffffff;
+  --hover:#ebe6dc; --fill-muted:#e2dccf;
+  --line:#e2dccf; --line-strong:#cdc6b8; --border:var(--line); --border-strong:var(--line-strong);
+  --text:#1c1b19; --text-2:#5f5b54; --text-3:#8d887f;
+
+  --accent:#1c1b19; --on-accent:#f4f0e8; --on-solid:var(--on-accent);
+  --accent-dark:#000000;
+  --accent-bg:color-mix(in oklch, var(--accent) 7%, transparent);
+  --accent-soft:color-mix(in oklch, var(--accent) 11%, transparent);
+  --accent-soft-2:color-mix(in oklch, var(--accent) 18%, transparent);
+  --accent-dim:color-mix(in oklch, var(--accent) 24%, transparent);
+  --sel-fill:var(--accent-soft);
+
+  --green:oklch(0.52 0.11 150); --green-ink:var(--green);
+  --green-bg:color-mix(in oklch, var(--green) 12%, transparent);
+  --green-line:color-mix(in oklch, var(--green) 40%, transparent);
+  --go-hover:color-mix(in oklch, var(--green) 18%, transparent);
+  --red:oklch(0.53 0.17 30); --red-dark:oklch(0.46 0.17 30);
+  --red-bg:color-mix(in oklch, var(--red) 10%, transparent);
+  --stop-hover:color-mix(in oklch, var(--red) 16%, transparent);
+  /* Жёлтого в «Бумаге» нет: «рекомендуется» и «ждёт» — тихие, на акценте */
+  --amber:var(--text-2); --amber-ink:var(--text-2);
+  --amber-bg:var(--accent-bg); --amber-line:var(--line-strong);
+
+  --blue:var(--accent); --blue-dark:var(--accent); --blue-bg:var(--accent-bg);
+  --stripe:rgba(0,0,0,.045); --stripe-2:rgba(0,0,0,.015);
+  --shadow:none; --shadow-lift:none;
+  --halo:color-mix(in oklch, var(--accent) 9%, transparent);
+  --sidebar-w:280px;
+}
+/* ---------- токены: тёмная тема ---------- */
+:root[data-theme="dark"]{
+  --p-bg2:#0b0a09; --p-page:#121110;
+  --bg:#1c1b19; --surface:#181716; --surface-2:#1c1b19; --raised:#1c1b19;
+  --hover:#201f1c; --fill-muted:#262421;
+  --line:#262421; --line-strong:#363430; --border:#262421; --border-strong:#363430;
+  --text:#ece8e0; --text-2:#a29d94; --text-3:#6f6b64;
+
+  --accent:#efe9dc; --on-accent:#141311; --on-solid:var(--on-accent);
+  --accent-dark:#ffffff;
+  --accent-bg:color-mix(in oklch, var(--accent) 7%, transparent);
+  --accent-soft:color-mix(in oklch, var(--accent) 11%, transparent);
+  --accent-soft-2:color-mix(in oklch, var(--accent) 18%, transparent);
+  --accent-dim:color-mix(in oklch, var(--accent) 24%, transparent);
+  --sel-fill:var(--accent-soft);
+
+  --green:oklch(0.77 0.1 150); --green-ink:var(--green);
+  --green-bg:color-mix(in oklch, var(--green) 12%, transparent);
+  --green-line:color-mix(in oklch, var(--green) 40%, transparent);
+  --go-hover:color-mix(in oklch, var(--green) 18%, transparent);
+  --red:oklch(0.71 0.14 30); --red-dark:oklch(0.78 0.12 30);
+  --red-bg:color-mix(in oklch, var(--red) 12%, transparent);
+  --stop-hover:color-mix(in oklch, var(--red) 18%, transparent);
+  --amber:var(--text-2); --amber-ink:var(--text-2);
+  --amber-bg:var(--accent-bg); --amber-line:var(--line-strong);
+
+  --blue:var(--accent); --blue-dark:var(--accent); --blue-bg:var(--accent-bg);
+  --stripe:rgba(236,232,224,.035); --stripe-2:rgba(236,232,224,.012);
+  --shadow:none; --shadow-lift:none;
+  --halo:color-mix(in oklch, var(--accent) 9%, transparent);
+}
+/* Альтернативные акценты (как в макете): <html data-accent="sand|sky"> */
+:root[data-accent="sand"]{--accent:oklch(0.45 0.07 65);}
+:root[data-theme="dark"][data-accent="sand"]{--accent:oklch(0.86 0.06 80);}
+:root[data-accent="sky"]{--accent:oklch(0.42 0.08 245);}
+:root[data-theme="dark"][data-accent="sky"]{--accent:oklch(0.86 0.05 235);}
+/* Плитки целей были в синих оттенках — теперь ступени бумаги */
+.hall-purposes,:root[data-theme="dark"] .hall-purposes{
+  --pm-t1:var(--accent-bg);--pm-t2:var(--accent-soft);--pm-t3:var(--accent-soft-2);--pm-t4:var(--accent-dim);}
+:root[data-theme="dark"] .pm-cl-hero:not([style]){background:var(--surface-2);}
+
+/* ---------- основа ---------- */
+html{background:var(--p-bg2);}
+body{background:var(--p-page);color:var(--text);font-family:var(--f);font-size:14px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
+a{color:var(--text);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px;}
+a:hover{text-decoration-color:var(--text);}
+::selection{background:var(--accent);color:var(--on-accent);}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+
+/* ---------- каркас ---------- */
+.content{padding:64px 72px 104px;max-width:1180px;}
+.sidebar{background:var(--p-page);border-right:1px solid var(--line);padding:40px 20px 24px;gap:2px;}
+.brand{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--text-3);margin:0 0 12px;padding:0 12px;}
+.brand::after{content:'· кабинет';}
+.vu{display:none;}
+.brand-studio{font-size:22px;font-weight:500;letter-spacing:-.01em;line-height:1.2;padding:0 12px;}
+#sStatus{padding:8px 12px 36px !important;font-size:13px;display:flex;align-items:center;gap:8px;color:var(--text-2);}
+#sStatus::before{content:'';width:6px;height:6px;border-radius:50%;flex:none;
+  background:transparent;box-shadow:inset 0 0 0 1px var(--text-3);}
+#sStatus.published::before{background:var(--green);box-shadow:none;}
+#sStatus.suspended::before{background:var(--red);box-shadow:none;}
+.badge.published,.badge.suspended{color:var(--text-2);}
+
+.nav-dashboard,.nav-folder{min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;font-weight:500;
+  color:var(--text-2);gap:12px;margin:0;}
+.nav-dashboard{margin-bottom:2px;}
+.nav-dashboard:hover,.nav-folder:hover{background:var(--hover);color:var(--text);}
+.nav-dashboard.active,.nav-folder.active{background:var(--hover);color:var(--text);font-weight:500;}
+.nav-folder .ic,.nav-dashboard .ic{width:16px;height:16px;opacity:.55;stroke-width:1.6;}
+.nav-folder.active .ic,.nav-dashboard.active .ic{opacity:.9;}
+.nav-label{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;color:var(--text-3);
+  padding:24px 12px 8px;}
+.nav-launch{color:var(--text);}
+.nav-logout,.nav-back{font-size:13px;color:var(--text-2);min-height:40px;padding:0 12px;display:flex;align-items:center;gap:10px;}
+.nav-logout:hover{background:var(--hover);color:var(--text);}
+.nav-revoke{padding:4px 12px 8px;}
+
+/* ---------- заголовки ---------- */
+.page-head{gap:16px;margin-bottom:10px;align-items:baseline;flex-wrap:wrap;}
+.page-head h1{font-size:42px;font-weight:500;letter-spacing:-.015em;line-height:1.1;}
+.sub{color:var(--text-2);font-size:14px;margin-bottom:56px;}
+.card{margin-bottom:56px;}
+.card h2{font-size:24px;font-weight:500;letter-spacing:-.015em;margin:0 0 20px;}
+.muted{color:var(--text-2);}
+.fld-l,.amenity-group-t,.sc-group{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--text-3);}
+
+/* ---------- кнопки ---------- */
+.btn{min-height:44px;padding:0 20px;border-radius:10px;font-size:14px;font-weight:500;line-height:1.2;
+  background:transparent;color:var(--text);border:1px solid var(--line-strong);
+  transition:background .15s,border-color .15s,color .15s;}
+.btn:hover{background:var(--hover);border-color:var(--line-strong);}
+.btn.primary{min-height:48px;padding:0 24px;font-weight:600;background:var(--accent);color:var(--on-accent);border-color:var(--accent);}
+.btn.primary:hover{background:var(--accent);border-color:var(--accent);filter:brightness(1.06);}
+:root:not([data-theme="dark"]) .btn.primary:hover{filter:brightness(1.25);}
+.btn:disabled{opacity:.4;filter:none;}
+.btn.ghost{background:transparent;color:var(--text-2);border-color:transparent;}
+.btn.ghost:hover{background:var(--hover);color:var(--text);}
+.btn.small{min-height:36px;padding:0 14px;font-size:13px;}
+.btn.danger{background:transparent;color:var(--red);border-color:color-mix(in oklch, var(--red) 45%, transparent);}
+.btn.danger:hover{background:var(--red-bg);border-color:var(--red);}
+.btn.go{background:transparent;color:var(--text);border-color:var(--green-line);}
+.btn.go::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);}
+.btn.go:hover{background:var(--green-bg);}
+.btn.stop,.btn.ghost.danger{background:transparent;color:var(--red);border-color:color-mix(in oklch, var(--red) 40%, transparent);}
+.btn.stop:hover,.btn.ghost.danger:hover{background:var(--red-bg);}
+.del{background:transparent;border:1px solid var(--line-strong);border-radius:6px;color:var(--text-2);}
+.del:hover{color:var(--red);border-color:color-mix(in oklch, var(--red) 45%, transparent);}
+
+/* ---------- поля: «бумажные», только нижняя линия ----------
+   Широко: любое текстовое поле в контенте, окнах и шторках. Компактные поля
+   внутри сеток и степперов (их видно по соседям) остаются как были. */
+:is(.content,.modal-box,.sv-bar,#wzBody) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),textarea,select):not(:where(.eq-step *,.pg-bar *,.hours-day *,.pm-ex *,.pg *)){
+  background-color:transparent;border:0;border-bottom:1px solid var(--line-strong);border-radius:0;
+  min-height:48px;padding:0 2px;font-family:var(--f);font-size:16px;color:var(--text);box-shadow:none;
+  transition:border-color .2s;}
+:is(.content,.modal-box,#wzBody) textarea:not(:where(.pg *)){padding:12px 2px;line-height:1.5;min-height:96px;}
+:is(.content,.modal-box,#wzBody) select:not(:where(.pg-bar *,.hours-day *,.pm-ex *,.pg *)){padding-right:22px;cursor:pointer;-webkit-appearance:none;appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--text-3) 50%),linear-gradient(135deg,var(--text-3) 50%,transparent 50%);
+  background-position:calc(100% - 9px) 52%,calc(100% - 4px) 52%;background-size:5px 5px;background-repeat:no-repeat;}
+:is(.content,.modal-box,.sv-bar,#wzBody) :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not(:where(.eq-step *,.pg-bar *,.hours-day *,.pm-ex *,.pg *)):focus{
+  background-color:transparent;border-color:transparent;border-bottom-color:var(--accent);box-shadow:none;outline:none;}
+:is(.content,.modal-box,#wzBody) :is(input,textarea,select):is(.invalid,.bad,[aria-invalid="true"]):not([type=checkbox]){
+  border-color:transparent;border-bottom-color:var(--red);box-shadow:none;outline:none;}
+:is(.content,.modal-box,#wzBody) :is(input,textarea)::placeholder{color:var(--text-3);}
+.fr-unit,.unitwrap{gap:8px;}
+.unitwrap .u,.fr-unit span{font-family:var(--f-mono);font-size:12px;color:var(--text-3);}
+
+/* ---------- тумблер ---------- */
+.pm-sw input{width:44px;min-width:44px;height:24px;border-radius:12px;background:transparent;
+  box-shadow:inset 0 0 0 1px var(--line-strong);transition:background .2s,box-shadow .2s;}
+.pm-sw input::after{top:3px;left:3px;width:18px;height:18px;background:var(--text-2);box-shadow:none;transition:transform .2s,background .2s;}
+.pm-sw input:checked{background:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);}
+.pm-sw input:checked::after{background:var(--on-accent);transform:translateX(20px);}
+.row input[type=checkbox]{width:44px;min-width:44px;height:24px;border-radius:12px;background:transparent;
+  box-shadow:inset 0 0 0 1px var(--line-strong);transition:background .2s,box-shadow .2s;}
+.row input[type=checkbox]::after{top:3px;left:3px;width:18px;height:18px;background:var(--text-2);box-shadow:none;
+  transition:transform .2s,background .2s;}
+.row input[type=checkbox]:checked{background:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);}
+.row input[type=checkbox]:checked::after{background:var(--on-accent);transform:translateX(20px);}
+.row input[type=checkbox]:focus{box-shadow:inset 0 0 0 1px var(--line-strong);}
+.row input[type=checkbox]:checked:focus{box-shadow:inset 0 0 0 1px var(--accent);}
+
+/* ---------- флажок ---------- */
+.chk input{width:18px;height:18px;border-radius:5px;border:1px solid var(--line-strong);background:transparent;}
+.chk input:checked{background:var(--accent);border-color:var(--accent);}
+.chk input:checked::after{left:5px;top:1.5px;width:4.5px;height:9px;border-color:var(--on-accent);}
+
+/* ---------- сегменты ---------- */
+.seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line-strong);border-radius:10px;overflow:visible;background:transparent;}
+.seg button{min-height:38px;min-width:48px;padding:0 14px;border-radius:7px;font-size:13px;font-weight:500;
+  background:transparent;color:var(--text-2);transition:background .15s,color .15s;}
+.seg button + button{border-left:0;}
+.seg button:hover{color:var(--text);}
+.seg button.on{background:var(--accent);color:var(--on-accent);font-weight:500;box-shadow:none;}
+
+/* ---------- чипы ---------- */
+.chip-row{gap:8px;}
+.chip-tog{min-height:38px;padding:0 14px;border-radius:8px;font-size:13px;font-weight:500;
+  background:transparent;color:var(--text-2);border:1px solid var(--line-strong);
+  transition:background .15s,color .15s,border-color .15s;}
+.chip-tog:hover{color:var(--text);border-color:var(--text-3);}
+.chip-tog.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:500;}
+
+/* ---------- окна ---------- */
+.modal-backdrop{background:rgba(0,0,0,.55);}
+.modal-box{background:var(--raised);border:1px solid var(--line);border-radius:12px;box-shadow:none;}
+.modal-head h3{font-size:19px;font-weight:500;}
+
+/* ---------- нижняя панель «Сохранить» ---------- */
+.sv-bar{background:var(--raised);border-top:1px solid var(--line);box-shadow:none;}
+
+/* ---------- телефон ---------- */
+@media (max-width:760px){
+  .content{padding:32px 20px 48px;}
+  .page-head h1{font-size:30px;}
+  .sidebar{background:var(--p-page);}
+  .sidebar-toggle{width:auto;height:44px;padding:0 16px;border:1px solid var(--line-strong);background:transparent;
+    color:var(--text);border-radius:10px;font-size:0;font-weight:500;}
+  .sidebar-toggle::after{content:'Меню';font-size:14px;}
+}
+@media (prefers-reduced-motion:reduce){ *{transition-duration:0s !important;animation-duration:0s !important;} }
+
+/* ---------- заголовки страниц ---------- */
+/* Шапка кабинета: название площадки — капс-меткой, крупный заголовок — у раздела */
+.page-head{margin-bottom:14px;}
+.page-head h1{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--text-3);line-height:1.4;}
+#pageSub{display:none;}
+.shell:not([data-folder="dashboard"]) .card > h2,
+.shell:not([data-folder="dashboard"]) .hl-head h2{font-size:42px;font-weight:500;letter-spacing:-.015em;line-height:1.1;margin:0 0 14px;}
+.shell:not([data-folder="dashboard"]) .card > h2 + .muted,
+#hallsListHint{font-size:14px;color:var(--text-2);margin:0 0 48px !important;max-width:640px;}
+
+/* Главный заголовок, вложенный в «вид» карточки; второй блок той же страницы — заголовок группы */
+#hallsListView > h2,#sec-clients > div > h2:not(#clTitle){font-size:42px;font-weight:500;letter-spacing:-.015em;line-height:1.1;margin:0 0 14px;}
+.shell .card#sec-notify > h2{font-size:24px;line-height:1.3;margin-bottom:20px;}
+/* Сетка расписания лежит прямо на странице, без подложки */
+#qbGridHeadWrap,#qbGridScroll{--surface:var(--p-page);}
+/* Нативные флажки — в цвет акцента; роль в команде — место под стрелку списка */
+input[type=checkbox],input[type=radio]{accent-color:var(--accent);}
+#sec-team select{width:auto;min-width:160px;}
+.sidebar-toggle{font-family:var(--f);}
+/* Меню: в «Бумаге» иконок нет; ссылка «Все площадки» — обычный пункт, без подчёркивания */
+.nav-folder .ic,.nav-dashboard .ic{display:none;}
+.nav-back,.nav-back:hover{text-decoration:none;}
+@media (max-width:760px){
+  .shell:not([data-folder="dashboard"]) .card > h2,
+  .shell:not([data-folder="dashboard"]) .hl-head h2,
+  #hallsListView > h2,#sec-clients > div > h2:not(#clTitle){font-size:30px;}
+}
+
+/* Телефон: верхняя панель с названием и «Меню», меню на весь экран */
+@media (max-width:760px){
+  .shell::before{content:'';position:fixed;top:0;left:0;right:0;height:64px;z-index:36;
+    background:var(--p-page);border-bottom:1px solid var(--line);}
+  .page-head{position:fixed;top:0;left:20px;right:120px;height:64px;z-index:37;margin:0;display:flex;align-items:center;}
+  .page-head h1{font-family:var(--f);font-size:16px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--text);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sidebar-toggle{position:fixed;top:10px;right:16px;z-index:46;margin:0;}
+  .shell[data-nav="open"] .sidebar-toggle::after{content:'Закрыть';}
+  .content{padding-top:96px;}
+  .sidebar{width:100%;flex-basis:auto;padding:84px 20px 28px;z-index:45;box-shadow:none !important;}
+  .shell[data-nav="open"]::after{opacity:0;}
+  .sidebar .brand,.sidebar .brand-studio,.sidebar #sStatus{display:none !important;}
+  .nav-dashboard,.nav-folder{min-height:52px;font-size:22px;gap:14px;}
+  .nav-folder .ic,.nav-dashboard .ic{width:20px;height:20px;}
+  .nav-label{padding-top:28px;}
+  .shell[data-nav="open"] .page-head{z-index:46;}
+}
+
+/* Поле телефона: место под флаг страны слева */
+:is(#app,.modal-box) .pf > input.pf-in{padding-left:66px !important;}
+.pf-c::after{background:var(--line-strong);top:30%;bottom:30%;}
+.pf-flag{box-shadow:0 0 0 1px var(--line-strong);}
+/* PAPER:END */
 </style>
 </head>
 <body>
@@ -2293,7 +2573,7 @@
     <!-- «Запуск площадки» — чек-лист до публикации; виден владельцу, пока площадка
          не опубликована (syncLaunchNav). Та же механика папки, что у «Дашборда». -->
     <button class="nav-dashboard nav-launch" id="launchBtn" data-folder="launch" type="button" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>Запуск площадки</button>
-    <button class="nav-dashboard" id="dashboardBtn" data-folder="dashboard" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Дашборд</button>
+    <button class="nav-dashboard" id="dashboardBtn" data-folder="dashboard" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Расписание</button>
     <nav class="nav" id="nav">
       <button class="nav-folder" data-folder="clients" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>Клиенты</button>
       <div class="nav-label" id="navSettingsLabel">Настройки</div>
@@ -8547,6 +8827,10 @@ var PF = (function(){
       };
     });
   }
+  // Город рядом со статусом площадки в меню — «Опубликована · Минск».
+  function paperCity(){
+    try{ var c = (typeof profileDraft !== 'undefined' && profileDraft && profileDraft.city) || ''; return c ? ' · ' + c : ''; }catch(e){ return ''; }
+  }
   function renderHallPage(){
     var h = wzHall();
     if(!h){ wzClose(); return; }
@@ -8959,7 +9243,7 @@ var PF = (function(){
         '<div class="ob-copy"><input class="name" id="obUrl" readonly value="' + esc(url) + '"><button type="button" class="btn ghost" id="obCopy">Копировать</button></div>' +
         '<span class="ob-lbl">Текст для клиентов</span><div class="ob-tpl">Теперь нас можно забронировать онлайн: выберите время, и бронь сразу придёт нам.\n' + esc(url) + '</div>' +
       '</div></div>' +
-      '<p class="ob-note">Дальше — кабинет: Дашборд с бронями, настройки пространства (цены по часам, пакеты, что входит в аренду), «Правила брони» и команда.</p>';
+      '<p class="ob-note">Дальше — кабинет: Расписание с бронями, настройки пространства (цены по часам, пакеты, что входит в аренду), «Правила брони» и команда.</p>';
   }
   var OB_SCREENS = [obIntro, obTypeScreen, obProfileScreen, obSpaceScreen, obPhotosScreen, obHoursScreen, obRulesScreen, obCheckScreen, obDoneScreen];
 
@@ -9004,7 +9288,7 @@ var PF = (function(){
     $('obScreen').innerHTML = OB_SCREENS[OB.step]() +
       '<div class="ob-foot">' + (OB.step > 0 ? '<button type="button" class="btn ghost" id="obBack">Назад</button>' : '<span class="ob-note">Можно выйти на любом шаге — продолжите с того же места.</span>') +
         '<span class="ob-msg" id="obMsg" role="alert"></span>' +
-        (last ? '<button type="button" class="btn" id="obToDash">Перейти на Дашборд</button>'
+        (last ? '<button type="button" class="btn" id="obToDash">Перейти в Расписание</button>'
           : OB.step === 1 ? ''
           : '<button type="button" class="btn" id="obNext"' + (check && !ONB.reviewRequestedAt && !obReady() ? ' disabled' : '') + '>' + nextLabel + '</button>') + '</div>';
     $('obSide').innerHTML = obSide();
@@ -9238,7 +9522,7 @@ var PF = (function(){
   function syncStudioStatusBadge(){
     var st = ONB.status || '';
     var label = st !== 'published' && ONB.reviewRequestedAt ? 'На проверке' : (STUDIO_STATUS_RU[st] || st);
-    $('sStatus').textContent = label; $('sStatus').className = 'badge ' + st;
+    $('sStatus').textContent = label + paperCity(); $('sStatus').className = 'badge ' + st;
   }
 
   // ---------- новое пространство: те же экраны, что у мастера запуска ----------
@@ -10545,7 +10829,7 @@ var PF = (function(){
         $('sName').textContent = cfg.name || (membership && membership.studioName) || STUDIO_ID;
         setPageHead(cfg.name || (membership && membership.studioName) || STUDIO_ID, cfg.city, cfg.address);
         var st = (membership && membership.studioStatus) || '';
-        $('sStatus').textContent = STUDIO_STATUS_RU[st] || st; $('sStatus').className = 'badge ' + st;
+        $('sStatus').textContent = (STUDIO_STATUS_RU[st] || st) + paperCity(); $('sStatus').className = 'badge ' + st;
         var h = cfg.hours;
         hoursDraft = (Array.isArray(h) && h.length === 7)
           ? h.map(hgCopyDay)
