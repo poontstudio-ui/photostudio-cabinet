@@ -2844,11 +2844,11 @@ input.stp-in:focus{background:var(--hover) !important;}
 @media (min-width:761px){ .hp-vis{flex-wrap:nowrap;} }
 @media (max-width:760px){ .sc{scroll-margin-top:80px;} }
 
-/* Низ редактора: «Сохранить», «Отмена» и подсказка */
-.sc-edit .wz-foot{display:flex;align-items:center;flex-wrap:wrap;gap:12px;}
+/* Сохранение сразу: кнопок нет, внизу — состояние */
+#wzCancel,#wzNext{display:none !important;}
+.sc-edit .wz-foot{position:static;display:flex;align-items:center;justify-content:flex-start;min-height:44px;}
 #wzNote{font-size:13px;color:var(--text-2);}
-#hpSecs #wzNote:empty::before{content:'Карточка «Так видит клиент» обновляется сразу';color:var(--text-3);}
-@media (max-width:1180px){ #hpSecs #wzNote:empty::before{content:'';} }
+#wzNote:empty::before{content:'● Изменения сохраняются сразу';color:var(--text-3);}
 .fr-err{color:var(--red);font-size:12px;margin-top:8px;}
 
 /* Сворачивание: призрак закрывающегося редактора и «открытый» вид, плавно уходящий в закрытый */
@@ -3997,7 +3997,17 @@ var PF = (function(){
     return fetch(API_BASE + '/api/session/me', { headers:{ 'Authorization':'Bearer ' + token } })
       .then(function(r){ if(!r.ok){ var e=new Error('me '+r.status); e.status=r.status; throw e; } return r.json(); });
   }
+  // Записи идут строго по очереди: при автосохранении два PUT подряд не должны
+  // прийти на сервер в обратном порядке. Тело фиксируется в момент вызова.
+  var apiQ = Promise.resolve();
   function api(method, path, body){
+    if(method !== 'PUT') return apiSend(method, path, body);
+    var frozen = body ? JSON.parse(JSON.stringify(body)) : undefined;
+    var r = apiQ.then(function(){ return apiSend(method, path, frozen); });
+    apiQ = r.catch(function(){});
+    return r;
+  }
+  function apiSend(method, path, body){
     return fetch(API_BASE + '/api/t/' + encodeURIComponent(STUDIO_ID) + path, {
       method: method,
       headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + token },
@@ -4122,13 +4132,14 @@ var PF = (function(){
     if(!s) return;
     SV.dirty[key] = JSON.stringify(s.draftFn()) !== SV.snaps[key];
     svSyncBar();
+    if(SV.dirty[key]) paperSvSchedule(key);
   }
   function svSyncBar(){
     var bar = $('svBar');
     if(!bar) return;
     var dirtyKeys = Object.keys(SV.dirty).filter(function(k){ return SV.dirty[k]; });
     var wasOn = !bar.hidden;
-    bar.hidden = !dirtyKeys.length;
+    bar.hidden = !dirtyKeys.some(function(k){ return typeof PSV !== 'undefined' && PSV.failed[k]; });
     var labels = dirtyKeys.map(function(k){ return SV.savers[k].label ? SV.savers[k].label() : ''; });
     $('svBarText').innerHTML = labels.length && labels.every(Boolean) ? 'Не сохранено: <b>' + esc(labels.join('; ')) + '</b>' : 'Есть несохранённые изменения';
     $('svBarRevert').hidden = !(dirtyKeys.length && dirtyKeys.every(function(k){ return SV.savers[k].revert; }));
@@ -4649,11 +4660,12 @@ var PF = (function(){
   }
   // Залы пришли с сервера заново (сохранили что-то другое в пространстве):
   // несохранённые правки назначений не теряем — переносим в новый черновик.
-  function pmReload(next){
-    var keep = {};
-    hallsDraft.forEach(function(h){ if(h.id && SV.dirty[pmKey(h)]) keep[h.id] = h.purposes; });
+  function pmReload(next, merged){
+    var keep = {}, srv = {};
+    hallsDraft.forEach(function(h){ if(h.id && SV.dirty[pmKey(h)]){ keep[h.id] = h.purposes; if(merged && PMSNAP[h.id]) srv[h.id] = clone(PMSNAP[h.id]); } });
     hallsDraft = next;
     hallsDraft.forEach(function(h, k){
+      if(srv[h.id]) h.purposes = srv[h.id];   // снимок «как на сервере» — не из несохранённых правок
       pmSnap(k);
       if(keep[h.id]){ h.purposes = keep[h.id]; svCheck(pmKey(h)); }
     });
@@ -5849,15 +5861,40 @@ var PF = (function(){
   function hallFlash(msg, ok){ flash($('hallNoteList'), msg, ok); }
   // Полная отправка hallsDraft на сервер — общая механика и для визарда
   // (сохраняет по шагам), и для удаления карточки из списка.
+  // Ответ сервера после сохранения: вливаем в ТОТ ЖЕ объект (на него смотрят чипы и
+  // сетки открытого редактора) и не трогаем то, что успели поправить, пока шёл запрос.
+  function mergeSaved(cur, sent, next){
+    var j = function(x){ return JSON.stringify(x === undefined ? null : x); };
+    Object.keys(next).forEach(function(k){
+      if(j(cur[k]) !== j(sent[k]) || j(cur[k]) === j(next[k])) return;
+      if(Array.isArray(cur[k]) && Array.isArray(next[k])) cur[k].splice.apply(cur[k], [0, cur[k].length].concat(next[k]));
+      else cur[k] = next[k];
+    });
+    return cur;
+  }
+  // Откат к снимку — тоже на месте.
+  function restoreInto(cur, snap){
+    Object.keys(cur).forEach(function(k){ if(!(k in snap)) delete cur[k]; });
+    return Object.assign(cur, snap);
+  }
   function saveHallsNow(){
     for(var i=0;i<hallsDraft.length;i++){ var h=hallsDraft[i];
       if(!h.name||!h.name.trim()){ return Promise.reject(new Error('У каждого пространства должно быть название')); }
       if(!Number.isInteger(h.capacity)||h.capacity<1){ return Promise.reject(new Error('Вместимость — целое от 1')); }
       if(!(h.rate>=0)){ return Promise.reject(new Error('Ставка — число от 0')); }
     }
+    var sent = {};
+    hallsDraft.forEach(function(h){ if(h.id) sent[h.id] = clone(h); });
     return api('PUT','/admin/halls', hallsDraft.map(hallToPayload))
       .then(function(u){
-        pmReload(u.filter(function(h){return h.active!==false;}).map(mapHall));
+        var cur = {};
+        hallsDraft.forEach(function(h){ if(h.id) cur[h.id] = h; });
+        pmReload(u.filter(function(h){return h.active!==false;}).map(mapHall).map(function(h){
+          if(!cur[h.id] || !sent[h.id]) return h;
+          var pur = h.purposes;                         // несохранённые цели переносит pmReload
+          var m = mergeSaved(cur[h.id], sent[h.id], h); m.purposes = SV.dirty[pmKey(m)] ? m.purposes : pur;
+          return m;
+        }), true);
         u.forEach(function(h){ HALLS_BY_ID[h.id]=h; });
         return hallsDraft;
       });
@@ -8953,7 +8990,7 @@ var PF = (function(){
   }
   function parkEditor(){ $('edPark').appendChild($('edSlot')); }
   function edOpen(scope, key){
-    if(ED.key) edCancel();
+    if(ED.key) paperLeave();
     ED = { key:key, scope:scope, snap:{
       hall: scope === 'hall' ? clone(wzHall()) : null,
       amen: clone(amenitiesDraft), prof: clone(profileDraft), hours: clone(hoursDraft), wifi: clone(wifiDraft) } };
@@ -9047,17 +9084,17 @@ var PF = (function(){
         // Фото и назначения сохраняются своими кнопками сразу — их не откатываем.
         var cur = wzHall();
         s.hall.photos = cur.photos; s.hall.purposes = cur.purposes;
-        hallsDraft[WZ.hallIndex] = s.hall;
+        restoreInto(cur, s.hall);
       }
-      amenitiesDraft = s.amen; profileDraft = s.prof;
-      if(s.hours) hoursDraft = s.hours;
+      restoreInto(amenitiesDraft, s.amen); restoreInto(profileDraft, s.prof);
+      if(s.hours) hoursDraft.splice.apply(hoursDraft, [0, hoursDraft.length].concat(s.hours));
       if(s.wifi) wifiDraft = s.wifi;
     }
     edClose();
   }
   $('wzCancel').addEventListener('click', edCancel);
-  // «×» в шапке открытой карточки — то же, что «Отмена».
-  document.addEventListener('click', function(e){ if(ED.key && e.target.closest && e.target.closest('[data-sc-close]')) edCancel(); });
+  // «×» в шапке открытой карточки: дописывает несохранённое и закрывает.
+  document.addEventListener('click', function(e){ if(ED.key && e.target.closest && e.target.closest('[data-sc-close]')) paperCloseEd(); });
   $('wzNext').addEventListener('click', function(){
     var key = ED.key, saver = WZ_SAVERS[key], btn = $('wzNext');
     btn.disabled = true;
@@ -9070,7 +9107,7 @@ var PF = (function(){
   // ---------- страница пространства ----------
   function wzOpen(hallIndex, opts){
     opts = opts || {};
-    if(ED.key) edCancel();
+    if(ED.key) paperLeave();
     WZ.hallIndex = hallIndex;
     WZ.open = true;
     $('hallsListView').hidden = true; $('nhView').hidden = true;
@@ -9081,7 +9118,7 @@ var PF = (function(){
     if(opts.section) edOpen('hall', opts.section);
   }
   function wzClose(){
-    if(ED.key) edCancel();
+    if(ED.key) paperLeave();
     WZ.open = false;
     $('wzView').hidden = true; $('nhView').hidden = true;
     $('hallsListView').hidden = false;
@@ -9361,6 +9398,184 @@ var PF = (function(){
     inp.addEventListener('input', sync);
     setTimeout(sync, 0);
     loadDict('space_type').then(sync);
+  }
+
+  // сохранение сразу — без «Сохранить» и «Отмена».
+  // Когда: ушли из поля или выбрали вариант (change), нажали чип/сегмент/«±»
+  // (клик по кнопке), пауза в наборе текста или числа. Сохраняет тот же
+  // WZ_SAVERS[key], что и кнопка раньше, — со всеми проверками. Ошибка — под
+  // полем, редактор не закрывается, на сервер ничего не уходит.
+  // «×» закрывает: дописывает несохранённое; если поле заполнено с
+  // ошибкой — откатывает к последнему сохранённому (снимок обновляется после
+  // каждого удачного сохранения).
+  var PS = { t:null, busy:false, again:false, err:false, quiet:false, p:null, bad:false, n:0 };
+  function paperSnap(scope){
+    return { hall: scope === 'hall' ? clone(wzHall()) : null,
+      amen: clone(amenitiesDraft), prof: clone(profileDraft), hours: clone(hoursDraft), wifi: clone(wifiDraft) };
+  }
+  function paperRerender(scope){
+    var a = document.activeElement, keep = a && $('edSlot').contains(a), ss = null, se = null;
+    try{ ss = a.selectionStart; se = a.selectionEnd; }catch(e){}
+    PS.quiet = true;
+    try{
+      renderScope(scope); if(scope === 'hall') renderHalls();
+      // Перерисовка после сохранения — не открытие: анимации раскрытия (проявление
+      // редактора, рамка, поворот «×») сразу доводим до конца, иначе карточка мерцает.
+      ['#hpSecs', '#stSecs', '#bkSecs', '#hpReady', '#hpPrev', '#hallsGrid'].forEach(function(sel){
+        var el = document.querySelector(sel);
+        if(el && el.getAnimations) el.getAnimations({ subtree:true }).forEach(function(a){ try{ a.finish(); }catch(e){} });
+      });
+    }
+    finally{
+      if(keep && document.contains(a)){ a.focus({ preventScroll:true }); try{ if(ss != null) a.setSelectionRange(ss, se); }catch(e){} }
+      PS.quiet = false;
+    }
+  }
+  // leaving — уходим из раздела: не ждём идущего запроса, поля надо прочитать сейчас.
+  function paperSaveNow(leaving){
+    clearTimeout(PS.t); PS.t = null;
+    if(!ED.key) return Promise.resolve();
+    if(PS.busy && leaving !== true){ PS.again = true; return PS.p; }
+    var key = ED.key, scope = ED.scope, saver = WZ_SAVERS[key];
+    if(!saver) return Promise.resolve();
+    var r;
+    PS.bad = false;
+    try{ r = saver(); }catch(e){ PS.bad = true; r = Promise.reject(e); }   // синхронно: сохранитель читает поля сразу
+    PS.busy = true; PS.again = false;
+    var my = ++PS.n;   // поздний ответ прежнего запроса не сбрасывает состояние нового
+    if(ED.key === key) $('wzNote').textContent = 'Сохраняю…';
+    PS.p = Promise.resolve(r).then(function(){
+      if(my !== PS.n){ paperRerender(scope); return; }
+      PS.busy = false; PS.err = false;
+      if(ED.key === key){
+        ED.snap = paperSnap(scope);
+        edClearErr();
+        paperRerender(scope);
+        flash($('wzNote'), '● Сохранено', true);
+      } else { paperRerender(scope); flash($(SCOPE_NOTE[scope]), 'Сохранено', true); }   // сводка закрытой карточки — по сохранённому
+      if(PS.again && ED.key === key){ PS.again = false; return paperSaveNow(); }
+      PS.again = false;
+    }, function(e){
+      if(my !== PS.n){ flash($(SCOPE_NOTE[scope]), 'Не сохранилось: ' + ((e && e.message) || 'ошибка')); return; }
+      PS.busy = false; PS.again = false;
+      if(ED.key === key){
+        PS.err = true;
+        edShowErr(PS.bad ? e : new Error('Не сохранилось: ' + (e && e.status ? e.message : 'нет связи') + '. Нажмите «×» или измените поле — попробуем ещё раз'));
+      }
+      else flash($(SCOPE_NOTE[scope]), 'Не сохранилось: ' + ((e && e.message) || 'ошибка'));
+    });
+    return PS.p;
+  }
+  function paperSchedule(ms){ clearTimeout(PS.t); PS.t = setTimeout(paperSaveNow, ms); }
+  // Уходим из редактора (другой раздел, другое пространство): несохранённое —
+  // сохранить сейчас, пока поля ещё на месте; с ошибкой — откатить.
+  function paperLeave(){
+    var pending = !!PS.t || PS.again;
+    if(pending) paperSaveNow(true);
+    var ok = pending ? !PS.bad : !PS.err;
+    PS.err = false;
+    if(ok) edClose(); else edCancel();
+    return pending && ok;
+  }
+  function paperCloseEd(){
+    // Сеть или сервер подвели — «×» пробует сохранить ещё раз, а не выбрасывает правку.
+    if(PS.t || PS.busy || (PS.err && !PS.bad)){ paperSaveNow().then(function(){ if(!PS.err && !PS.busy && ED.key) edClose(); }); return; }
+    if(PS.err){ PS.err = false; edCancel(); return; }
+    edClose();
+  }
+  // Свернули браузер или закрывают вкладку, а правка ещё не ушла — отправляем сейчас.
+  function paperPending(){
+    return !!(PS.t || PS.busy || Object.keys(PSV.t).length || Object.keys(PSV.busy).some(function(k){ return PSV.busy[k]; }));
+  }
+  function paperFlush(){
+    if(PS.t) paperSaveNow();
+    Object.keys(PSV.t).forEach(function(k){ clearTimeout(PSV.t[k]); paperSvSave(k); });
+  }
+  document.addEventListener('visibilitychange', function(){ if(document.hidden) paperFlush(); });
+  window.addEventListener('beforeunload', function(e){ if(paperPending()){ paperFlush(); e.preventDefault(); e.returnValue = ''; } });
+  (function(){
+    var slot = $('edSlot');
+    // Поля с подсказками-списками (тип, адрес) и телефон — только по уходу из поля:
+    // недопечатанное не должно сохраняться.
+    function typedNow(t){
+      if(t.tagName === 'TEXTAREA') return true;
+      var ty = (t.getAttribute('type') || 'text').toLowerCase();
+      if(t.tagName !== 'INPUT' || (ty !== 'text' && ty !== 'number')) return false;
+      return !(t.parentNode && t.parentNode.querySelector('.addr-suggest'));
+    }
+    slot.addEventListener('change', function(e){ if(!PS.quiet && ED.key) paperSchedule(250); });
+    slot.addEventListener('input', function(e){ if(!PS.quiet && ED.key && typedNow(e.target)) paperSchedule(1200); });
+    slot.addEventListener('click', function(e){
+      var b = e.target.closest && e.target.closest('button');
+      if(!ED.key || !b || b.closest('#wzFoot')) return;
+      paperSchedule(400);
+    });
+  })();
+
+  // сохранение сразу и для форм с общей плашкой «Сохранить» (SV):
+  // цели и цены пространства, допы, уведомления команды, карточка клиента.
+  // Правка → через паузу сохраняется сама. Цель с ошибкой (пустая цена, пока
+  // печатают) молча ждёт; ошибки показываем, когда ушли из поля (change).
+  // Плашка внизу появляется, только если сохранение не прошло.
+  var PSV = { t:{}, busy:{}, again:{}, failed:{} };
+  function paperSvSchedule(key, ms, force){
+    PSV.failed[key] = false;   // новая правка — новая попытка; не прошла — плашка вернётся
+    clearTimeout(PSV.t[key]);
+    PSV.t[key] = setTimeout(function(){ paperSvSave(key, force); }, ms || 900);
+  }
+  function paperSvSave(key, force){
+    delete PSV.t[key];
+    var s = SV.savers[key];
+    if(!s || !SV.dirty[key]) return;
+    if(PSV.busy[key]){ PSV.again[key] = true; return; }
+    if(key.indexOf('purp:') === 0 && !force){
+      var k = pmIdx(key.slice(5)), h = hallsDraft[k];
+      if(h && hallPurposes(h).some(function(p){ return Object.keys(pmErrors(h, p)).length; })) return;
+    }
+    PSV.busy[key] = true;
+    // Сохранение целей перерисовывает страницу пространства (renderHalls →
+    // renderHallPage): поле, в котором печатали, заменяется новым. Запоминаем,
+    // где был курсор, и возвращаем его в то же поле новой разметки.
+    var fa = document.activeElement, fk = paperFocusKey(fa), fv = fa && fa.value, fs = null;
+    try{ fs = fa.selectionStart; }catch(e){}
+    var done = function(ok, err){
+      if(fk && (!document.activeElement || document.activeElement === document.body || !document.contains(fa))){
+        var nf = document.querySelector(fk);
+        if(nf){
+          nf.focus({ preventScroll:true });
+          try{ var pos = nf.value === fv && fs != null ? fs : nf.value.length; nf.setSelectionRange(pos, pos); }catch(e){}
+        }
+      }
+      paperFinishAnims();
+      // Ошибка проверки уже показана под полем — плашку не зовём; плашка
+      // («Не сохранено… Сохранить») — только если не дошло до сервера/сервер отказал.
+      PSV.busy[key] = false; PSV.failed[key] = !ok && !(err && err.message === 'validation');
+      svSyncBar();
+      if(PSV.again[key]){ PSV.again[key] = false; svCheck(key); }
+    };
+    Promise.resolve().then(function(){ return s.saveFn(); })
+      .then(function(){ svSnap(key); done(true); }, function(e){ done(false, e); });
+  }
+  $('sec-halls').addEventListener('change', function(e){
+    var i = pmHallOf(e.target), h = hallsDraft[i];
+    if(i >= 0 && h && h.id && SV.dirty[pmKey(h)]) paperSvSchedule(pmKey(h), 250, true);
+  });
+
+  function paperFocusKey(el){
+    if(!el || el === document.body || !el.matches || !el.matches('input, textarea, select')) return null;
+    if(el.id) return '#' + CSS.escape(el.id);
+    var box = el.closest('.hall-purposes[data-i]');
+    var attr = ['data-pm', 'data-pm-sq', 'data-pm-ex', 'data-i', 'data-f', 'name'].filter(function(a){ return el.hasAttribute(a); })
+      .map(function(a){ return '[' + a + '="' + CSS.escape(el.getAttribute(a)) + '"]'; }).join('');
+    if(!attr) return null;
+    return (box ? '.hall-purposes[data-i="' + box.dataset.i + '"]' + (box.dataset.part ? '[data-part="' + box.dataset.part + '"]' : '') + ' ' : '') +
+      el.tagName.toLowerCase() + attr;
+  }
+  function paperFinishAnims(){
+    ['#hpSecs', '#stSecs', '#bkSecs', '#hpReady', '#hpPrev', '#hallsGrid', '#sec-equip', '#sec-team'].forEach(function(sel){
+      var el = document.querySelector(sel);
+      if(el && el.getAnimations) el.getAnimations({ subtree:true }).forEach(function(a){ try{ a.finish(); }catch(e){} });
+    });
   }
 
   // степперы и чипы — сразу после отрисовки раздела (до замера высоты в scAnimate).
@@ -10084,7 +10299,7 @@ var PF = (function(){
     return o;
   }
   function nhOpen(){
-    if(ED.key) edCancel();
+    if(ED.key) paperLeave();
     WZ.open = false;
     NH = { step:0, max:0, idx:-1, purps:[], other:'', photosLater:false,
       d:{ title:'', typeText:'', cap:'', purposes:null, hallType:null, model:'hour', rate:'', gprice:'', gunit:'booking', min:'', err:{} } };
@@ -10474,7 +10689,8 @@ var PF = (function(){
   function renderSettings(){ if(!ED.key || ED.scope !== 'booking') renderBookingPage(); }
   $('bkSecs').addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('[data-sc-edit]');
-    if(b){ BKE = { s:clone(settingsDraft), pol:clone(policyDraft), remTpl:null }; edOpen('booking', b.dataset.scEdit); return; }
+    if(b){ var fl = false; if(ED.key){ var wasBk = ED.scope === 'booking'; fl = paperLeave() && wasBk; }
+      BKE = { s:clone(fl ? BKE.s : settingsDraft), pol:clone(fl ? BKE.pol : policyDraft), remTpl:null }; edOpen('booking', b.dataset.scEdit); return; }
     if(e.target.closest && e.target.closest('[data-go-notify]')) goFolder('team');
   });
 
@@ -10511,7 +10727,7 @@ var PF = (function(){
     });
   }
   // bad(текст, селектор) — ошибка привязана к полю: редактор покажет её под полем.
-  function bad(msg, field){ var e = new Error(msg); if(field) e.field = field; return Promise.reject(e); }
+  function bad(msg, field){ var e = new Error(msg); if(field) e.field = field; PS.bad = true; return Promise.reject(e); }
   function edClearErr(){
     var b = $('wzBody');
     b.querySelectorAll('.fr-err').forEach(function(x){ x.remove(); });
@@ -10818,7 +11034,8 @@ var PF = (function(){
   };
   WZ_SAVERS.studioHours = function(){
     if(!hoursDraft.some(function(d){ return d.end > d.start; })) return bad('Отметьте хотя бы один рабочий час', '#wzStudioHours');
-    return api('PUT','/admin/hours', hoursDraft.map(hgCopyDay)).then(function(u){ hoursDraft = u.map(hgCopyDay); });
+    var sent = clone(hoursDraft);
+    return api('PUT','/admin/hours', hoursDraft.map(hgCopyDay)).then(function(u){ mergeSaved({ w:hoursDraft }, { w:sent }, { w:u.map(hgCopyDay) }); });
   };
   WZ_RENDERERS.brand = function(){
     $('wzBody').innerHTML =
@@ -10894,13 +11111,17 @@ var PF = (function(){
       city: city, address: $('wzAddr').value.trim(), phone: PF.e164($('wzPhone')),
       country: $('wzCountry').value, postalCode: $('wzPostal').value.trim(),
     };
+    var sentLat = profileDraft.lat, sentLon = profileDraft.lon;
     if(profileDraft.lat != null){ payload.lat = profileDraft.lat; payload.lon = profileDraft.lon; }
     return api('PUT', '/admin/profile', payload).then(function(u){
       profileDraft.city = u.city || ''; profileDraft.address = u.address || '';
       profileDraft.phone = u.phone || ''; profileDraft.country = u.country || 'BY';
       profileDraft.postalCode = u.postalCode || '';
-      profileDraft.lat = Number.isFinite(u.lat) ? u.lat : null;
-      profileDraft.lon = Number.isFinite(u.lon) ? u.lon : null;
+      // Метку успели передвинуть, пока шёл запрос, — оставляем новую.
+      if(profileDraft.lat === sentLat && profileDraft.lon === sentLon){
+        profileDraft.lat = Number.isFinite(u.lat) ? u.lat : null;
+        profileDraft.lon = Number.isFinite(u.lon) ? u.lon : null;
+      }
       setPageHead(profileDraft.name || STUDIO_ID, profileDraft.city, profileDraft.address);
     });
   };
@@ -11198,7 +11419,6 @@ var PF = (function(){
     return api('PUT', '/admin/halls/' + encodeURIComponent(h.id) + '/rental', body).then(function(r){
       h.rentalMode = r.rentalMode; h.nightly = r.nightly;
       if(HALLS_BY_ID[h.id]){ HALLS_BY_ID[h.id].rentalMode = r.rentalMode; HALLS_BY_ID[h.id].nightly = r.nightly; }
-      ntDraft = null;
     });
   };
 
@@ -11271,7 +11491,8 @@ var PF = (function(){
     });
   };
   function saveAmenities(){
-    return api('PUT', '/admin/amenities', amenitiesDraft).then(function(a){ amenitiesDraft = Object.assign({}, a); });
+    var sent = clone(amenitiesDraft);
+    return api('PUT', '/admin/amenities', amenitiesDraft).then(function(a){ mergeSaved(amenitiesDraft, sent, a || {}); });
   }
   WZ_SAVERS.parking = saveAmenities;
   WZ_SAVERS.visitRules = saveAmenities;
