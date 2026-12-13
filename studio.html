@@ -2561,6 +2561,305 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent);}
 :is(#app,.modal-box) .pf > input.pf-in{padding-left:66px !important;}
 .pf-c::after{background:var(--line-strong);top:30%;bottom:30%;}
 .pf-flag{box-shadow:0 0 0 1px var(--line-strong);}
+/* ============================================================
+   Этап 2: карточки разделов (страница пространства, Площадка, Правила брони)
+   ============================================================ */
+.sc{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;cursor:pointer;
+  transition:border-color .25s,box-shadow .25s,background .25s;}
+.sc:hover{border-color:var(--line-strong);}
+.sc.inh{background:var(--surface);}
+.sc.open{cursor:default;border-color:var(--accent);box-shadow:0 0 0 3px var(--halo);animation:paperRing .4s ease;}
+.sc.sc-closing{animation:none;}
+@keyframes paperRing{from{border-color:var(--line);box-shadow:0 0 0 0 transparent;}}
+.sc-h{padding:20px 24px 8px;gap:16px;flex-wrap:nowrap;align-items:center;}
+.sc.open .sc-h{padding-bottom:20px;border-bottom:0;}
+.sc-t{display:flex;align-items:center;gap:14px;min-width:0;font-size:16px;font-weight:500;letter-spacing:-.005em;}
+.sc-sum{padding:0 24px 20px;font-size:13px;color:var(--text-2);}
+.sc-empty{font-style:normal;color:var(--text-3);}
+.sc-kv{grid-template-columns:150px minmax(0,1fr);gap:4px 20px;}
+.sc-kv dt{color:var(--text-3);} .sc-kv dd{color:var(--text);}
+
+/* Метка состояния справа: «нужно для публикации» — красным словом, остальное тихо;
+   «заполнено» не пишем — его показывает зелёная точка. */
+.sc-chip{background:transparent !important;border:0 !important;border-radius:0;padding:0;font-size:12px;font-weight:500;}
+.sc-chip.ok,.sc-chip.own{color:var(--green);}
+.sc-chip.req{color:var(--red);}
+.sc-chip.rec,.sc-chip.inh{color:var(--text-3);}
+.sc-h .sc-chip.ok{display:none;}
+
+/* «+» → «×»: поворачивается только знак, рамка на месте */
+.sc-x{flex:none;width:32px;height:32px;padding:0;border-radius:8px;border:1px solid var(--line-strong);background:transparent;
+  color:var(--text-2);font-size:0;display:grid;place-items:center;cursor:pointer;transition:color .2s,border-color .2s;}
+.sc-x{position:relative;}
+.sc-x::before,.sc-x::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:1.5px;margin:-.75px 0 0 -6px;
+  background:currentColor;border-radius:1px;transition:transform .3s cubic-bezier(.2,.7,.2,1);}
+.sc-x::after{transform:rotate(90deg);}
+.sc:hover .sc-x,.sc-x:hover{color:var(--text);border-color:var(--text-3);}
+.sc.open .sc-x{color:var(--accent);border-color:var(--accent);}
+.sc.open .sc-x::before{transform:rotate(45deg);animation:paperRotA .3s cubic-bezier(.2,.7,.2,1);}
+.sc.open .sc-x::after{transform:rotate(135deg);animation:paperRotB .3s cubic-bezier(.2,.7,.2,1);}
+@keyframes paperRotA{from{transform:rotate(0);}}
+@keyframes paperRotB{from{transform:rotate(90deg);}}
+
+/* Редактор внутри: проявляется и съезжает на 8px, как в макете */
+.sc-edit{padding:0 24px 24px;border-top:0;animation:paperIn .32s ease-out .06s backwards;}
+@keyframes paperIn{from{opacity:0;}to{opacity:1;}}
+.sc-edit .wz-foot{background:var(--surface);border-top:1px solid var(--line);padding:16px 0 4px;margin-top:8px;}
+.fr{grid-template-columns:170px minmax(0,1fr);gap:8px 28px;padding:22px 0;border-top:1px solid var(--line);}
+.fr-l{font-size:13px;color:var(--text-2);padding-top:14px;gap:4px;}
+.fr-req,.fr-hint,.fr-note{font-size:12px;color:var(--text-3);line-height:1.45;}
+
+/* ---- страница пространства: разделы — строки списка, открытый — карточка ---- */
+#hpSecs .sc{background:transparent;border-color:transparent;border-radius:12px;margin:0;box-shadow:inset 0 -1px 0 var(--line);}
+#hpSecs .sc:hover{background:var(--surface);}
+#hpSecs .sc.open{background:var(--surface);border-color:var(--accent);box-shadow:0 0 0 4px var(--halo);margin:10px 0;}
+#hpSecs .sc-h{padding:22px 22px 6px;}
+#hpSecs .sc-sum{padding:0 22px 22px 43px;}
+#hpSecs .sc-edit{padding:0 22px 24px 43px;}
+#hpSecs .sc-t::before{content:'';width:7px;height:7px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px var(--text-3);}
+#hpSecs .sc:has(.sc-h .sc-chip.ok) .sc-t::before,#hpSecs .sc:has(.sc-h .sc-chip.own) .sc-t::before{background:var(--green);box-shadow:none;}
+#hpSecs .sc:has(.sc-h .sc-chip.req) .sc-t::before{background:var(--red);box-shadow:none;}
+#hpSecs .sc-purp{cursor:default;}
+#hpSecs .sc-purp:hover{background:transparent;}
+.sc-group{margin:48px 0 10px;}
+.sc-group:first-child{margin-top:0;}
+.sc-group span{font-family:var(--f);font-size:12px;letter-spacing:0;text-transform:none;color:var(--text-3);}
+
+/* готовность — тонкая полоса вместо толстой */
+.sc-ready{border:0;padding:0;margin-bottom:48px;}
+.sc-ready-top{gap:16px;margin-bottom:12px;}
+.sc-ready-top b{font-family:var(--f-mono);font-size:13px;font-weight:500;}
+.sc-bar{height:2px;background:var(--line-strong);border-radius:0;}
+.sc-bar i{border-radius:0;}
+.hp-vis{border-top:1px solid var(--line);padding-top:18px;margin-top:22px;}
+
+/* ---- Площадка и Правила брони: номер, три значения-сводки в колонках ---- */
+#stSecs,#bkSecs{counter-reset:sc;}
+#stSecs .sc,#bkSecs .sc{counter-increment:sc;}
+#stSecs .sc-t::before,#bkSecs .sc-t::before{content:counter(sc,decimal-leading-zero);font-family:var(--f-mono);
+  font-size:11px;font-weight:400;letter-spacing:.06em;color:var(--text-3);}
+#stSecs .sc-kv,#bkSecs .sc-kv{grid-auto-flow:column;grid-template-rows:auto auto;grid-template-columns:none;
+  grid-auto-columns:minmax(0,1fr);gap:3px 0;}
+#stSecs .sc-kv :is(dt,dd),#bkSecs .sc-kv :is(dt,dd){padding:0 18px;border-left:1px solid var(--line);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#stSecs .sc-kv :is(dt,dd):is(:first-of-type),#bkSecs .sc-kv :is(dt,dd):is(:first-of-type){padding-left:0;border-left:0;}
+#stSecs .sc-kv dt,#bkSecs .sc-kv dt{font-size:11px;}
+#stSecs .sc-kv dd,#bkSecs .sc-kv dd{font-size:13px;}
+#stSecs .sc.open .sc-sum,#bkSecs .sc.open .sc-sum{display:none;}
+
+@media (max-width:600px){
+  .sc-h{padding:18px 18px 6px;}
+  .sc-sum{padding:0 18px 18px;}
+  .sc-edit{padding:0 18px 20px;}
+  #hpSecs .sc-h{padding:18px 16px 6px;}
+  #hpSecs .sc-sum,#hpSecs .sc-edit{padding-left:37px;padding-right:16px;}
+  #hpSecs .sc-edit{padding-left:16px;}
+  .fr{grid-template-columns:minmax(0,1fr);gap:6px;padding:18px 0;}
+  .fr-l{padding-top:0;}
+  .sc-kv{grid-template-columns:minmax(0,1fr);gap:0;}
+  .sc-kv dd{margin-bottom:8px;}
+  #stSecs .sc-kv,#bkSecs .sc-kv{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;}
+  #stSecs .sc-kv :is(dt,dd),#bkSecs .sc-kv :is(dt,dd){padding:0;border-left:0;white-space:normal;margin:0;}
+  #stSecs .sc-kv dt,#bkSecs .sc-kv dt{font-size:12px;padding-top:1px;}
+}
+
+/* ============================================================
+   Этап 3: заголовки страниц и страница пространства
+   ============================================================ */
+/* Страница пространства */
+#wzClose{min-height:auto;padding:0;border:0;background:none;color:var(--text-2);font-size:14px;font-weight:400;margin-bottom:22px;}
+#wzClose:hover{background:none;color:var(--text);}
+.card .hp-title{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-size:42px;font-weight:500;letter-spacing:-.015em;line-height:1.1;margin:0 0 48px;}
+.hp-st{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:400;letter-spacing:0;color:var(--text-2);}
+.hp-st::before{content:'';width:6px;height:6px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--text-3);}
+.hp-st.pub::before{background:var(--green);box-shadow:none;}
+.hp-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:64px;align-items:start;}
+.hp-prev{position:sticky;top:32px;}
+@media (max-width:1180px){ .hp-grid{grid-template-columns:minmax(0,1fr);} .hp-prev{position:static;max-width:340px;} }
+@media (max-width:760px){ .hp-prev{display:none;} .card .hp-title{font-size:30px;margin-bottom:32px;} }
+
+/* Готовность: капс + процент, сегменты по разделам, «Следующий шаг» */
+.prd-cap{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);}
+.prd-top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;}
+.prd-top b{font-family:var(--f-mono);font-size:13px;font-weight:500;}
+.prd-segs{display:flex;gap:6px;}
+.prd-seg{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:9px;padding:0 0 4px;border:0;background:none;
+  cursor:pointer;text-align:left;font:inherit;color:var(--text-3);}
+.prd-seg i{display:block;height:2px;background:var(--line-strong);transition:background .2s;}
+.prd-seg span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.prd-seg.ok i{background:var(--green);} .prd-seg.ok span{color:var(--text-2);}
+.prd-seg.req i{background:var(--red);} .prd-seg.req span{color:var(--red);}
+.prd-seg:hover span{color:var(--text);}
+.prd-need{margin:22px 0 0;font-size:14px;color:var(--text-2);}
+.prd-need .linkish{color:var(--red);font:inherit;background:none;border:0;padding:0;cursor:pointer;
+  text-decoration:underline;text-decoration-color:color-mix(in oklch, var(--red) 40%, transparent);text-underline-offset:3px;}
+.prd-next{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:22px;padding:22px 24px;
+  border:1px solid var(--line-strong);border-radius:12px;}
+.prd-next-t{font-size:19px;font-weight:500;letter-spacing:-.01em;margin-top:8px;}
+.prd-next-d{font-size:13px;color:var(--text-2);margin-top:6px;}
+.prd-next .btn{flex:none;background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600;}
+.hp-vis{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:22px;padding-top:0;border-top:0;font-size:14px;color:var(--text-2);}
+.hp-vis b{color:var(--text);font-weight:500;}
+.hp-vis.draft b{color:var(--text);}
+.hp-vis .btn[data-vis="1"]{min-height:48px;padding:0 24px;}
+.sc-ready{margin-bottom:56px;}
+
+/* Сводка раздела одной строкой */
+.sc-line{font-size:13px;color:var(--text-2);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.sc-miss{color:var(--red);}
+
+/* Превью «Так видит клиент» (и в мастерах) */
+.pv-t{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;color:var(--text-3);margin-bottom:12px;}
+.pv-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:none;}
+.pv-photo{height:180px;background:repeating-linear-gradient(135deg,var(--stripe) 0 8px,transparent 8px 16px),var(--surface-2);
+  color:var(--text-3);font-size:12px;}
+.pv-cnt{right:10px;bottom:10px;background:var(--p-page);color:var(--text);font-family:var(--f-mono);font-size:11px;border-radius:6px;padding:3px 8px;}
+.pv-body{padding:18px 20px 20px;}
+.pv-name{font-size:21px;font-weight:500;letter-spacing:-.01em;}
+.pv-meta{font-size:13px;color:var(--text-2);margin-top:4px;}
+.pv-price{margin-top:16px;font-family:var(--f-mono);font-size:16px;font-weight:500;color:var(--text);}
+.pv-price::after{content:'Оплата напрямую площадке';display:block;font-family:var(--f);font-size:12px;font-weight:400;color:var(--text-3);margin-top:4px;}
+.pv-tags{gap:6px;margin-top:14px;}
+.pv-tags span{border-radius:6px;border-color:var(--line-strong);font-size:12px;padding:3px 8px;}
+.pv-miss{background:transparent;color:var(--red);padding:0;margin-top:14px;font-size:12px;}
+
+/* Плитки целей (пространство с несколькими целями): колонка уже — плитки по ширине */
+.pm-tiles{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;}
+.pm-tile{border-color:var(--line-strong);border-radius:12px;background:transparent;padding:14px 14px 12px;gap:6px;}
+.pm-tile.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--halo);background:var(--accent-bg);}
+.pm-tile-top{flex-wrap:wrap;}
+.pm-tile-n{font-weight:500;}
+.pm-tile-p{font-family:var(--f-mono);font-weight:500;font-size:13px;}
+.pm-ic{background:transparent;box-shadow:inset 0 0 0 1px var(--line-strong);border-radius:8px;}
+.pm-ic.big{background:var(--accent-bg);color:var(--text);}
+.pm-pill{background:transparent !important;padding:0;font-weight:500;}
+.pm-pill.on{color:var(--green);} .pm-pill.off{color:var(--text-3);} .pm-pill.warn{color:var(--text-2);}
+.pm-add-btn{border-radius:8px;color:var(--text-2);min-height:32px;}
+.hp-main .pm-work{grid-template-columns:minmax(0,1fr);}
+
+@media (max-width:760px){
+  .shell:not([data-folder="dashboard"]) .card > h2,
+  .shell:not([data-folder="dashboard"]) .hl-head h2{font-size:30px;}
+  .prd-seg span{font-size:11px;}
+  .prd-next{flex-direction:column;align-items:stretch;padding:20px;}
+  .hp-vis{flex-direction:column;align-items:stretch;}
+}
+
+/* ============================================================
+   Доводка по сверке с макетом
+   ============================================================ */
+/* 1. Открытая карточка: сводка остаётся под названием, ниже — линия */
+#hpSecs .sc.open .sc-sum,#stSecs .sc.open .sc-sum{display:block;}
+#hpSecs .sc.open .sc-h,#stSecs .sc.open .sc-h{padding-bottom:6px;}
+#hpSecs .sc.open .sc-sum,#stSecs .sc.open .sc-sum{border-bottom:1px solid var(--line);margin-bottom:6px;}
+#hpSecs .sc.open .sc-sum{padding-bottom:20px;}
+
+/* 2. Степпер: [−][ 10 ][+] и единица после */
+.stp-b{flex:none;width:46px;min-height:48px;padding:0;border:1px solid var(--line-strong);background:transparent;
+  color:var(--text-2);font:300 20px/1 var(--f);cursor:pointer;transition:background .2s,color .2s;}
+.stp-b:hover{background:var(--hover);color:var(--text);}
+.stp-m{border-radius:10px 0 0 10px;}
+.stp-p{border-radius:0 10px 10px 0;}
+input.stp-in{width:84px !important;min-width:0;min-height:48px !important;padding:0 6px !important;text-align:center;
+  border:1px solid var(--line-strong) !important;border-left:0 !important;border-right:0 !important;border-radius:0 !important;
+  font-family:var(--f-mono) !important;font-size:15px !important;-moz-appearance:textfield;}
+input.stp-in::-webkit-outer-spin-button,input.stp-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+input.stp-in:focus{background:var(--hover) !important;}
+:has(> input.stp-in){gap:0 !important;}
+.stp-p + span,.stp-p + .u{margin-left:12px;}
+
+/* 3. Схема «как проходит бронь»: шаги 01 / 02 / 03 с полосками */
+.bk-flow{display:flex;flex-wrap:wrap;gap:8px 16px;counter-reset:fl;align-items:flex-start;}
+.bk-flow-s{flex:1 1 0;min-width:0;}
+.bk-flow-a{display:none;}
+.bk-flow-s{counter-increment:fl;background:none !important;border:0 !important;border-radius:0;padding:0;
+  font-size:13px;color:var(--text-2) !important;line-height:1.4;}
+.bk-flow-s::before{content:counter(fl,decimal-leading-zero);display:block;font-family:var(--f-mono);font-size:10px;color:var(--text-3);
+  padding-bottom:8px;margin-bottom:10px;border-bottom:2px solid var(--line-strong);}
+.bk-flow-s.ok{color:var(--text) !important;font-weight:500;}
+.bk-flow-s.ok::before{border-color:var(--green);}
+.bk-flow-or{flex-basis:100%;font-size:13px;color:var(--text-3);margin-top:6px;}
+
+/* Шкала отмены: полосы сверху вместо заливок — зелёная, тихая, красная */
+.bk-tl-row{gap:10px;}
+.bk-tl-seg{background:none !important;border-radius:0;padding:12px 0 0;border-top:2px solid var(--line-strong);}
+.bk-tl-seg.full{border-top-color:var(--green);}
+.bk-tl-seg.none,.bk-tl-seg.noshow{border-top-color:var(--red);}
+.bk-tl-what{font-weight:500;}
+.bk-tl-seg.part .bk-tl-what{color:var(--text);}
+.bk-tl-when,.bk-tl-sub{font-size:12px;}
+.bk-tl-start{background:var(--text-3);}
+.bk-tl-start span{font-family:var(--f-mono);font-size:10px;font-weight:500;color:var(--text-2);}
+
+/* 4. «Опубликовать»: пока не всё готово — приглушённая с рамкой; готово — главная */
+.hp-vis .btn[data-vis="1"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600;}
+.hp-vis:has(.hp-vis-sub) .btn[data-vis="1"]{background:transparent;color:var(--text-3);border-color:var(--line-strong);font-weight:500;}
+.hp-vis-sub{font-size:13px;color:var(--text-2);margin-top:4px;}
+
+/* Подсказки-чипы: пунктир, нажал — подставилось */
+.hint-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;flex-basis:100%;}
+.hint-chips button{min-height:32px;padding:0 12px;border-radius:8px;border:1px dashed var(--line-strong);background:transparent;
+  color:var(--text-2);font:500 12px/1 var(--f);cursor:pointer;transition:color .15s,border-color .15s,background .15s;}
+.hint-chips button:hover{color:var(--text);border-color:var(--text-3);}
+.hint-chips button.on{border-style:solid;border-color:var(--accent);color:var(--text);background:var(--accent-bg);}
+/* Тип пространства: чипы над полем поиска */
+.type-chips{margin-bottom:6px;}
+
+/* «Правила брони»: значения колонками; метка в шапке не нужна — значения и так видны */
+#bkSecs .sc-h .sc-chip{display:none;}
+#bkSecs .sc.open .sc-sum{display:block;border-bottom:1px solid var(--line);margin-bottom:6px;}
+#bkSecs .sc.open .sc-h{padding-bottom:6px;}
+.sc:not(.open) .bk-open-only{display:none;}
+.bk-extra{margin-top:12px;font-size:13px;color:var(--text-2);}
+.bk-extra:empty{display:none;}
+.bk-open-only{margin-top:14px;}
+.bk-note{font-size:12px;color:var(--text-3);line-height:1.5;max-width:640px;}
+
+/* Ступени отмены — отдельными блоками */
+.bk-tiers{display:flex;flex-direction:column;gap:12px;}
+.bk-tier,.sc-edit .bk-tier:first-child{display:flex;flex-direction:column;align-items:stretch;gap:18px;
+  padding:18px 20px 20px;border:1px solid var(--line);border-radius:12px;}
+.bk-tier-h{display:flex;align-items:center;justify-content:space-between;min-height:32px;}
+.bk-tier-n{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);}
+.bk-tier-f{display:flex;flex-direction:column;align-items:flex-start;gap:10px;}
+.bk-tier-l{font-size:13px;color:var(--text-2);}
+.bk-tier .hint-chips{margin-top:0;}
+.bk-del{width:32px;height:32px;padding:0;border:1px solid var(--line-strong);border-radius:8px;background:transparent;
+  color:var(--text-2);font-size:0;position:relative;cursor:pointer;}
+.bk-del::before,.bk-del::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:1.5px;margin:-.75px 0 0 -6px;
+  background:currentColor;border-radius:1px;transform:rotate(45deg);}
+.bk-del::after{transform:rotate(-45deg);}
+.bk-del:hover{color:var(--red);border-color:color-mix(in oklch, var(--red) 45%, transparent);}
+#bkTierAdd{margin-top:12px;min-height:40px;padding:0 14px;border:1px dashed var(--line-strong);border-radius:10px;
+  color:var(--text-2);text-decoration:none;font-size:13px;}
+#bkTierAdd:hover{color:var(--text);border-color:var(--text-3);}
+
+/* Страница пространства: детали */
+@media (min-width:761px){ .shell[data-folder="halls"] .page-head{display:none;} }
+#hpSecs .sc:not(.open):not(.sc-anim){border-radius:0;}
+#hpSecs .fr-req{display:none;}   /* чего не хватает, видно по красной метке раздела */
+.hp-vis .btn[data-vis="0"]{flex:none;min-height:44px;border-color:var(--line-strong);color:var(--text);}
+.pm-tile-n{flex:0 0 auto;white-space:nowrap;}
+@media (min-width:761px){ .hp-vis{flex-wrap:nowrap;} }
+@media (max-width:760px){ .sc{scroll-margin-top:80px;} }
+
+/* Низ редактора: «Сохранить», «Отмена» и подсказка */
+.sc-edit .wz-foot{display:flex;align-items:center;flex-wrap:wrap;gap:12px;}
+#wzNote{font-size:13px;color:var(--text-2);}
+#hpSecs #wzNote:empty::before{content:'Карточка «Так видит клиент» обновляется сразу';color:var(--text-3);}
+@media (max-width:1180px){ #hpSecs #wzNote:empty::before{content:'';} }
+.fr-err{color:var(--red);font-size:12px;margin-top:8px;}
+
+/* Сворачивание: призрак закрывающегося редактора и «открытый» вид, плавно уходящий в закрытый */
+.sc-ghost{pointer-events:none;user-select:none;animation:none !important;}
+.sc.sc-closing .sc-sum{border-bottom:1px solid var(--line);margin-bottom:6px;}
+.sc.sc-chrome{border-color:var(--accent);box-shadow:0 0 0 3px var(--halo);}
+#hpSecs .sc.sc-chrome{border-color:var(--accent);box-shadow:0 0 0 4px var(--halo);background:var(--surface);}
+.sc.sc-chrome .sc-x{color:var(--accent);border-color:var(--accent);}
+.sc.sc-chrome .sc-x::before{transform:rotate(45deg);}
+.sc.sc-chrome .sc-x::after{transform:rotate(135deg);}
+.sc-anim{overflow:hidden;}
 /* PAPER:END */
 </style>
 </head>
@@ -2725,9 +3024,11 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent);}
       <div id="wzView" hidden>
         <button class="btn ghost small" id="wzClose" type="button">← Пространства</button>
         <h2 class="hp-title" id="hpTitle">Пространство</h2>
+        <div class="hp-grid"><div class="hp-main">
         <div class="sc-ready" id="hpReady"></div>
         <div id="hpSecs"></div>
         <div class="note" id="hpNote"></div>
+        </div><aside class="hp-prev pv" id="hpPrev"></aside></div>
       </div>
 
       <!-- Редактор раздела — один на весь кабинет; edOpen переносит его в
@@ -8644,9 +8945,9 @@ var PF = (function(){
 
   // ---------- карточка раздела и переезжающий редактор ----------
   function secCardHtml(sec, state, summary, open, extraClass){
-    return '<div class="sc' + (open ? ' open' : '') + (extraClass || '') + '" data-sec="' + sec.key + '">' +
+    return '<div class="sc' + (open ? ' open' : '') + (extraClass || '') + '" data-sec="' + sec.key + '"' + (open ? '' : ' data-sc-edit="' + sec.key + '"') + '>' +
       '<div class="sc-h"><span class="sc-t">' + esc(sec.title) + '</span>' + (SC_CHIP[state] || state || '') +
-        (open ? '' : '<button class="btn ghost small" type="button" data-sc-edit="' + sec.key + '">Изменить</button>') + '</div>' +
+        (open ? '<button class="sc-x" type="button" data-sc-close aria-label="Свернуть">+</button>' : '<button class="sc-x" type="button" data-sc-edit="' + sec.key + '" aria-label="Изменить">+</button>') + '</div>' +
       '<div class="sc-sum">' + summary + '</div>' +
       (open ? '<div class="sc-edit" data-ed-host></div>' : '') + '</div>';
   }
@@ -8668,7 +8969,8 @@ var PF = (function(){
     var card = document.querySelector('.sc[data-sec="' + key + '"]');
     if(card){
       var r = card.getBoundingClientRect();
-      if(r.top < 12) window.scrollBy({ top: r.top - 12, behavior: scReduced() ? 'auto' : 'smooth' });
+      var pad = innerWidth <= 760 ? 80 : 12;   // на телефоне сверху закреплена панель 64px
+      if(r.top < pad) window.scrollBy({ top: r.top - pad, behavior: scReduced() ? 'auto' : 'smooth' });
     }
   }
   // Плавное раскрытие/сворачивание карточки: высота карточки переходит от
@@ -8676,23 +8978,48 @@ var PF = (function(){
   // движения» — мгновенно. Перерисовка страницы внутри fn не видна: карточки
   // вокруг получают тот же DOM.
   function scReduced(){ return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  // Аккордеон: анимируются все карточки, у которых изменилась высота; у закрывающейся
+  // остаётся «призрак» — копия редактора, которая гаснет, пока высота уходит.
   function scAnimate(key, fn){
-    var sel = '.sc[data-sec="' + key + '"]';
-    var before = document.querySelector(sel);
-    var h0 = before ? before.getBoundingClientRect().height : 0;
+    function ck(c){ return (c.parentNode.id || '') + '/' + c.dataset.sec; }
+    var hs = {}, ms = {}, gh = {};
+    document.querySelectorAll('.sc[data-sec]').forEach(function(c){
+      var k = ck(c), h = c.getBoundingClientRect().height;
+      hs[k] = h; ms[k] = parseFloat(getComputedStyle(c).marginTop) || 0;
+      var ed = h ? c.querySelector(':scope > .sc-edit') : null;
+      if(!ed) return;
+      var g = ed.cloneNode(true), a = ed.querySelectorAll('input,textarea,select'), b = g.querySelectorAll('input,textarea,select');
+      g.querySelectorAll('[id]').forEach(function(x){ x.removeAttribute('id'); });
+      g.removeAttribute('data-ed-host');
+      for(var i = 0; i < a.length; i++){
+        b[i].removeAttribute('name');
+        if(a[i].type === 'checkbox' || a[i].type === 'radio') b[i].checked = a[i].checked; else b[i].value = a[i].value;
+      }
+      g.classList.add('sc-ghost'); g.setAttribute('aria-hidden', 'true'); g.inert = true;
+      gh[k] = g;
+    });
     fn();
-    var card = document.querySelector(sel);
-    if(!card || !h0 || scReduced()) return;
-    var h1 = card.getBoundingClientRect().height;
-    if(Math.abs(h1 - h0) < 2) return;
-    card.classList.add('sc-anim');
-    card.style.height = h0 + 'px';
-    void card.offsetHeight;
-    card.style.transition = 'height ' + (h1 > h0 ? 260 : 180) + 'ms cubic-bezier(.2,.8,.2,1)';
-    card.style.height = h1 + 'px';
-    var done = function(){ card.style.height = ''; card.style.transition = ''; card.classList.remove('sc-anim'); };
-    card.addEventListener('transitionend', function te(e){ if(e.target !== card) return; card.removeEventListener('transitionend', te); done(); });
-    setTimeout(done, 320);   // страховка, если transitionend не придёт
+    paperEnhance();
+    if(scReduced()) return;
+    document.querySelectorAll('.sc[data-sec]').forEach(function(card){
+      var k = ck(card), h0 = hs[k]; if(!h0) return;
+      var h1 = card.getBoundingClientRect().height, d = h1 - h0, m1 = parseFloat(getComputedStyle(card).marginTop) || 0;
+      if(Math.abs(d) < 2) return;
+      var g = d < 0 ? gh[k] : null;
+      var dur = 360;
+      card.classList.add('sc-anim');
+      if(g){
+        card.classList.add('sc-closing', 'sc-chrome'); card.appendChild(g);
+        g.animate([{ opacity:1 }, { opacity:0 }], { duration:dur * 0.6, easing:'ease-out', fill:'forwards' });
+        requestAnimationFrame(function(){ card.classList.remove('sc-chrome'); });
+      }
+      var f0 = { height:h0 + 'px' }, f1 = { height:h1 + 'px' };
+      if(ms[k] !== m1){ f0.marginTop = f0.marginBottom = ms[k] + 'px'; f1.marginTop = f1.marginBottom = m1 + 'px'; }
+      var an = card.animate([f0, f1], { duration:dur, easing:'cubic-bezier(.2,.7,.2,1)' });
+      var end = function(){ card.classList.remove('sc-anim', 'sc-closing', 'sc-chrome'); if(g && g.parentNode) g.remove(); };
+      an.onfinish = end; an.oncancel = end;
+      setTimeout(end, dur + 400);   // страховка: призрак не должен остаться, даже если кадры остановились
+    });
   }
   function edClose(){
     var scope = ED.scope, key = ED.key;
@@ -8729,6 +9056,8 @@ var PF = (function(){
     edClose();
   }
   $('wzCancel').addEventListener('click', edCancel);
+  // «×» в шапке открытой карточки — то же, что «Отмена».
+  document.addEventListener('click', function(e){ if(ED.key && e.target.closest && e.target.closest('[data-sc-close]')) edCancel(); });
   $('wzNext').addEventListener('click', function(){
     var key = ED.key, saver = WZ_SAVERS[key], btn = $('wzNext');
     btn.disabled = true;
@@ -8827,6 +9156,218 @@ var PF = (function(){
       };
     });
   }
+  // страница пространства — полоса из сегментов, «Следующий шаг», превью.
+  var PAPER_SHORT = { basics:'основное', rental:'как сдаётся', purpose:'цель', pricing:'цена', media:'фото',
+    describe:'удобства', eq:'что входит', rules:'правила', access:'доступ' };
+  var PAPER_NEXT = {
+    basics:['Заполните основное', 'Название, тип и вместимость — по ним клиенты находят пространство в поиске'],
+    rental:['Укажите, как сдаётся', 'Почасовая или посуточная сдача'],
+    purpose:['Выберите, для чего сдаётся', 'От цели зависят подсказки и то, как пространство подписано у клиентов'],
+    pricing:['Укажите цену', 'Клиент увидит её в каталоге и при выборе времени'],
+    media:['Добавьте фото', 'Без фото пространство почти не выбирают'],
+    describe:['Отметьте удобства и технику', 'По ним клиенты сравнивают пространства'],
+    eq:['Расскажите, что входит в аренду', 'Меньше вопросов до брони'],
+    rules:['Напишите правила', 'Клиент видит их до брони'],
+    access:['Расскажите, как попасть', 'Вход, код, Wi-Fi — клиент увидит после подтверждения брони'] };
+  function paperReadyHtml(h, r){
+    var segs = [], next = null, nextRec = null;
+    HALL_SECTIONS.forEach(function(s){
+      if(s.skip && s.skip(h)) return;
+      var need = secNeed(s, h);
+      if(need === 'inh') return;
+      var done = s.done(h), gap = r.gaps.filter(function(g){ return g.key === s.key; })[0];
+      segs.push('<button type="button" class="prd-seg ' + (done ? 'ok' : need === 'req' ? 'req' : 'rec') + '" data-ready-go="' + s.key + '">' +
+        '<i></i><span>' + esc(PAPER_SHORT[s.key] || s.title.toLowerCase()) + '</span></button>');
+      if(!done && need === 'req' && !next) next = { s:s, items: gap ? gap.items : [] };
+      if(!done && need !== 'req' && !nextRec) nextRec = { s:s, items:[] };
+    });
+    next = next || nextRec;
+    var nx = '';
+    if(next){
+      var t = PAPER_NEXT[next.s.key] || [next.s.title, ''], title = t[0];
+      if(next.s.key === 'basics' && next.items.length === 1 && next.items[0] === 'тип пространства') title = 'Выберите тип пространства';
+      if(next.s.key === 'media' && next.items.length) title = 'Добавьте ' + next.items[0];
+      nx = '<div class="prd-next"><div class="prd-next-l"><div class="prd-cap">Следующий шаг</div>' +
+        '<div class="prd-next-t">' + esc(title) + '</div>' + (t[1] ? '<div class="prd-next-d">' + esc(t[1]) + '</div>' : '') + '</div>' +
+        '<button type="button" class="btn" data-ready-go="' + next.s.key + '">Открыть</button></div>';
+    }
+    return '<div class="prd-top"><span class="prd-cap">Карточка пространства</span><b>' + r.pct + '%</b></div>' +
+      '<div class="prd-segs">' + segs.join('') + '</div>' +
+      '<div class="prd-need">' + (r.missing.length ? 'Для публикации нужно: ' + readyGapsHtml(r)
+        : 'Всё нужное для публикации есть. Остальное помогает клиентам выбрать именно это пространство.') + '</div>' +
+      nx + hallVisHtml(h);
+  }
+  // Сводка раздела одной строкой: «не хватает: тип пространства · до 10 чел. · 80 м²».
+  function paperSumLines(r){
+    $('hpSecs').querySelectorAll('.sc-sum > .sc-kv').forEach(function(dl){
+      var parts = [], empt = '';
+      dl.querySelectorAll('dt').forEach(function(dt){
+        var dd = dt.nextElementSibling;
+        if(!dd) return;
+        if(dd.querySelector('.sc-empty')){ if(!empt) empt = dd.textContent; return; }
+        parts.push(dd.textContent);
+      });
+      var card = dl.closest('.sc'), gap = card && r.gaps.filter(function(g){ return g.key === card.dataset.sec; })[0];
+      var html = parts.map(esc).join(' · ');
+      if(gap) html = '<span class="sc-miss">не хватает: ' + esc(gap.items.join(', ')) + '</span>' + (html ? ' · ' + html : '');
+      else if(!html) html = '<span class="sc-empty">' + esc(empt) + '</span>';
+      var line = document.createElement('div');
+      line.className = 'sc-line';
+      line.innerHTML = html;
+      dl.replaceWith(line);
+    });
+  }
+  // Пока открыт «Основное», превью берёт значения прямо из полей — карточка
+  // меняется по мере ввода, а не после «Сохранить».
+  function paperPreview(){
+    var h = wzHall(), box = $('hpPrev');
+    if(!h || !box) return;
+    if(ED.scope === 'hall' && ED.key === 'basics' && $('wzTitle')){
+      h = Object.assign({}, h);
+      var t = $('wzTitle').value.trim(), cap = parseInt($('wzCap').value, 10), area = parseInt($('wzArea').value, 10), typ = $('wzHallType').value.trim();
+      if(t) h.title = t;
+      h.capacity = cap > 0 ? cap : null;
+      h.areaM2 = area > 0 ? area : null;
+      if(typ) h.hallType = typ;
+    }
+    box.innerHTML = '<div class="pv-t">Так видит клиент</div><div class="pv-card">' + hallPreviewHtml(h) + '</div>';
+  }
+  var paperPvQueued = false;
+  ['input', 'change', 'click'].forEach(function(ev){
+    $('wzView').addEventListener(ev, function(){
+      if(paperPvQueued) return;
+      paperPvQueued = true;
+      requestAnimationFrame(function(){ paperPvQueued = false; paperPreview(); });
+    });
+  });
+
+  // степперы «− 10 +» у числовых полей. Поле остаётся полем — можно и
+  // печатать; кнопки шагают в пределах min/max и шлют те же input/change, что и ввод.
+  function paperStep(inp, dir){
+    var st = parseFloat(inp.getAttribute('data-stp-step')) || 1;
+    var v = parseFloat(String(inp.value).replace(',', '.'));
+    if(isNaN(v)) v = inp.min !== '' ? +inp.min - (dir > 0 ? st : 0) : 0;
+    v = Math.round((v + dir * st) / st) * st;
+    if(inp.min !== '' && v < +inp.min) v = +inp.min;
+    if(inp.max !== '' && v > +inp.max) v = +inp.max;
+    inp.value = v;
+    inp.dispatchEvent(new Event('input', { bubbles:true }));
+    inp.dispatchEvent(new Event('change', { bubbles:true }));
+  }
+  var PAPER_STEP = { bkMinDur:15, bkPack:5, bkPrep:5, bkRemMin:15 };
+  function paperSteppers(root){
+    root.querySelectorAll('input[type=number]:not([data-stp])').forEach(function(inp){
+      if(inp.closest('.pg, .pg-bar, .hours-day, .eq-step, .pm-ex, .qb-bar, .bk-tier-when, .bk-tier-what')) return;
+      inp.setAttribute('data-stp', '');
+      var unit = ((inp.nextElementSibling && inp.nextElementSibling.textContent) || '').trim();
+      var st = PAPER_STEP[inp.id] || (inp.step && inp.step !== 'any' && +inp.step > 1 ? parseFloat(inp.step) : /мин|%|м²/.test(unit) ? 5 : 1);
+      inp.setAttribute('data-stp-step', st);
+      inp.classList.add('stp-in');
+      var mk = function(d){
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'stp-b ' + (d < 0 ? 'stp-m' : 'stp-p');
+        b.textContent = d < 0 ? '−' : '+';
+        b.setAttribute('aria-label', d < 0 ? 'Меньше' : 'Больше');
+        b.addEventListener('click', function(){ paperStep(inp, d); });
+        return b;
+      };
+      inp.parentNode.insertBefore(mk(-1), inp);
+      inp.parentNode.insertBefore(mk(1), inp.nextSibling);
+    });
+  }
+  (function(){
+    var app = document.getElementById('app');
+    if(!app || !window.MutationObserver) return;
+    var q = false;
+    new MutationObserver(function(){
+      if(q) return; q = true;
+      requestAnimationFrame(function(){ q = false; paperSteppers(app); paperHints(app); paperTypeChips(); });
+    }).observe(app, { childList:true, subtree:true });
+  })();
+
+  // подсказки-чипы с частыми значениями под числовым полем: нажал — подставилось.
+  // Поле остаётся главным — точное значение можно вписать руками.
+  var PAPER_HINTS = {
+    bkMinDur:[[30, '30 мин'], [60, '1 ч'], [120, '2 ч'], [180, '3 ч']],
+    bkPack:[[0, 'нет'], [5, '5 мин'], [10, '10 мин'], [15, '15 мин']],
+    bkPrep:[[0, 'нет'], [15, '15 мин'], [30, '30 мин'], [60, '1 ч']],
+    bkLmHours:[[2, '2 ч'], [3, '3 ч'], [6, '6 ч'], [12, '12 ч']],
+    bkLmPct:[[10, '10%'], [20, '20%'], [30, '30%']],
+    bkRemMin:[[60, '1 ч'], [120, '2 ч'], [180, '3 ч']],
+    bkNoShow:[[0, '0%'], [50, '50%'], [100, '100%']],
+    bkResched:[[0, '0%'], [25, '25%'], [50, '50%']] };
+  function paperHintsSync(inp, box){
+    box.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', String(inp.value) === b.dataset.v); });
+  }
+  var PAPER_HINTS_SEL = [
+    ['input[data-f="hoursBefore"]', [[6, '6 ч'], [12, '12 ч'], [24, '24 ч'], [48, '48 ч']]],
+    ['input[data-f="claimPct"]', [[0, '0%'], [25, '25%'], [50, '50%'], [100, '100%']]] ];
+  function paperHints(root){
+    var list = Object.keys(PAPER_HINTS).map(function(id){ return [document.getElementById(id), PAPER_HINTS[id]]; });
+    PAPER_HINTS_SEL.forEach(function(x){ root.querySelectorAll(x[0]).forEach(function(el){ list.push([el, x[1]]); }); });
+    list.forEach(function(pair){
+      var inp = pair[0], opts = pair[1];
+      if(!inp || inp.hasAttribute('data-hint') || !root.contains(inp)) return;
+      inp.setAttribute('data-hint', '');
+      var box = document.createElement('div');
+      box.className = 'hint-chips';
+      box.innerHTML = opts.map(function(o){ return '<button type="button" data-v="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join('');
+      var anchor = inp.closest('.fr-unit') || inp.closest('.unitwrap');
+      if(anchor) anchor.parentNode.insertBefore(box, anchor.nextSibling);
+      else (inp.closest('.fr-c') || inp.parentNode).appendChild(box);
+      box.addEventListener('click', function(e){
+        var b = e.target.closest('button'); if(!b) return;
+        inp.value = b.dataset.v;
+        inp.dispatchEvent(new Event('input', { bubbles:true }));
+        inp.dispatchEvent(new Event('change', { bubbles:true }));
+        paperHintsSync(inp, box);
+      });
+      inp.addEventListener('input', function(){ paperHintsSync(inp, box); });
+      paperHintsSync(inp, box);
+    });
+  }
+
+  // тип пространства — чипы под цели пространства, ниже поиск по всему справочнику.
+  function paperTypeChips(){
+    var inp = document.getElementById('wzHallType');
+    if(!inp || inp.hasAttribute('data-chips')) return;
+    inp.setAttribute('data-chips', '');
+    var h = wzHall(); if(!h) return;
+    var codes = hallPurposes(h).map(function(p){ return p.code; }), labels = [];
+    OB_PURPOSES.forEach(function(op){
+      if(codes.length && codes.indexOf(op.v) < 0) return;
+      (codes.length ? op.types : op.types.slice(0, 1)).forEach(function(t){ if(labels.indexOf(t) < 0) labels.push(t); });
+    });
+    labels = labels.slice(0, 5);
+    if(!labels.length) return;
+    var box = document.createElement('div');
+    box.className = 'type-chips chip-row';
+    box.innerHTML = labels.map(function(t){ return '<button type="button" class="chip-tog" data-t="' + esc(t) + '">' + esc(t) + '</button>'; }).join('');
+    var wrap = inp.parentNode;
+    wrap.parentNode.insertBefore(box, wrap);
+    inp.placeholder = 'Другой тип — начните печатать…';
+    function sync(){
+      var v = inp.value.trim().toLowerCase();
+      box.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.dataset.t.toLowerCase() === v); });
+    }
+    box.addEventListener('click', function(e){
+      var b = e.target.closest('button'); if(!b) return;
+      var t = b.dataset.t, hit = (DICT_CACHE.space_type || []).find(function(d){ return (d.labelRu || '').trim().toLowerCase() === t.toLowerCase(); });
+      wzHall().hallType = hit ? hit.code : null;   // нет в справочнике — заведётся при сохранении (wzComboResolve)
+      inp.value = hit ? hit.labelRu : t;
+      inp.dispatchEvent(new Event('change', { bubbles:true }));
+      sync();
+    });
+    inp.addEventListener('input', sync);
+    setTimeout(sync, 0);
+    loadDict('space_type').then(sync);
+  }
+
+  // степперы и чипы — сразу после отрисовки раздела (до замера высоты в scAnimate).
+  function paperEnhance(){
+    var app = document.getElementById('app'); if(!app) return;
+    paperSteppers(app); paperHints(app); paperTypeChips();
+  }
   // Город рядом со статусом площадки в меню — «Опубликована · Минск».
   function paperCity(){
     try{ var c = (typeof profileDraft !== 'undefined' && profileDraft && profileDraft.city) || ''; return c ? ' · ' + c : ''; }catch(e){ return ''; }
@@ -8835,19 +9376,14 @@ var PF = (function(){
     var h = wzHall();
     if(!h){ wzClose(); return; }
     var r = hallReadiness(h);
-    $('hpTitle').textContent = h.title || h.name || 'Новое пространство';
-    $('hpReady').innerHTML = '<div class="sc-ready-top"><b>Готово на ' + r.pct + '%</b>' +
-      '<div class="sc-bar"><i style="width:' + r.pct + '%"></i></div>' +
-      (r.missing.length ? '<span class="sc-chip req">не хватает обязательного</span>' : '<span class="sc-chip ok">всё обязательное есть</span>') + '</div>' +
-      '<div class="muted">' + (r.missing.length
-        ? 'Для публикации нужно: ' + readyGapsHtml(r) + '. Рекомендуемые разделы помогают клиентам выбрать именно это пространство.'
-        : 'Рекомендуемые разделы помогают клиентам выбрать именно это пространство.') + '</div>' +
-      hallVisHtml(h);
+    var hst = hallStatus(h);
+    $('hpTitle').innerHTML = '<span>' + esc(h.title || h.name || 'Новое пространство') + '</span>' + (hst ? '<span class="hp-st ' + hst + '">' + (hst === 'pub' ? 'Опубликовано' : hst === 'unpub' ? 'Снято с публикации' : 'Черновик') + '</span>' : '');
+    $('hpReady').innerHTML = paperReadyHtml(h, r);
     wireHallVis($('hpReady'), WZ.hallIndex, function(){ renderHallPage(); renderHalls(); flash($('hpNote'), hallsDraft[WZ.hallIndex].draft ? 'Снято с публикации' : 'Опубликовано', true); });
     $('hpReady').querySelectorAll('[data-ready-go]').forEach(function(b){
       b.onclick = function(){
         var key = b.dataset.readyGo;
-        if(key === 'pricing' || key === 'purpose'){ hpGoPurposes(key); return; }
+        if(HALL_SECTIONS.some(function(s){ return s.key === key && s.card === 'pm'; })){ hpGoPurposes(key); return; }
         edOpen('hall', key);
       };
     });
@@ -8866,6 +9402,8 @@ var PF = (function(){
           return secCardHtml(s, st, hallSummary(s.key, h), ED.scope === 'hall' && ED.key === s.key, secNeed(s, h) === 'inh' ? ' inh' : '');
         }).join('');
     }).join('');
+    paperSumLines(r);
+    paperPreview();
     renderHallPurposes(WZ.hallIndex);
     renderHallPriceRules(WZ.hallIndex);
     var host = $('hpSecs').querySelector('[data-ed-host]');
