@@ -2860,6 +2860,178 @@ input.stp-in:focus{background:var(--hover) !important;}
 .sc.sc-chrome .sc-x::before{transform:rotate(45deg);}
 .sc.sc-chrome .sc-x::after{transform:rotate(135deg);}
 .sc-anim{overflow:hidden;}
+/* ============================================================
+   Этап 3: список пространств и мастера (новое пространство, запуск площадки)
+   ============================================================ */
+#hallsListView{max-width:880px;}
+/* У пространств своя капс-метка («3 пространства», «← Пространства») — метку площадки над ними не дублируем */
+@media (min-width:761px){ .shell[data-folder="halls"] .page-head{display:none;} }
+.hl-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:14px;}
+.hl-head h2{margin:0 !important;}
+.hl-count{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);margin-bottom:14px;}
+#hallsListHint{margin-bottom:40px !important;}
+.halls-list{gap:0;border-top:1px solid var(--line);}
+.listing-card.hl-row{display:flex;align-items:center;gap:16px;padding:0 16px 0 0;border:0;border-bottom:1px solid var(--line);
+  border-radius:0;transition:background .2s;}
+.hl-row:hover{background:var(--surface);}
+.hl-hit{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:24px;padding:22px 4px 22px 4px;border:0;background:none;
+  font:inherit;color:inherit;text-align:left;cursor:pointer;}
+.hl-ph{flex:none;width:112px;height:80px;border-radius:8px;overflow:hidden;position:relative;display:grid;place-items:center;
+  background:repeating-linear-gradient(135deg,var(--stripe) 0 8px,transparent 8px 16px),var(--surface-2);border:1px solid var(--line);}
+.hl-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.hl-ph-n{position:relative;font-family:var(--f-mono);font-size:10px;color:var(--text-3);}
+.hl-ph img + .hl-ph-n{position:absolute;right:6px;bottom:6px;background:var(--p-page);color:var(--text);border-radius:5px;padding:2px 6px;}
+.hl-body{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px;}
+.hl-name{font-size:21px;font-weight:500;letter-spacing:-.01em;line-height:1.2;}
+.hl-meta{font-size:13px;color:var(--text-2);}
+.hl-st{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:13px;color:var(--text-2);}
+.hl-st-t{display:inline-flex;align-items:center;gap:8px;}
+.hl-st-t::before{content:'';width:6px;height:6px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--text-3);}
+.hl-st.pub .hl-st-t::before{background:var(--green);box-shadow:none;}
+.hl-sep{color:var(--text-3);}
+.hl-miss{color:var(--red);flex-basis:100%;}
+.hl-prog{flex:none;width:150px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
+.hl-prog b{font-family:var(--f-mono);font-size:13px;font-weight:500;color:var(--text);}
+.hl-prog b.full{color:var(--green);}
+.hl-segs{display:flex;gap:4px;width:100%;}
+.hl-segs i{flex:1;height:2px;background:var(--line-strong);}
+.hl-segs i.ok{background:var(--green);} .hl-segs i.req{background:var(--red);}
+.hl-acts{gap:10px;}
+.hall-card-menu-btn{width:32px;height:32px;border:1px solid var(--line-strong);border-radius:8px;background:transparent;color:var(--text-2);}
+.hall-card-menu-btn:hover{background:var(--hover);color:var(--text);}
+.hall-card-menu{background:var(--raised);border:1px solid var(--line);border-radius:10px;box-shadow:none;padding:4px;}
+.hall-card-menu button{border-radius:6px;color:var(--red);}
+@media (max-width:760px){
+  .listing-card.hl-row{flex-wrap:wrap;padding:0 0 16px;gap:0 12px;}
+  .hl-hit{flex-wrap:wrap;gap:14px 16px;padding:18px 0 12px;}
+  .hl-ph{width:88px;height:64px;}
+  .hl-body{flex:1 1 180px;}
+  .hl-name{font-size:18px;}
+  .hl-prog{width:100%;flex-direction:row-reverse;align-items:center;gap:12px;}
+  .listing-card.hl-row{position:relative;padding-bottom:4px;}
+  .hl-acts{position:absolute;top:16px;right:0;}
+  .hl-name{padding-right:92px;}
+  .hl-head .btn{width:100%;}
+}
+.halls-empty{border:0;background:none;padding:32px 4px;text-align:left;color:var(--text-2);}
+
+#nhClose{min-height:auto;padding:0;border:0;background:none;color:var(--text-2);font-size:14px;font-weight:400;margin-bottom:22px;}
+#nhClose:hover{background:none;color:var(--text);}
+#nhStepCap{margin-bottom:16px;}
+#nhHead{outline:none;}
+.nh-main{min-width:0;max-width:700px;}
+#nhSide:empty{display:none;}
+/* шаги — полоски 2px с подписью */
+.ob-steps{flex-wrap:nowrap;gap:8px;margin-bottom:40px;}
+.ob-st{flex:1 1 0;min-width:0;display:block;padding:12px 0 8px;border:0;border-top:2px solid var(--line-strong);border-radius:0;background:none;
+  font-size:13px;color:var(--text-3);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s,border-color .2s;}
+.ob-st i{display:none;}
+.ob-st.done,.ob-st.done:hover{color:var(--text-2);border-color:var(--accent);}
+.ob-st.cur,.ob-st.cur:hover{color:var(--text);border-color:var(--accent);}
+.ob-st:not([disabled]):hover{color:var(--text);border-color:var(--accent);}
+.ob-st:not(.cur):not(.done)[disabled]{opacity:1;}
+.ob-st:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+#obSteps{gap:6px;} #obSteps .ob-st{font-size:12px;}
+/* экран шага */
+.ob-wrap{grid-template-columns:minmax(0,700px) 300px;gap:64px;}
+.ob-card{gap:28px;}
+.ob-h{font-size:42px;font-weight:500;letter-spacing:-.015em;line-height:1.1;}
+.ob-lead{margin:0;font-size:14px;line-height:1.55;max-width:none;}
+.ob-card .ob-h + .ob-lead{margin-top:-14px;}
+.ob-eyebrow{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;color:var(--text-3);}
+/* «Для чего» — строки с отметкой */
+.ob-purps{display:block;border-top:1px solid var(--line);}
+.ob-purps .ob-choice{display:grid;grid-template-columns:20px minmax(0,1fr);gap:5px 18px;width:100%;min-height:0;padding:22px 20px;border:0;
+  border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none;transition:background .2s;}
+.ob-purps .ob-choice > *{grid-column:2;}
+.ob-purps .ob-choice svg{display:none;}
+.ob-purps .ob-choice b{font-size:19px;font-weight:500;line-height:1.25;letter-spacing:-.01em;}
+.ob-purps .ob-choice > span{font-size:13px;color:var(--text-2);}
+.ob-purps .ob-choice::after{display:none;}
+.ob-purps .ob-choice::before{content:'';grid-column:1;grid-row:1 / span 3;align-self:center;box-sizing:border-box;width:20px;height:20px;border-radius:50%;border:1px solid var(--line-strong);}
+.ob-purps .ob-choice:hover{background:var(--surface);}
+.ob-purps .ob-choice.on{background:var(--hover);}
+.ob-purps .ob-choice.on::before{border:6px solid var(--accent);}
+.ob-purps .ob-choice:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+.ob-examples{gap:0;margin:0;}
+.ob-examples i,.ob-choice.on .ob-examples i{border:0;border-radius:0;background:none;padding:0;font-size:12px;color:var(--text-3);}
+.ob-examples i + i::before{content:'·';margin:0 6px;}
+/* форма — подпись слева, поле справа */
+.ob-purp{background:none;border:0;border-radius:0;padding:0;font-size:13px;}
+.ob-purp-ic{display:none;}
+.ob-purp b{font-weight:500;}
+.ob-sect{gap:26px;}
+.ob-sect + .ob-sect{padding-top:32px;}
+.ob-sect h3{font-size:16px;font-weight:500;}
+.ob-sect h3 span{font-size:12px;}
+.ob-card .ob-f{display:grid;grid-template-columns:170px minmax(0,1fr);gap:6px 28px;align-items:start;}
+.ob-card .ob-f > *{grid-column:2;}
+.ob-card .ob-f > label,.ob-card .ob-f > .ob-lbl{grid-column:1;grid-row:1;font-size:13px;font-weight:400;color:var(--text-2);padding-top:14px;}
+.ob-card .ob-two{grid-template-columns:1fr;gap:26px;}
+.ob-card .ob-f > .hint-chips{margin-top:6px;}
+.ob-help,.ob-note{font-size:12px;color:var(--text-3);line-height:1.5;}
+.ob-err{font-size:12px;}
+.ob-tsug{gap:8px;margin-top:8px;}
+.ob-tsug-b,.ob-preset{min-height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--line-strong);background:transparent;font-size:13px;font-weight:500;color:var(--text-2);}
+.ob-preset{display:inline-flex;align-items:center;}
+.ob-tsug-b:hover,.ob-preset:hover{border-color:var(--text-3);color:var(--text);}
+.ob-tsug-b.on,.ob-preset.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:500;}
+.ob-opts.ob-opts-2{gap:10px;}
+.ob-opt{border:1px solid var(--line-strong);border-radius:10px;background:transparent;padding:16px;transition:border-color .2s,background .2s;}
+.ob-opt:hover{border-color:var(--text-3);}
+.ob-opt.on{border-color:var(--accent);background:var(--accent-bg);box-shadow:none;}
+.ob-opt > i{width:18px;height:18px;border-width:1px;}
+.ob-opt.on > i{border:5px solid var(--accent);background:none;}
+.ob-opt b{font-size:14px;font-weight:500;} .ob-opt span span{font-size:12px;line-height:1.45;}
+.ob-price-fields{display:flex;flex-direction:column;gap:26px;}
+.ob-card .unitwrap input.num:not(.stp-in){width:140px;text-align:left;font-family:var(--f-mono);}
+.ob-see{border:0;border-left:2px solid var(--accent);border-radius:0;background:none;padding:2px 0 2px 16px;margin-left:198px;font-size:13px;}
+.ob-see b{font-weight:500;}
+.ob-see-t{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;color:var(--text-3);}
+.ob-card .bad{box-shadow:none !important;}
+/* проверка */
+.nh-cks{border-top:1px solid var(--line);}
+.nh-ck{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:6px 18px;align-items:baseline;padding:20px 4px;border-bottom:1px solid var(--line);}
+.nh-ck-k{font-size:13px;color:var(--text-2);}
+.nh-ck-v{font-size:15px;font-weight:500;overflow-wrap:anywhere;}
+.nh-ck-v.miss{color:var(--red);}
+.nh-ck .linkish{font-size:13px;color:var(--text-2);text-decoration:underline;text-underline-offset:3px;min-height:32px;}
+.nh-ck .linkish:hover{color:var(--text);}
+.ob-card .sc-group{margin:12px 0 -14px;}
+/* подвал */
+.ob-foot{gap:12px;padding-top:24px;margin-top:8px;}
+.ob-foot .btn{min-height:48px;}
+.ob-foot .ob-msg{font-size:13px;line-height:1.45;order:-1;flex:1 0 100%;}
+.ob-foot .ob-msg:empty{order:0;flex:1 1 0;}
+.ob-foot .btn:last-child{margin-left:0;}
+.ob-foot .ob-msg:not(:empty) + .btn{margin-left:auto;}
+/* запуск площадки: боковая подсказка, карточки, предупреждения — без заливок */
+.ob-panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 22px;}
+.ob-panel h3{font-size:15px;font-weight:500;} .ob-panel p{font-size:13px;line-height:1.5;}
+.ob-warn,.ob-ok{border-radius:0;background:none;padding:2px 0 2px 14px;border-left:2px solid var(--line-strong);color:var(--text-2);line-height:1.5;}
+.ob-ok{border-left-color:var(--green);}
+.ob-col,.ob-col.now,.ob-done-row{background:transparent;border-radius:12px;border-color:var(--line);}
+.ob-col.now{border-color:var(--line-strong);}
+.ob-badge,.ob-badge.soft{background:none;border:0;padding:0;font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3);}
+.ob-tags span,.ob-prep-row span{border-radius:8px;background:none;border:1px solid var(--line);}
+.ob-ck span{background:none !important;}
+.ob-tpl{background:none;border-radius:10px;}
+@media (max-width:1180px){ .ob-wrap{grid-template-columns:minmax(0,1fr);gap:40px;} .ob-side{position:static;max-width:700px;} }
+@media (max-width:760px){
+  .ob-steps{gap:6px;margin-bottom:32px;}
+  .ob-st{font-size:0;padding:10px 0;min-height:24px;}
+  .ob-h{font-size:30px;}
+  .ob-card .ob-f{grid-template-columns:minmax(0,1fr);gap:4px;}
+  .ob-card .ob-f > *,.ob-card .ob-f > label,.ob-card .ob-f > .ob-lbl{grid-column:1;grid-row:auto;}
+  .ob-card .ob-f > label,.ob-card .ob-f > .ob-lbl{padding-top:0;margin-bottom:4px;}
+  .ob-see{margin-left:0;}
+  .ob-purps .ob-choice{padding:20px 4px;gap:5px 14px;}
+  .nh-ck{grid-template-columns:minmax(0,1fr) auto;padding:16px 0;}
+  .nh-ck-k{grid-column:1 / -1;font-size:12px;}
+  .ob-foot .ob-msg:empty{display:none;}
+  .ob-foot .ob-msg:not(:empty) + .btn{margin-left:0;}
+  .ob-foot .btn{flex:1 1 auto;}
+}
 /* PAPER:END */
 </style>
 </head>
@@ -3005,7 +3177,7 @@ input.stp-in:focus{background:var(--hover) !important;}
          не модалка, а обычная страница кабинета с «← Пространства» наверху. -->
     <div class="card" id="sec-halls" data-folder="halls">
       <div id="hallsListView">
-        <h2>Пространства</h2>
+        <div class="hl-head"><div><div class="hl-count" id="hlCount"></div><h2>Пространства</h2></div><button class="btn primary" type="button" id="hlNew">Новое пространство</button></div>
         <div class="muted" style="margin-bottom:14px" id="hallsListHint">Всё про пространство — цели, цены, фото, удобства — на его странице. Общее для площадки (название, адрес, часы, Wi-Fi, парковка) — в разделе «Площадка».</div>
         <div id="hallsGrid" class="halls-list"></div>
         <div class="note" id="hallNoteList"></div>
@@ -3014,8 +3186,13 @@ input.stp-in:focus{background:var(--hover) !important;}
       <!-- Новое пространство: те же экраны, что у мастера запуска (что сдаёте →
            название, тип, цена → фото), дальше — страница пространства. См. nhOpen. -->
       <div id="nhView" hidden>
-        <div class="ob-steps" id="nhSteps"></div>
-        <div class="ob-wrap"><div class="ob-card fld" id="nhScreen"></div><aside class="ob-side" id="nhSide"></aside></div>
+        <button class="btn ghost small" id="nhClose" type="button">← Пространства</button>
+        <div class="hl-count" id="nhStepCap"></div>
+        <h2 class="hp-title" id="nhHead" tabindex="-1">Для чего сдаётся?</h2>
+        <div class="hp-grid"><div class="nh-main">
+          <div class="ob-steps" id="nhSteps"></div>
+          <div class="ob-card fld" id="nhScreen"></div>
+        </div><aside class="hp-prev pv" id="nhSide"></aside></div>
       </div>
 
       <!-- Страница пространства: разделы-карточки со сводкой и статусом,
@@ -5523,6 +5700,7 @@ var PF = (function(){
   // скрытый шаг мастера) — рисуем все, иначе фото уехали бы в невидимую копию.
   function renderHallPhotos(i){
     document.querySelectorAll('.hall-photos[data-i="'+i+'"]').forEach(function(box){ renderPhotoBox(box, i); });
+    nhSideSync();
   }
   function renderPhotoBox(box, i){
     var h = hallsDraft[i];
@@ -5777,41 +5955,13 @@ var PF = (function(){
       g.innerHTML = '<div class="halls-empty"><b>Пространств пока нет.</b><br>Добавьте первое: название, вместимость, цена и фото — три коротких шага.</div>';
     }
     hallsDraft.forEach(function(h, i){
-      var r = hallReadiness(h), rate = hallMinRate(h);
       var card = document.createElement('div');
-      card.className = 'listing-card';
-      var photo = (Array.isArray(h.photos) && h.photos[0])
-        ? '<div class="listing-photo"><img src="'+esc(photoUrl(h.photos[0], 800))+'" alt="" loading="lazy"></div>'
-        : '<div class="listing-photo listing-photo-empty">Нет фото</div>';
-      var meta = [hallTypeLabel(h.hallType), h.capacity ? 'до '+h.capacity+' чел.' : '', h.areaM2 ? h.areaM2+' м²' : ''].filter(Boolean).join(' · ');
-      card.innerHTML =
-        '<div class="listing-head">' +
-          '<button type="button" class="listing-hit" data-edit="'+i+'">' + photo +
-            '<div class="listing-body">' +
-              '<div class="listing-name">'+esc(h.title || h.name || 'Без названия')+'</div>' +
-              '<div class="listing-meta">'+esc(meta)+'</div>' +
-              '<div class="listing-rate">'+(hallPriceText(h) ? esc(hallPriceText(h)) : '<span class="muted">цена не указана</span>')+'</div>' +
-              '<div class="listing-ready">' + (HALL_STATUS_CHIP[hallStatus(h)] || '') + ' ' + (r.missing.length
-                ? '<span class="sc-chip req">не хватает: '+esc(r.missing.join(', '))+'</span>'
-                : '<span class="sc-chip ok">готово на '+r.pct+'%</span>') + '</div>' +
-            '</div>' +
-          '</button>' +
-          '<div class="listing-actions">' +
-            '<button class="btn ghost small" type="button" data-edit="'+i+'">Редактировать</button>' +
-            '<button class="hall-card-menu-btn" type="button" data-menu="'+i+'" aria-label="Ещё">⋯</button>' +
-            (hallStatus(h) ? '<label class="pm-sw hall-pub" title="Опубликовано — клиенты видят пространство"><input type="checkbox" role="switch" data-pub="'+i+'" aria-label="Опубликовано"' + (hallStatus(h) === 'pub' ? ' checked' : '') + '></label>' : '') +
-            '<div class="hall-card-menu" data-menu-box="'+i+'" hidden>' +
-              '<button type="button" data-delete="'+i+'">Удалить пространство</button>' +
-            '</div>' +
-          '</div>' +
-        '</div>';
+      card.className = 'listing-card hl-row';
+      card.innerHTML = paperHallRow(h, i);
       g.appendChild(card);
     });
-    var add = document.createElement('button');
-    add.type = 'button'; add.className = 'hall-card-add';
-    add.textContent = '+ Добавить пространство';
-    add.addEventListener('click', nhOpen);
-    g.appendChild(add);
+    $('hlCount').textContent = hallsDraft.length ? hallsDraft.length + ' ' + pmPl(hallsDraft.length, 'пространство', 'пространства', 'пространств') : '';
+    $('hlNew').onclick = nhOpen;
 
     g.querySelectorAll('[data-edit]').forEach(function(b){
       b.addEventListener('click', function(){ wzOpen(+b.dataset.edit); });
@@ -9291,7 +9441,7 @@ var PF = (function(){
     inp.dispatchEvent(new Event('input', { bubbles:true }));
     inp.dispatchEvent(new Event('change', { bubbles:true }));
   }
-  var PAPER_STEP = { bkMinDur:15, bkPack:5, bkPrep:5, bkRemMin:15 };
+  var PAPER_STEP = { nhMin:15, obMin:15, bkMinDur:15, bkPack:5, bkPrep:5, bkRemMin:15 };
   function paperSteppers(root){
     root.querySelectorAll('input[type=number]:not([data-stp])').forEach(function(inp){
       if(inp.closest('.pg, .pg-bar, .hours-day, .eq-step, .pm-ex, .qb-bar, .bk-tier-when, .bk-tier-what')) return;
@@ -9325,6 +9475,7 @@ var PF = (function(){
   // подсказки-чипы с частыми значениями под числовым полем: нажал — подставилось.
   // Поле остаётся главным — точное значение можно вписать руками.
   var PAPER_HINTS = {
+    nhMin:[[60, '1 ч'], [120, '2 ч'], [180, '3 ч']], obMin:[[60, '1 ч'], [120, '2 ч'], [180, '3 ч']],
     bkMinDur:[[30, '30 мин'], [60, '1 ч'], [120, '2 ч'], [180, '3 ч']],
     bkPack:[[0, 'нет'], [5, '5 мин'], [10, '10 мин'], [15, '15 мин']],
     bkPrep:[[0, 'нет'], [15, '15 мин'], [30, '30 мин'], [60, '1 ч']],
@@ -9576,6 +9727,40 @@ var PF = (function(){
       var el = document.querySelector(sel);
       if(el && el.getAnimations) el.getAnimations({ subtree:true }).forEach(function(a){ try{ a.finish(); }catch(e){} });
     });
+  }
+
+  // Список пространств — строки: миниатюра, название, мета, статус; справа
+  // готовность (процент + сегменты по разделам); тумблер публикации и «⋯» — в конце строки.
+  function paperSegList(h){
+    var out = [];
+    HALL_SECTIONS.forEach(function(s){
+      if(s.skip && s.skip(h)) return;
+      var need = secNeed(s, h);
+      if(need === 'inh') return;
+      out.push(s.done(h) ? 'ok' : need === 'req' ? 'req' : 'rec');
+    });
+    return out;
+  }
+  function paperHallRow(h, i){
+    var r = hallReadiness(h), st = hallStatus(h), ph = Array.isArray(h.photos) ? h.photos : [];
+    var meta = [hallTypeLabel(h.hallType), h.capacity ? 'до ' + h.capacity + ' чел.' : '', hallPriceText(h) || 'цена не указана'].filter(Boolean).join(' · ');
+    var stTxt = st === 'pub' ? 'опубликовано' : st === 'unpub' ? 'снято с публикации' : st === 'draft' ? 'черновик' : '';
+    var stSub = r.missing.length ? '<span class="hl-miss">Не хватает: ' + esc(r.missing.join(', ')) + '</span>'
+      : st === 'pub' ? 'Видно клиентам' : st ? 'Клиенты пока не видят' : 'Всё нужное есть';
+    return '<button type="button" class="hl-hit" data-edit="' + i + '">' +
+        '<span class="hl-ph">' + (ph[0] ? '<img src="' + esc(photoUrl(ph[0], 400)) + '" alt="" loading="lazy">' : '') +
+          '<span class="hl-ph-n">' + (ph.length ? ph.length + ' фото' : 'нет фото') + '</span></span>' +
+        '<span class="hl-body"><span class="hl-name">' + esc(h.title || h.name || 'Без названия') + '</span>' +
+          '<span class="hl-meta">' + esc(meta) + '</span>' +
+          '<span class="hl-st' + (st ? ' ' + st : '') + '">' + (stTxt ? '<span class="hl-st-t">' + stTxt + '</span>' + (r.missing.length ? '' : '<span class="hl-sep">·</span>') : '') + stSub + '</span></span>' +
+        '<span class="hl-prog"><b' + (r.pct >= 100 ? ' class="full"' : '') + '>' + r.pct + '%</b>' +
+          '<span class="hl-segs">' + paperSegList(h).map(function(c){ return '<i class="' + c + '"></i>'; }).join('') + '</span></span>' +
+      '</button>' +
+      '<div class="listing-actions hl-acts">' +
+        (st ? '<label class="pm-sw hall-pub" title="Опубликовано — клиенты видят пространство"><input type="checkbox" role="switch" data-pub="' + i + '" aria-label="Опубликовано"' + (st === 'pub' ? ' checked' : '') + '></label>' : '') +
+        '<button class="hall-card-menu-btn" type="button" data-menu="' + i + '" aria-label="Ещё">⋯</button>' +
+        '<div class="hall-card-menu" data-menu-box="' + i + '" hidden><button type="button" data-delete="' + i + '">Удалить пространство</button></div>' +
+      '</div>';
   }
 
   // степперы и чипы — сразу после отрисовки раздела (до замера высоты в scAnimate).
@@ -9837,8 +10022,12 @@ var PF = (function(){
   // как считается цена («за час» / «за гостя»), цена и минимальная бронь, «Клиент увидит».
   // D — черновик экрана: purposes [код], pcode — код цели в уже созданном пространстве
   // (сменили цель — переименуем её), model, rate, gprice, gunit, min (минуты, строкой), err.
+  // Подсказки названия по цели: нажал — подставилось.
+  var SPACE_NAMES = { photo:['Белый зал', 'Тёмный зал', 'Лофт'], event:['Зал для праздников', 'Банкетный зал', 'Лофт'],
+    leisure:['Игровая комната', 'Кинозал', 'Баня'], meeting:['Переговорная', 'Учебный класс', 'Танцевальный зал'] };
   function spaceFormHtml(P, t, D){
     var code = D.purposes[0] || null, pd = code ? purpDef(code) : null, e = D.err || {};
+    if(code && !(t.types || []).length) t = purpProfile([code], '');   // цель взята у готового пространства — подсказки по ней
     if(!D.model) D.model = 'hour';
     if(!D.gunit) D.gunit = 'booking';
     if(D.min == null || D.min === '') D.min = String(code ? purpMin(code) : pmStudioMin());
@@ -9858,19 +10047,19 @@ var PF = (function(){
       : fld('Rate', 'Цена за час', '<span class="unitwrap"><input class="num' + bad('rate') + '" id="' + P + 'Rate" data-' + P + 'f="rate" inputmode="decimal" autocomplete="off" placeholder="' + (pd || t).price + '" value="' + esc(D.rate || '') + '"><span class="u">' + esc(CUR) + '/ч</span></span>', 'rate');
     return line +
       '<div class="ob-sect"><h3>Что за пространство</h3>' +
+        fld('Title', 'Название', '<input class="name' + bad('title') + '" id="' + P + 'Title" maxlength="120" placeholder="Например, ' + esc(t.spacePh) + '" value="' + esc(D.title) + '">' +
+          '<div class="hint-chips">' + (SPACE_NAMES[code] || SPACE_NAMES.photo).map(function(x){ return '<button type="button" data-' + P + 'name="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>', 'title', 'Клиенты увидят его в карточке') +
         fld('SpaceType', 'Тип', '<div style="position:relative"><input class="name' + bad('type') + '" id="' + P + 'SpaceType" autocomplete="off" placeholder="Начните печатать" value="' + esc(D.typeText) + '"><div id="' + P + 'SpaceTypeSuggest" class="addr-suggest" hidden></div></div>' +
           ((t.types || []).length ? '<div class="ob-tsug">' + t.types.map(function(x){ return '<button type="button" class="ob-tsug-b' + (x === D.typeText ? ' on' : '') + '" data-' + P + 'tsug="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>' : ''),
           'type', 'Выберите или напишите свой — так пространство найдут в поиске') +
-        '<div class="ob-two ob-two-cap">' +
-          fld('Title', 'Название', '<input class="name' + bad('title') + '" id="' + P + 'Title" maxlength="120" placeholder="Например, ' + esc(t.spacePh) + '" value="' + esc(D.title) + '">', 'title', 'Клиенты увидят его в карточке') +
-          fld('Cap', 'Вмещает', '<span class="unitwrap"><input class="num' + bad('cap') + '" id="' + P + 'Cap" inputmode="numeric" autocomplete="off" placeholder="' + t.cap + '" value="' + esc(D.cap) + '"><span class="u">чел.</span></span>', 'cap') +
-        '</div></div>' +
+        fld('Cap', 'Вмещает', '<span class="unitwrap"><input class="num' + bad('cap') + '" id="' + P + 'Cap" type="number" min="1" max="1000" inputmode="numeric" autocomplete="off" placeholder="' + t.cap + '" value="' + esc(D.cap) + '"><span class="u">чел.</span></span>', 'cap') +
+        '</div>' +
       '<div class="ob-sect"><h3>Цена <span>оплата — напрямую вам</span></h3>' +
         '<div class="ob-f"><span class="ob-lbl">Как считается цена</span><div class="ob-opts ob-opts-2">' +
           mdl('hour', 'За час аренды', 'Клиент платит за время. Гости — в цене.') +
           mdl('guest', 'За каждого гостя', 'Сумма зависит от числа людей: квест, мастер-класс.') + '</div></div>' +
         '<div class="ob-price-fields">' + price +
-          fld('Min', 'Минимальная бронь', '<span class="unitwrap"><input class="num' + bad('min') + '" id="' + P + 'Min" data-' + P + 'f="min" inputmode="numeric" autocomplete="off" value="' + esc(D.min) + '"><span class="u">мин</span></span>', 'min',
+          fld('Min', 'Минимальная бронь', '<span class="unitwrap"><input class="num' + bad('min') + '" id="' + P + 'Min"  data-' + P + 'f="min" type="number" min="1" max="480" inputmode="numeric" autocomplete="off" value="' + esc(D.min) + '"><span class="u">мин</span></span>', 'min',
             '<span id="' + P + 'MinHint">' + spaceMinHint(D) + '</span>') + '</div>' +
         '<div class="ob-see" id="' + P + 'See">' + spaceSeeHtml(t, D) + '</div>' +
         '<p class="ob-note">Цена по дням и часам, пакеты, доплата за гостей и скидки — потом, на странице пространства в «Ещё настройки цены».</p></div>';
@@ -9916,6 +10105,7 @@ var PF = (function(){
     $(typeId).addEventListener('input', function(){ D.typeText = this.value; D.hallType = null; clearErr('type'); this.classList.remove('bad');
       all('[data-' + P + 'tsug]').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-' + P + 'tsug') === D.typeText); }); });
     $(P + 'Title').oninput = function(){ D.title = this.value; clearErr('title'); this.classList.remove('bad'); };
+    all('[data-' + P + 'name]').forEach(function(b){ b.onclick = function(){ var el = $(P + 'Title'); el.value = b.getAttribute('data-' + P + 'name'); el.dispatchEvent(new Event('input', { bubbles:true })); }; });
     $(P + 'Cap').oninput = function(){ D.cap = this.value; clearErr('cap'); this.classList.remove('bad'); soft(); };
     // Подсказки типа по цели: клик — в поле, код из справочника, если слово там есть.
     all('[data-' + P + 'tsug]').forEach(function(b){ b.onclick = function(){
@@ -10039,11 +10229,11 @@ var PF = (function(){
     }).join('');
     var nextLabel = check ? (ONB.reviewRequestedAt ? 'Дальше' : 'Отправить на публикацию') : OB.step === 0 ? 'Начать' : 'Дальше';
     $('obScreen').innerHTML = OB_SCREENS[OB.step]() +
-      '<div class="ob-foot">' + (OB.step > 0 ? '<button type="button" class="btn ghost" id="obBack">Назад</button>' : '<span class="ob-note">Можно выйти на любом шаге — продолжите с того же места.</span>') +
+      '<div class="ob-foot">' + (OB.step > 0 ? '<button type="button" class="btn" id="obBack">Назад</button>' : '<span class="ob-note">Можно выйти на любом шаге — продолжите с того же места.</span>') +
         '<span class="ob-msg" id="obMsg" role="alert"></span>' +
-        (last ? '<button type="button" class="btn" id="obToDash">Перейти в Расписание</button>'
+        (last ? '<button type="button" class="btn primary" id="obToDash">Перейти в Расписание</button>'
           : OB.step === 1 ? ''
-          : '<button type="button" class="btn" id="obNext"' + (check && !ONB.reviewRequestedAt && !obReady() ? ' disabled' : '') + '>' + nextLabel + '</button>') + '</div>';
+          : '<button type="button" class="btn primary" id="obNext"' + (check && !ONB.reviewRequestedAt && !obReady() ? ' disabled' : '') + '>' + nextLabel + '</button>') + '</div>';
     $('obSide').innerHTML = obSide();
     obWire();
     obSave();
@@ -10286,7 +10476,8 @@ var PF = (function(){
   // Фото — третьим шагом: загрузке нужен id пространства. У опубликованной площадки
   // новое пространство — черновик (0067): на проверке его показывают клиентам или оставляют черновиком.
   var NH = null;
-  var NH_STEPS = ['Для чего', 'Пространство', 'Фото', 'Проверка'];
+  var NH_STEPS = ['Для чего', 'Пространство и цена', 'Фото', 'Проверка'];
+  var NH_TITLES = ['Для чего сдаётся?', 'Пространство и цена', 'Фото', 'Проверка'];
   function nhType(){ return NH && purpProfile(NH.purps, NH.other); }
   // Шаг времени по типу — своим у пространства, только если он отличается от общего у площадки.
   function nhOwnSteps(t){
@@ -10301,7 +10492,7 @@ var PF = (function(){
   function nhOpen(){
     if(ED.key) paperLeave();
     WZ.open = false;
-    NH = { step:0, max:0, idx:-1, purps:[], other:'', photosLater:false,
+    NH = { step:0, max:0, idx:-1, purps:[], other:'',
       d:{ title:'', typeText:'', cap:'', purposes:null, hallType:null, model:'hour', rate:'', gprice:'', gunit:'booking', min:'', err:{} } };
     $('hallsListView').hidden = true; $('wzView').hidden = true; $('nhView').hidden = false;
     window.scrollTo(0, 0);
@@ -10312,108 +10503,121 @@ var PF = (function(){
   function nhScreenHtml(){
     var t = nhType(), d = NH.d;
     if(NH.step === 0){
-      return '<h2 class="ob-h">Для чего сдаётся это пространство?</h2><p class="ob-lead">Выберите главное. От этого зависят подсказки на следующем шаге и как пространство подписано у клиентов — поменять можно потом.</p>' +
+      return '<p class="ob-lead">От этого зависят подсказки дальше. Цель можно поменять в любой момент.</p>' +
         purposeChoicesHtml('nh', NH.purps);
     }
     if(NH.step === 1){
       t = t || PURP_NONE;
       if(d.purposes == null) d.purposes = t.purposes.slice();
       if(!d.typeText) d.typeText = t.spaceType;
-      return '<h2 class="ob-h">Пространство и цена</h2><p class="ob-lead">' + (NH.idx >= 0
+      return '<p class="ob-lead">' + (NH.idx >= 0
           ? 'Пространство уже создано — здесь можно поправить главное.'
-          : 'Главное, чтобы клиент понял, что бронирует и сколько это стоит. Описание, удобства и правила — потом, на странице пространства.') + '</p>' +
+          : 'Главное, чтобы клиент понял, что бронирует и сколько это стоит. Остальное — потом.') + '</p>' +
         spaceFormHtml('nh', t, d);
     }
     if(NH.step === 3) return nhCheckHtml();
-    var n = NH.idx >= 0 ? (hallsDraft[NH.idx].photos || []).length : 0;
-    return '<h2 class="ob-h">Фото пространства</h2><p class="ob-lead">Нужно хотя бы ' + PHOTOS_MIN + ' фото — без них пространство почти не выбирают.</p>' +
-      '<div class="hall-photos" data-i="' + NH.idx + '"></div>' +
-      (n < PHOTOS_MIN ? '<div><button type="button" class="linkish" id="nhPhotosLater">Добавлю позже — дальше без фото</button></div>' +
-        (NH.photosLater ? '<div class="ob-warn">Хорошо. Без ' + PHOTOS_MIN + ' фото показать пространство клиентам не получится — напомним на проверке.</div>' : '') : '');
+    return '<p class="ob-lead">Для публикации нужно ' + PHOTOS_MIN + ' фото. Первое станет обложкой. Можно добавить позже — пространство останется черновиком.</p>' +
+      '<div class="hall-photos" data-i="' + NH.idx + '"></div>';
   }
-  // Проверка: карточка как в каталоге, что готово и что «как у площадки», видят ли клиенты.
+  // Проверка: всё, что заполнили, строками «что — значение — Изменить», и правила площадки, которые
+  // пространство берёт само. Как его увидят клиенты — в превью сбоку.
   function nhCheckHtml(){
-    var h = hallsDraft[NH.idx], r = hallReadiness(h), photos = (h.photos || []).length, pub = ONB.status === 'published';
-    var ck = function(ok, t, link){ return '<div class="ob-ck ' + (ok ? 'ok' : 'no') + '"><span>' + (ok ? '✓' : '!') + '</span><div>' + esc(t) + (link ? ' ' + link : '') + '</div></div>'; };
-    var go = function(attr, t){ return '<button type="button" class="linkish" ' + attr + '>' + esc(t) + '</button>'; };
-    var hours = Array.isArray(h.hours) ? 'свои: ' + fmtWeek(h.hours) : 'как у площадки: ' + fmtWeek(hoursDraft);
-    var status = !pub
-      ? '<p class="ob-note">Клиенты увидят его вместе с площадкой — после публикации.</p>'
-      : !h.draft ? '<div class="ob-ok">Опубликовано: клиенты видят это пространство и могут его бронировать.</div>'
-      : hallReadyToShow(h) ? '<p class="ob-note">Пока это черновик — клиенты его не видят. Опубликуйте, когда будете готовы.</p>'
-      : '<div class="ob-warn">Пока это черновик — клиенты его не видят. Чтобы опубликовать, закончите отмеченное «!».</div>';
-    return '<h2 class="ob-h">Проверьте, как его увидят клиенты</h2><p class="ob-lead">Так пространство выглядит в каталоге. Описание, удобства и правила добавите на его странице.</p>' +
-      '<div class="ob-check"><div class="pv-card">' + hallPreviewHtml(h) + '</div><div class="ob-checks">' +
-        ck(!r.gaps.some(function(g){ return g.key !== 'media'; }), 'Название, тип и цена', go('data-nhstep="1"', 'Изменить')) +
-        ck(photos >= PHOTOS_MIN, photos >= PHOTOS_MIN ? 'Фото: ' + photos : 'Фото: нужно ещё ' + (PHOTOS_MIN - photos), go('data-nhstep="2"', photos >= PHOTOS_MIN ? 'Изменить' : 'Добавить')) +
-        ck(true, 'Часы — ' + hours, go('data-nhpage="hours"', 'Задать свои')) +
-        ck(true, 'Брони — как у площадки: ' + (settingsDraft.autoConfirm ? 'сразу встают в расписание' : 'подтверждаете вручную'), go('data-nhpage="pricing"', 'Своё для цели')) +
-        status +
-      '</div></div>';
+    var h = hallsDraft[NH.idx], photos = (h.photos || []).length, pub = ONB.status === 'published';
+    var row = function(k, v, attr, act, miss){
+      return '<div class="nh-ck"><span class="nh-ck-k">' + esc(k) + '</span><span class="nh-ck-v' + (miss ? ' miss' : '') + '">' + esc(v) + '</span>' +
+        '<button type="button" class="linkish" ' + attr + ' aria-label="' + esc(act + ': ' + k) + '">' + esc(act) + '</button></div>';
+    };
+    var pd = NH.purps[0] ? purpDef(NH.purps[0]) : null, price = hallPriceText(h), type = hallTypeLabel(h.hallType);
+    var min = parseInt(NH.d.min, 10);
+    return '<p class="ob-lead">Так пространство появится у клиентов. Описание, удобства и правила добавите на его странице.</p>' +
+      '<div class="nh-cks">' +
+        row('Для чего', pd ? pd.label : 'не выбрано', 'data-nhstep="0"', 'Изменить', !pd) +
+        row('Название', h.title || h.name || 'не указано', 'data-nhstep="1"', 'Изменить') +
+        row('Тип', type || 'не указан', 'data-nhstep="1"', 'Изменить', !type) +
+        row('Вмещает', h.capacity ? 'до ' + h.capacity + ' чел.' : 'не указано', 'data-nhstep="1"', 'Изменить', !h.capacity) +
+        row('Цена', (price || 'не указана') + (price && min ? ' · бронь от ' + durLabel(min) : ''), 'data-nhstep="1"', 'Изменить', !price) +
+        row('Фото', photos >= PHOTOS_MIN ? String(photos) : photos ? photos + ' · нужно ещё ' + (PHOTOS_MIN - photos) : 'нет · нужно ' + PHOTOS_MIN, 'data-nhstep="2"', photos ? 'Изменить' : 'Добавить', photos < PHOTOS_MIN) +
+      '</div>' +
+      '<div class="sc-group">Как у площадки</div><div class="nh-cks">' +
+        row('Часы', Array.isArray(h.hours) ? 'свои: ' + fmtWeek(h.hours) : fmtWeek(hoursDraft), 'data-nhpage="hours"', 'Задать свои') +
+        row('Брони', settingsDraft.autoConfirm ? 'сразу встают в расписание' : 'подтверждаете вручную', 'data-nhpage="pricing"', 'Задать свои') +
+      '</div>' +
+      (pub ? '' : '<p class="ob-note">Клиенты увидят его вместе с площадкой — после её публикации.</p>');
   }
+  // «Так видит клиент» — со второго шага. Пока пространство не создано, карточка собирается из полей формы.
   function nhSide(){
-    var t = nhType();
-    if(!t) return '<div class="ob-panel"><h3>Как у площадки</h3><p>Новое пространство берёт общие правила площадки — часы, подтверждение и отмену. Своё для него — потом, на его странице.</p></div>';
-    var own = nhOwnSteps(t);
-    var sS = own.slotStepMin || settingsDraft.slotStep || 60, sD = own.durationStepMin || settingsDraft.durationStep || settingsDraft.slotStep || 60;
-    var hasOwn = own.slotStepMin != null || own.durationStepMin != null;
-    return '<div class="ob-panel"><h3>Как у площадки</h3><p>Новое пространство берёт общие правила. Своё для него — на его странице, в любой момент.</p><dl class="ob-kv">' +
-      '<dt>Часы</dt><dd>' + esc(fmtWeek(hoursDraft)) + '</dd>' +
-      '<dt>Время</dt><dd>' + (hasOwn ? 'своё для этой цели · ' : '') + esc(stepsPhrase(sD, sS)) + '</dd>' +
-      '<dt>Брони</dt><dd>' + (settingsDraft.autoConfirm ? 'сразу встают в расписание' : 'подтверждаете вручную') + '</dd>' +
-      '<dt>Отмена</dt><dd>как в «Правилах брони»</dd>' +
-      '</dl></div>';
+    if(NH.step === 0) return '';
+    var head = '<div class="pv-t">Так видит клиент</div>', d = NH.d, h = NH.idx >= 0 ? hallsDraft[NH.idx] : null;
+    if(h && NH.step > 1) return head + '<div class="pv-card">' + hallPreviewHtml(h) + '</div>';
+    var ph = h && (h.photos || [])[0], cap = parseInt(d.cap, 10);
+    var v = pmNum(d.model === 'guest' ? d.gprice : d.rate);
+    var price = !(v > 0) ? '' : d.model === 'guest' ? 'от ' + gpMoney(v) + ' ' + CUR + '/чел' : 'от ' + gpMoney(v) + ' ' + CUR + '/ч';
+    return head + '<div class="pv-card"><div class="pv-photo">' + (ph ? '<img src="' + esc(photoUrl(ph, 800)) + '" alt="">' : '<span>Нет фото</span>') + '</div>' +
+      '<div class="pv-body"><div class="pv-name">' + esc((d.title || '').trim() || 'Без названия') + '</div>' +
+      '<div class="pv-meta">' + esc([(d.typeText || '').trim(), cap > 0 ? 'до ' + cap + ' чел.' : ''].filter(Boolean).join(' · ') || 'тип и вместимость не указаны') + '</div>' +
+      '<div class="pv-meta">' + esc([profileDraft.city, profileDraft.address].filter(Boolean).join(', ')) + '</div>' +
+      '<div class="pv-price">' + (price ? esc(price) : '<span class="muted">цена не указана</span>') + '</div></div></div>';
   }
+  function nhSideSync(){ if(NH && !$('nhView').hidden) $('nhSide').innerHTML = nhSide(); }
   function nhFootRight(){
-    var h = NH.idx >= 0 ? hallsDraft[NH.idx] : null;
-    if(NH.step === 0) return '';       // на первом шаге выбор карточки сразу ведёт дальше
-    if(NH.step < 3) return '<button type="button" class="btn" id="nhNext">Дальше</button>';
-    if(!hallIsDraft(h)) return '<button type="button" class="btn" id="nhDone">Готово</button>';
-    return '<button type="button" class="btn ghost" id="nhDone">Оставить черновиком</button>' +
-      '<button type="button" class="btn" id="nhShow"' + (hallReadyToShow(h) ? '' : ' disabled') + '>Опубликовать</button>';
+    if(NH.step < 3) return '<button type="button" class="btn primary" id="nhNext">Дальше</button>';
+    if(!hallIsDraft(hallsDraft[NH.idx])) return '<button type="button" class="btn primary" id="nhDone">Готово</button>';
+    return '<button type="button" class="btn" id="nhDone">Сохранить черновик</button>' +
+      '<button type="button" class="btn primary" id="nhShow">Опубликовать</button>';
   }
-  // Закончили: на страницу пространства (с нужным разделом).
-  function nhFinish(section){
+  // Закончили: на страницу пространства (с нужным разделом); msg — что сделали.
+  function nhFinish(section, msg){
     var i = NH.idx;
     $('nhView').hidden = true;
     wzOpen(i, section && section !== 'pricing' ? { section:section } : null);
     if(section === 'pricing') hpGoPurposes();
+    if(msg) flash($('hpNote'), msg, true);
   }
+  function nhGo(step){ NH.step = step; nhRender(); window.scrollTo(0, 0); $('nhHead').focus({ preventScroll:true }); }
+  // «← Пространства»: созданное пространство остаётся черновиком, несозданное — просто выходим.
+  function nhLeave(){ $('nhView').hidden = true; $('hallsListView').hidden = false; renderHalls(); window.scrollTo(0, 0); }
   function nhRender(){
+    $('nhStepCap').textContent = 'Новое пространство · шаг 0' + (NH.step + 1) + ' из 0' + NH_STEPS.length;
+    $('nhHead').textContent = NH_TITLES[NH.step];
     $('nhSteps').innerHTML = NH_STEPS.map(function(title, i){
       var reach = i <= NH.max;
       return '<button type="button" class="ob-st' + (i === NH.step ? ' cur' : i < NH.max ? ' done' : '') + '" data-nhstep="' + i + '"' +
         (reach && i !== NH.step ? '' : ' disabled') + (i === NH.step ? ' aria-current="step"' : '') + '><i>' + (i !== NH.step && i < NH.max ? '✓' : i + 1) + '</i>' + esc(title) + '</button>';
     }).join('');
     $('nhScreen').innerHTML = nhScreenHtml() +
-      '<div class="ob-foot"><button type="button" class="btn ghost" id="nhBack">' + (NH.step > 0 ? 'Назад' : NH.idx >= 0 ? 'К списку' : 'Отмена') + '</button>' +
+      '<div class="ob-foot"><button type="button" class="btn" id="nhBack">' + (NH.step > 0 ? 'Назад' : 'Отмена') + '</button>' +
         '<span class="ob-msg" id="nhMsg" role="alert"></span>' + nhFootRight() + '</div>';
     $('nhSide').innerHTML = nhSide();
     nhWire();
+    paperEnhance();
   }
   function nhWire(){
     var scr = $('nhScreen');
     purposeChoicesWire('nh', scr, nhChoose);
-    spaceFormWire('nh', scr, NH.d, nhRender, function(){ NH.step = 0; nhRender(); window.scrollTo(0, 0); });
+    spaceFormWire('nh', scr, NH.d, nhRender, function(){ nhGo(0); });
     var ph = scr.querySelector('.hall-photos[data-i]'); if(ph) renderHallPhotos(+ph.dataset.i);
-    if($('nhPhotosLater')) $('nhPhotosLater').onclick = function(){ NH.photosLater = true; nhRender(); };
     $('nhBack').onclick = function(){
-      if(NH.step === 0){ $('nhView').hidden = true; $('hallsListView').hidden = false; renderHalls(); return; }
-      NH.step--; nhRender(); window.scrollTo(0, 0);
+      if(NH.step === 0){ nhLeave(); return; }
+      nhGo(NH.step - 1);
     };
     if($('nhNext')) $('nhNext').onclick = nhNext;
-    if($('nhDone')) $('nhDone').onclick = function(){ nhFinish(); };
+    if($('nhDone')) $('nhDone').onclick = function(){ nhFinish(null, hallIsDraft(hallsDraft[NH.idx]) ? 'Черновик сохранён — клиенты его пока не видят' : 'Пространство добавлено'); };
     if($('nhShow')) $('nhShow').onclick = function(){
-      var b = this; b.disabled = true; nhMsg('');
-      setHallVisible(NH.idx, true).then(function(){ renderHalls(); nhRender(); hallFlash('Пространство опубликовано', true); },
+      var b = this, n = (hallsDraft[NH.idx].photos || []).length; nhMsg('');
+      if(n < PHOTOS_MIN){ nhMsg('Для публикации нужно ' + PHOTOS_MIN + ' фото. Можно сохранить черновик и добавить их позже.'); return; }
+      b.disabled = true;
+      setHallVisible(NH.idx, true).then(function(){ nhFinish(null, 'Пространство опубликовано'); },
         function(e){ b.disabled = false; nhMsg((e && e.message) || 'Не получилось — попробуйте ещё раз'); });
     };
     scr.querySelectorAll('[data-nhpage]').forEach(function(b){ b.onclick = function(){ nhFinish(b.dataset.nhpage); }; });
-    scr.querySelectorAll('[data-nhstep]').forEach(function(b){ b.onclick = function(){ NH.step = +b.dataset.nhstep; nhRender(); window.scrollTo(0, 0); }; });
+    scr.querySelectorAll('[data-nhstep]').forEach(function(b){ b.onclick = function(){ nhGo(+b.dataset.nhstep); }; });
   }
+  $('nhClose').addEventListener('click', nhLeave);
+  // Превью живое: печатают, жмут подсказку, «±» или «за гостя» — карточка справа сразу такая же.
+  ['input', 'change', 'click'].forEach(function(ev){ $('nhScreen').addEventListener(ev, function(){ setTimeout(nhSideSync, 0); }); });
   $('nhSteps').addEventListener('click', function(e){
     var b = e.target.closest('[data-nhstep]'); if(!b || b.disabled) return;
-    NH.step = +b.dataset.nhstep; nhRender(); window.scrollTo(0, 0);
+    nhGo(+b.dataset.nhstep);
   });
   function nhAction(){
     var t = nhType();
@@ -10425,9 +10629,7 @@ var PF = (function(){
         var pre = $('nhSpaceType') && $('nhSpaceType').value.trim() ? wzComboResolve('nhSpaceType', 'space_type', NH.d, 'hallType') : Promise.resolve();
         return pre.then(function(){ return spaceSave('nh', NH.d, t, nhOwnSteps(t), NH.idx, function(i){ NH.idx = i; }); }).then(function(k){ NH.idx = k; });
       default:
-        var n = (hallsDraft[NH.idx].photos || []).length;
-        if(n < PHOTOS_MIN && !NH.photosLater) return Promise.reject(new Error('Добавьте ещё ' + (PHOTOS_MIN - n) + ' фото или нажмите «Добавлю позже»'));
-        return Promise.resolve();
+        return Promise.resolve();   // без фото дальше можно: останется черновиком, на проверке напомним
     }
   }
   function nhChoose(purps, other){
@@ -10438,7 +10640,8 @@ var PF = (function(){
       NH.d.purposes = null; NH.d.min = '';   // минимальная бронь — по новой цели
       if(NH.idx < 0){ NH.d.typeText = ''; NH.d.hallType = null; }   // пространство уже создано — его тип остаётся
     }
-    nhNext();
+    $('nhScreen').querySelectorAll('[data-nhpick]').forEach(function(b){ var on = purps.indexOf(b.dataset.nhpick) >= 0; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    nhMsg('');
   }
   function nhNext(){
     if(NH.busy) return;
@@ -10446,7 +10649,7 @@ var PF = (function(){
     var btn = $('nhNext'); if(btn) btn.disabled = true; nhMsg('');
     nhAction().then(function(){
       NH.busy = false;
-      NH.step++; NH.max = Math.max(NH.max, NH.step); nhRender(); window.scrollTo(0, 0);
+      NH.max = Math.max(NH.max, NH.step + 1); nhGo(NH.step + 1);
     }).catch(function(e){
       NH.busy = false; if(btn) btn.disabled = false;
       if(e && e.fields){ NH.d.err = e.fields; nhRender(); var f = $('nhScreen').querySelector('.bad'); if(f) f.focus(); }
