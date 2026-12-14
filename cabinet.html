@@ -7,7 +7,7 @@
 <title>Кабинет · Poont</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <script>
 /* TH:BEGIN — тема интерфейса: ночная/дневная (_dev/theme.js) */
 (function(){
@@ -199,11 +199,151 @@
 .theme-btn svg{width:18px;height:18px;flex:none;}
 .theme-btn[data-label]{width:100%;justify-content:flex-start;}
 /* TH:END */
+/* PAPER:BEGIN — оформление «Бумага» (v4), те же токены, что в studio.html. Подключается последним. */
+/* ---------- токены: дневная тема ---------- */
+:root{
+  --f:'Golos Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --f-mono:'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --fs-xs:12px; --fs-sm:13px; --fs-md:14px; --fs-lg:16px; --fs-xl:24px; --fs-2xl:42px;
+  --r-sm:8px; --r-ctl:10px; --r-md:12px; --r-pill:8px;
+
+  --p-bg2:#e6e1d6; --p-page:#f4f0e8;
+  --bg:#ebe6dc; --surface:#faf8f3; --surface-2:#f1ece2; --raised:#ffffff;
+  --hover:#ebe6dc; --fill-muted:#e2dccf;
+  --line:#e2dccf; --line-strong:#cdc6b8; --border:var(--line); --border-strong:var(--line-strong);
+  --text:#1c1b19; --text-2:#5f5b54; --text-3:#8d887f;
+
+  --accent:#1c1b19; --on-accent:#f4f0e8; --on-solid:var(--on-accent);
+  --accent-dark:#000000;
+  --accent-bg:color-mix(in oklch, var(--accent) 7%, transparent);
+  --accent-soft:color-mix(in oklch, var(--accent) 11%, transparent);
+  --accent-soft-2:color-mix(in oklch, var(--accent) 18%, transparent);
+  --accent-dim:color-mix(in oklch, var(--accent) 24%, transparent);
+  --sel-fill:var(--accent-soft);
+
+  --green:oklch(0.52 0.11 150); --green-ink:var(--green);
+  --green-bg:color-mix(in oklch, var(--green) 12%, transparent);
+  --green-line:color-mix(in oklch, var(--green) 40%, transparent);
+  --go-hover:color-mix(in oklch, var(--green) 18%, transparent);
+  --red:oklch(0.53 0.17 30); --red-dark:oklch(0.46 0.17 30);
+  --red-bg:color-mix(in oklch, var(--red) 10%, transparent);
+  --stop-hover:color-mix(in oklch, var(--red) 16%, transparent);
+  /* Жёлтого в «Бумаге» нет: «рекомендуется» и «ждёт» — тихие, на акценте */
+  --amber:var(--text-2); --amber-ink:var(--text-2);
+  --amber-bg:var(--accent-bg); --amber-line:var(--line-strong);
+
+  --blue:var(--accent); --blue-dark:var(--accent); --blue-bg:var(--accent-bg);
+  --stripe:rgba(0,0,0,.045); --stripe-2:rgba(0,0,0,.015);
+  --shadow:none; --shadow-lift:none;
+  --halo:color-mix(in oklch, var(--accent) 9%, transparent);
+}
+/* ---------- токены: тёмная тема ---------- */
+:root[data-theme="dark"]{
+  --p-bg2:#0b0a09; --p-page:#121110;
+  --bg:#1c1b19; --surface:#181716; --surface-2:#1c1b19; --raised:#1c1b19;
+  --hover:#201f1c; --fill-muted:#262421;
+  --line:#262421; --line-strong:#363430; --border:#262421; --border-strong:#363430;
+  --text:#ece8e0; --text-2:#a29d94; --text-3:#6f6b64;
+
+  --accent:#efe9dc; --on-accent:#141311; --on-solid:var(--on-accent);
+  --accent-dark:#ffffff;
+  --accent-bg:color-mix(in oklch, var(--accent) 7%, transparent);
+  --accent-soft:color-mix(in oklch, var(--accent) 11%, transparent);
+  --accent-soft-2:color-mix(in oklch, var(--accent) 18%, transparent);
+  --accent-dim:color-mix(in oklch, var(--accent) 24%, transparent);
+  --sel-fill:var(--accent-soft);
+
+  --green:oklch(0.77 0.1 150); --green-ink:var(--green);
+  --green-bg:color-mix(in oklch, var(--green) 12%, transparent);
+  --green-line:color-mix(in oklch, var(--green) 40%, transparent);
+  --go-hover:color-mix(in oklch, var(--green) 18%, transparent);
+  --red:oklch(0.71 0.14 30); --red-dark:oklch(0.78 0.12 30);
+  --red-bg:color-mix(in oklch, var(--red) 12%, transparent);
+  --stop-hover:color-mix(in oklch, var(--red) 18%, transparent);
+  --amber:var(--text-2); --amber-ink:var(--text-2);
+  --amber-bg:var(--accent-bg); --amber-line:var(--line-strong);
+
+  --blue:var(--accent); --blue-dark:var(--accent); --blue-bg:var(--accent-bg);
+  --stripe:rgba(236,232,224,.035); --stripe-2:rgba(236,232,224,.012);
+  --shadow:none; --shadow-lift:none;
+  --halo:color-mix(in oklch, var(--accent) 9%, transparent);
+}
+
+html{background:var(--p-page);}
+body{background:var(--p-page);color:var(--text);line-height:1.5;text-rendering:optimizeLegibility;}
+a{color:var(--text);}
+::selection{background:var(--accent);color:var(--on-accent);}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.wrap{max-width:600px;padding:72px 24px 96px;}
+.brand{display:block;margin:0;}
+.brand .dot{display:none;}
+.brand h1{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;line-height:1.4;text-transform:uppercase;color:var(--text-3);}
+.sub{margin:8px 0 56px;font-size:13px;color:var(--text-2);}
+.card{background:none;border:0;border-radius:0;box-shadow:none;padding:0;margin:0 0 56px;}
+.card h2{font-size:24px;font-weight:500;letter-spacing:-.01em;line-height:1.25;margin:0 0 8px;}
+.card p{font-size:14px;line-height:1.55;margin:0 0 24px;}
+#loginCard > h2,#myStudios > h2{font-size:42px;letter-spacing:-.015em;line-height:1.1;margin-bottom:12px;}
+#loginCard > h2,#loginCard > p{text-align:left;}
+#loginCard{max-width:420px;}
+#loginCard > p{margin-bottom:32px;}
+#inviteCard{border:1px solid var(--line-strong);border-radius:12px;padding:22px 24px;}
+#inviteCard h2{font-size:18px;letter-spacing:0;}
+#inviteCard p{margin-bottom:0;}
+/* кнопки */
+.btn,.btn:hover{background:var(--accent);color:var(--on-accent);}
+.btn{min-height:48px;padding:0 20px;border:1px solid var(--accent);border-radius:10px;font-size:14px;font-weight:500;transition:opacity .15s,background .15s;}
+.btn.full{min-height:52px;font-size:15px;}
+.btn:hover{opacity:.88;}
+.btn.ghost,.btn.ghost:hover{background:transparent;color:var(--text);border-color:var(--line-strong);}
+.btn.ghost:hover{opacity:1;background:var(--hover);}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.4;}
+.rowbtns{gap:10px;margin-top:10px;}
+.rowbtns .btn{padding:0 12px;font-size:13px;}
+.linkbtn{width:100%;min-height:44px;margin-top:10px;font-size:14px;color:var(--text-2);}
+/* поля */
+.field{margin-bottom:24px;}
+.field label{font-size:13px;margin-bottom:6px;}
+.field input{min-height:48px;padding:0 2px;border:0;border-bottom:1px solid var(--line-strong);border-radius:0;background:transparent;font-size:16px;transition:border-color .2s;}
+.field input:focus{border-color:var(--accent);box-shadow:none;}
+.field input::placeholder{color:var(--text-3);}
+.field .pf > input.pf-in{padding-left:68px;}
+#loginCode{font-family:var(--f-mono);font-size:24px;letter-spacing:.3em;}
+.pf-pop{background:var(--raised);box-shadow:none;}
+.pf-q{background:transparent;}
+.muted{font-size:13px;} .err{color:var(--red);font-size:13px;margin-top:14px;}
+#botStep2 > p,#phoneHint{margin-bottom:24px !important;}
+.empty{padding:22px 0;font-size:14px;color:var(--text-2);}
+/* площадки */
+#studios{border-top:1px solid var(--line);}
+#studios > .empty{border-bottom:1px solid var(--line);}
+.studio{margin:0;padding:20px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;transition:padding .15s;}
+.studio::after{content:'→';flex:none;color:var(--text-3);}
+.studio > div{flex:1;min-width:0;}
+.studio:hover{background:none;border-color:var(--line);}
+.studio:hover::after{color:var(--text);}
+.studio .s-name{font-size:18px;font-weight:500;line-height:1.35;overflow-wrap:anywhere;}
+.studio .s-sub{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);margin-top:4px;}
+.s-dot{width:6px;height:6px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1px var(--text-3);}
+.s-dot.published{background:var(--green);box-shadow:none;} .s-dot.suspended{background:var(--red);box-shadow:none;}
+.badge,.badge.owner{padding:4px 8px;border:1px solid var(--line-strong);border-radius:6px;background:none;color:var(--text-2);font-size:10px;letter-spacing:.06em;}
+/* аккаунт */
+#account{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-top:24px;border-top:1px solid var(--line);margin-bottom:0;}
+.who{flex:1 1 200px;margin:0;}
+.who img{border:0;} .who .name{font-size:15px;font-weight:500;}
+#account .btn{width:auto;min-height:44px;padding:0 16px;font-size:13px;}
+@media (max-width:600px){
+  .wrap{padding:32px 20px 56px;}
+  .sub{margin-bottom:40px;} .card{margin-bottom:48px;}
+  #loginCard > h2,#myStudios > h2{font-size:30px;}
+  #account .who{flex-basis:100%;} #account .btn{flex:1;justify-content:center;}
+}
+@media (prefers-reduced-motion:reduce){ *{transition-duration:0s !important;} }
+/* PAPER:END */
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><span class="dot"></span><h1>Кабинет</h1></div>
+  <div class="brand"><span class="dot"></span><h1>Poont · кабинет</h1></div>
   <div class="sub">Бронирование площадок · управление из браузера</div>
 
   <div id="loading" class="card"><p style="margin:0">Загрузка…</p></div>
@@ -269,19 +409,7 @@
 
   <!-- КАБИНЕТ -->
   <div id="app" hidden>
-    <div class="card">
-      <div class="who">
-        <img id="uPhoto" alt="">
-        <div>
-          <div class="name" id="uName">—</div>
-          <div class="uid" id="uId"></div>
-        </div>
-      </div>
-      <button class="btn ghost theme-btn" data-theme-toggle type="button"></button>
-      <button class="btn ghost" id="logoutBtn" type="button">Выйти</button>
-    </div>
-
-    <div class="card">
+    <div class="card" id="myStudios">
       <h2>Мои площадки</h2>
       <p>Площадки, где вы владелец или администратор.</p>
       <div id="studios"><div class="empty">—</div></div>
@@ -296,6 +424,18 @@
       </div>
       <button class="btn full" id="newStudioBtn" type="button">Создать площадку</button>
       <div id="newStudioErr" class="err" hidden></div>
+    </div>
+
+    <div class="card" id="account">
+      <div class="who">
+        <img id="uPhoto" alt="">
+        <div>
+          <div class="name" id="uName">—</div>
+          <div class="uid" id="uId"></div>
+        </div>
+      </div>
+      <button class="btn ghost theme-btn" data-theme-toggle type="button"></button>
+      <button class="btn ghost" id="logoutBtn" type="button">Выйти</button>
     </div>
 
   </div>
@@ -669,6 +809,7 @@ var PF = (function(){
     });
   }
 
+  var STATUS_LABEL = { draft:'Черновик', published:'Опубликована', suspended:'Приостановлена' };
   function roleLabel(role){ return role === 'owner' ? 'владелец' : 'админ'; }
 
   // Слаг id новой студии — считаем на клиенте транслитерацией названия (тот
@@ -720,8 +861,10 @@ var PF = (function(){
           '<div><div class="s-name"></div><div class="s-sub"></div></div>' +
           '<span class="badge ' + (m.role === 'owner' ? 'owner' : '') + '"></span>';
         a.querySelector('.s-name').textContent = m.studioName || m.studioId;
-        a.querySelector('.s-sub').textContent =
-          [m.studioCity, roleLabel(m.role), m.studioStatus].filter(Boolean).join(' · ');
+        // роль уже стоит справа меткой — здесь статус словами и город
+        var st = STATUS_LABEL[m.studioStatus] || '';
+        if(st){ var dot = document.createElement('span'); dot.className = 's-dot ' + m.studioStatus; a.querySelector('.s-sub').appendChild(dot); }
+        a.querySelector('.s-sub').appendChild(document.createTextNode([st, m.studioCity].filter(Boolean).join(' · ')));
         a.querySelector('.badge').textContent = roleLabel(m.role);
         box.appendChild(a);
       });
