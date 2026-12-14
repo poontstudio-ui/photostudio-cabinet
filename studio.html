@@ -350,6 +350,10 @@
   //   cls          — префикс классов: 'grid' → .grid-sel, .grid-sel-time, .grid-sel-handle, .grid-cell;
   //   hourSel      — селектор подписи часа (для подсказки начала);
   //   hourPx       — высота часа в пикселях;
+  //   axis         — 'y' (по умолчанию): время идёт вниз, столбцы — ключи;
+  //                  'x': время идёт вправо, строки — ключи (кабинет). Тогда первый
+  //                  столбец грида — названия, строка ключа — i+1, ширину часа сетка
+  //                  меряет сама (hourPx не нужен), ручка — справа;
   //   slotMin()    — минут в строке; range() — {start, end} строки окна (в слотах);
   //   cols()       — ключи столбцов по порядку; free(key, slot) — слот свободен;
   //   oneCol       — столбец один: попадание только по высоте;
@@ -368,7 +372,7 @@
   //   autoScroll   — прокрутка у краёв: { x(), y(), insets() → {top, bottom} };
   //   haptic(style).
   function create(o){
-    var el = o.el, cls = o.cls;
+    var el = o.el, cls = o.cls, AX = o.axis === 'x';
     var sel = { key:null, start:null, end:null, want:null };   // end не включается
     var haptic = o.haptic || function(){};
     var fixedLen = o.fixedLen || function(){ return null; };
@@ -491,14 +495,20 @@
       var a = Math.max(sel.start, r.start), b = Math.min(sel.end, r.end);
       if(ci < 0 || b <= a) return null;
       var s = spr();
-      return { col:ci + 2, rowA:a - r.start + 1, rowB:b - r.start + 1,
+      return { col:ci + (AX ? 1 : 2), rowA:a - r.start + 1, rowB:b - r.start + 1,
         short: !valid(), time: o.label(sel, a, b, s), handle: o.handle ? o.handle() : true };
+    }
+    // Место блока в гриде: col — ключ, rowA…rowB — время.
+    function place(sp){
+      return AX ? { column:(sp.rowA + 1) + ' / ' + (sp.rowB + 1), row:String(sp.col) }
+                : { column:String(sp.col), row:sp.rowA + ' / ' + sp.rowB };
     }
     function handleHtml(){ return '<span class="' + cls + '-sel-handle" role="slider" aria-label="Длительность"></span>'; }
     function blockHtml(){
       var sp = spec();
       if(!sp) return '';
-      return '<div class="' + cls + '-sel" data-short="' + sp.short + '" style="grid-column:' + sp.col + ';grid-row:' + sp.rowA + ' / ' + sp.rowB + '">'
+      var pl = place(sp);
+      return '<div class="' + cls + '-sel" data-short="' + sp.short + '" style="grid-column:' + pl.column + ';grid-row:' + pl.row + '">'
         + '<span class="' + cls + '-sel-time">' + sp.time + '</span>' + (sp.handle ? handleHtml() : '') + '</div>';
     }
     function blockEl(){ return el.querySelector('.' + cls + '-sel'); }
@@ -509,8 +519,9 @@
       if(!sp){ if(b) b.remove(); return; }
       if(!b){ el.insertAdjacentHTML('beforeend', blockHtml()); return; }
       var before = animate && !REDUCED_MOTION ? b.getBoundingClientRect() : null;
-      b.style.gridColumn = String(sp.col);
-      b.style.gridRow = sp.rowA + ' / ' + sp.rowB;
+      var pl = place(sp);
+      b.style.gridColumn = pl.column;
+      b.style.gridRow = pl.row;
       b.dataset.short = String(sp.short);
       var t = b.querySelector('.' + cls + '-sel-time');
       if(t && t.innerHTML !== sp.time) t.innerHTML = sp.time;
@@ -539,6 +550,7 @@
       var r = o.range();
       if(r.end <= r.start) return null;
       var gr = el.getBoundingClientRect();
+      if(AX) return slotAtX(x - gr.left, y - gr.top, r);
       var k = Math.floor((y - gr.top + el.scrollTop) / (o.hourPx / spr()));
       if(k < 0 || k >= r.end - r.start) return null;
       if(o.oneCol) return { key:o.cols()[0], slot:r.start + k };   // один столбец — по горизонтали не важно
@@ -551,6 +563,25 @@
       }
       var xr = x - gr.left + el.scrollLeft;
       for(var i = 0; i < geom.length; i++) if(xr >= geom[i].l && xr < geom[i].r) return { key:geom[i].key, slot:r.start + k };
+      return null;
+    }
+
+    // Время вправо: ключ — по строке, слот — по доле ширины между первой клеткой и краем.
+    function slotAtX(x, y, r){
+      if(!geom){
+        var gr = el.getBoundingClientRect();
+        geom = [];
+        el.querySelectorAll('.' + cls + '-cell[data-slot="' + r.start + '"]').forEach(function(c){
+          var cr = c.getBoundingClientRect();
+          geom.push({ key:c.dataset.col, t:cr.top - gr.top, b:cr.bottom - gr.top, l:cr.left - gr.left });
+        });
+        geom.w = gr.width;
+      }
+      for(var i = 0; i < geom.length; i++){
+        if(y < geom[i].t || y >= geom[i].b) continue;
+        var k = Math.floor((x - geom[i].l) / ((geom.w - geom[i].l) / (r.end - r.start)));
+        return k < 0 || k >= r.end - r.start ? null : { key:geom[i].key, slot:r.start + k };
+      }
       return null;
     }
 
@@ -1120,11 +1151,7 @@
   .bk-del:hover{color:var(--red);}
   #bkLmWrap,#bkRemWrap{margin-top:12px;}
   /* закрыть время */
-  .blk-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;}
-  .blk-wide{grid-column:1 / -1;}
-  .blk-time{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
   .fld select.name{width:100%;}
-  .blk-time input.name{width:130px;}
   .blk-day{font-size:var(--fs-sm);font-weight:700;margin:14px 0 4px;}
   .blk-day:first-child{margin-top:0;}
   .blk-row{display:flex;align-items:center;gap:14px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--r-sm);margin-bottom:6px;}
@@ -1132,7 +1159,7 @@
   .blk-what{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere;}
   .blk-empty{color:var(--text-3);font-size:var(--fs-sm);}
   @media(max-width:600px){
-    .bk-opts,.blk-grid{grid-template-columns:minmax(0,1fr);}
+    .bk-opts{grid-template-columns:minmax(0,1fr);}
     .bk-tl-row{flex-direction:column;} .bk-tl-seg.noshow{flex-basis:auto;}
     .bk-tl-start{flex:0 0 2px;height:2px;margin:10px 0 18px;} .bk-tl-start span{top:4px;}
     .bk-tl-axis{display:none;}
@@ -3131,6 +3158,161 @@ input.stp-in:focus{background:var(--hover) !important;}
   .eq-item .row input.name{flex:1 1 calc(100% - 52px);}
   .eq-item .row .del{order:1;} .eq-item .row :is(.unitwrap,select){order:2;}
 }
+
+/* ---------- расписание ---------- */
+.qb-top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:40px;}
+.qb-top h2{font-size:42px;font-weight:500;letter-spacing:-.015em;line-height:1.1;margin:0;}
+.qb-counts{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;min-height:21px;font-size:14px;color:var(--text-2);}
+.qb-counts b{font-family:var(--f-mono);font-weight:500;color:var(--text);}
+.qb-top-b{display:flex;gap:10px;}
+.qb-top-b .btn{min-height:48px;padding:0 22px;}
+.qb-top-b .btn.ghost,.qb-pend-b .btn.ghost,.qb-bar .btn.ghost,#qbDetailActions .btn.ghost{border:1px solid var(--line-strong);color:var(--text);background:transparent;}
+.qb-top-b .btn.ghost:hover,.qb-pend-b .btn.ghost:hover,.qb-bar .btn.ghost:hover,#qbDetailActions .btn.ghost:hover{background:var(--hover);}
+/* заявки */
+.qb-pend{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-bottom:40px;}
+.qb-pend[hidden]{display:none;}
+.qb-pend-c{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;padding:20px 24px;
+  border:1px solid var(--line-strong);border-radius:12px;}
+.qb-pend-cap{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);}
+.qb-pend-n{font-size:18px;font-weight:500;margin-top:8px;}
+.qb-pend-t{font-size:14px;color:var(--text-2);margin-top:2px;}
+.qb-pend-w{font-size:12px;color:var(--text-3);margin-top:8px;}
+.qb-pend-c .note:empty{display:none;}
+.qb-pend-b{display:flex;gap:10px;}
+.qb-pend-b .btn{min-height:44px;padding:0 18px;}
+/* месяцы и дни */
+.qb-month-row{gap:4px;margin:0 0 10px;padding-bottom:4px;}
+.qb-month-chip{min-height:36px;padding:0 12px;border-radius:8px;font-family:var(--f);font-size:13px;font-weight:500;color:var(--text-3);}
+.qb-month-chip[data-active="true"]{background:var(--hover);color:var(--text);font-weight:500;}
+.qb-date-row{position:relative;gap:4px;padding-bottom:22px;}
+.qb-month-row{scroll-margin-top:80px;}
+.qb-date-chip,.qb-date-chip:hover{background:transparent;}
+.qb-date-chip{position:relative;display:flex;flex-direction:column;align-items:center;width:56px;height:68px;padding:9px 0 0;border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:var(--f);}
+.qb-date-chip:hover{border-color:var(--line-strong);}
+.qb-date-day{font-family:var(--f-mono);font-size:9px;font-weight:500;letter-spacing:.06em;line-height:12px;color:var(--text-3);margin-bottom:6px;}
+.qb-date-num{font-family:var(--f);font-size:17px;font-weight:500;line-height:20px;}
+.qb-date-chip[data-has="true"]::after{content:'';position:absolute;left:50%;bottom:7px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--text-2);}
+.qb-date-chip[data-active="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
+.qb-date-chip[data-active="true"] :is(.qb-date-day,.qb-date-num){color:var(--on-accent);}
+.qb-date-chip[data-active="true"]::after{background:var(--on-accent) !important;}
+/* перенос */
+.qb-bar{background:var(--raised);border-top:1px solid var(--line);box-shadow:none;padding:14px 72px;}
+.qb-bar .qb-sum-total{font-size:17px;font-weight:500;letter-spacing:0;}
+.qb-bar .btn{min-height:48px;padding:0 24px;}
+/* сетка: строка — пространство, время — вправо */
+.qb-grid-outer{--qb-name:170px;--qb-hour:38px;margin:0;border-top:1px solid var(--line);}
+#qbGridHead,#qbGrid{gap:0;font-size:13px;width:100%;}
+#qbGridHead{min-width:0;}
+.qb-grid-head-wrap{padding:0;border-bottom:1px solid var(--line);}
+.qb-hour{height:40px;display:flex;align-items:center;padding-left:6px;border-left:1px solid transparent;font-family:var(--f-mono);font-size:10px;color:var(--text-3);}
+#qbGrid{position:relative;grid-auto-rows:96px;}
+.qb-name,.qb-corner{position:sticky;left:0;z-index:4;background:var(--p-page);}
+.qb-name{display:flex;flex-direction:column;justify-content:center;gap:4px;padding-right:14px;border-bottom:1px solid var(--line);min-width:0;}
+.qb-name b{font-size:15px;font-weight:500;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;}
+.qb-name span{font-size:12px;color:var(--text-3);}
+#qbGrid .qb-cell{height:auto;align-self:stretch;border-radius:0;background:none;border-left:1px solid var(--line);border-bottom:1px solid var(--line);}
+#qbGrid .qb-cell[data-agg="free"]:hover,#qbGrid .qb-cell[data-agg="mixed"]:hover{background:var(--hover);}
+#qbGrid .qb-cell:is([data-agg="past"],[data-agg="closed"],[data-agg="busy"]){cursor:default;}
+#qbGrid .qb-off{margin:0 0 1px 1px;border-radius:0;background:repeating-linear-gradient(135deg,var(--stripe) 0 6px,transparent 6px 12px);}
+#qbGrid .qb-booked,#qbGrid .qb-sel,#qbGrid .qb-prep{margin:14px 1px 14px 2px;border-radius:8px;min-width:0;}
+#qbGrid .qb-booked{border:1px solid var(--line-strong);padding:0 10px;justify-content:center;gap:3px;color:var(--text);background:var(--p-page);}
+#qbGrid .qb-booked b{font-size:13px;font-weight:500;}
+#qbGrid .qb-booked span{font-size:10px;color:var(--text-2);opacity:1;}
+#qbGrid .qb-booked:is([data-status="confirmed"],[data-status="completed"]){border-color:color-mix(in oklch,var(--green) 45%,transparent);
+  background:linear-gradient(var(--green-bg),var(--green-bg)),var(--p-page);}
+#qbGrid .qb-booked[data-status="pending"]{border-color:var(--accent);background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--p-page);}
+#qbGrid .qb-booked:is([data-status="block"],[data-status="external"]){background:repeating-linear-gradient(135deg,var(--stripe) 0 6px,transparent 6px 12px),var(--p-page);color:var(--text-2);}
+#qbGrid .qb-booked:hover{filter:none;border-color:var(--text-2);}
+#qbGrid .qb-prep{padding:0;border:1px dashed var(--line-strong);background:repeating-linear-gradient(135deg,var(--stripe) 0 6px,transparent 6px 12px);}
+#qbGrid .qb-sel{align-items:center;justify-content:center;min-width:8px;min-height:0;padding:0 12px 0 4px;background:linear-gradient(var(--accent-soft-2),var(--accent-soft-2)),var(--p-page);}
+#qbGrid .qb-sel-time{padding:0;font-size:10px;font-weight:500;line-height:1.4;text-align:center;white-space:normal;color:var(--text);}
+#qbGrid .qb-sel-handle{left:auto;right:0;top:0;bottom:0;width:16px;height:auto;padding:0;align-items:center;cursor:ew-resize;}
+#qbGrid .qb-sel-handle::before{width:3px;height:22px;}
+.qb-now{position:relative;z-index:3;width:0;pointer-events:none;border-left:1px solid color-mix(in oklch,var(--accent) 60%,transparent);}
+#qbGridHead .qb-now{border:0;display:flex;align-items:center;justify-content:center;}
+#qbGridHead .qb-now span{flex:none;padding:3px 6px;border-radius:4px;background:var(--accent);color:var(--on-accent);font-family:var(--f-mono);font-size:10px;font-weight:500;line-height:1.3;}
+.qb-empty{padding:36px 0;font-size:14px;color:var(--text-2);}
+.qb-legend{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:24px;font-size:13px;color:var(--text-2);}
+.qb-legend[hidden],.qb-tip[hidden]{display:none;}
+.qb-legend span{display:inline-flex;align-items:center;gap:8px;}
+.qb-legend i{width:14px;height:8px;border-radius:3px;border:1px solid var(--line-strong);}
+.qb-legend i[data-st="confirmed"]{border-color:var(--green);background:var(--green-bg);}
+.qb-legend i[data-st="pending"]{border-color:var(--accent);background:var(--accent-soft);}
+.qb-legend i[data-st="block"]{background:repeating-linear-gradient(135deg,var(--line-strong) 0 1px,transparent 1px 4px);}
+.qb-tip{margin-top:10px;font-size:13px;color:var(--text-3);}
+/* панель справа */
+.side-panel{justify-content:flex-end;align-items:stretch;padding:0;}
+.side-panel .modal-box{width:460px;max-width:100%;max-height:none;height:100%;padding:0;display:flex;flex-direction:column;overflow:hidden;
+  border:0;border-left:1px solid var(--line);border-radius:0;animation:side-in .24s cubic-bezier(.32,.72,0,1);}
+@keyframes side-in{from{transform:translateX(40px);opacity:0;}to{transform:none;opacity:1;}}
+.sp-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:28px 32px 32px;}
+.side-panel .modal-head{margin-bottom:26px;}
+.side-panel .modal-head h3{font-size:24px;font-weight:500;letter-spacing:-.01em;}
+.side-panel .modal-close{width:40px;height:40px;padding:0;border:1px solid var(--line-strong);border-radius:8px;font-size:13px;color:var(--text-2);}
+.side-panel #qpMode button{min-width:120px;}
+.sp-f{margin-top:28px;}
+.sp-f > input.name,.sp-f > textarea.name,.sp-f .pf{width:100%;}
+.sp-l{display:block;margin-bottom:10px;font-size:13px;color:var(--text-2);}
+.sp-l span{color:var(--text-3);}
+input.name + .chip-row{margin-top:14px;}
+.sp-two{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 20px;}
+#qpAllDay{min-height:48px;}
+.sp-step{display:inline-flex;height:48px;border:1px solid var(--line-strong);border-radius:10px;overflow:hidden;}
+.sp-step button{flex:none;width:46px;border:0;background:transparent;font-family:var(--f);font-size:16px;color:var(--text-2);cursor:pointer;}
+.sp-step button:hover{background:var(--hover);color:var(--text);}
+.sp-step button:disabled{opacity:.35;cursor:default;background:none;}
+.sp-step select{width:74px !important;min-height:0 !important;height:100%;padding:0 !important;border:0 !important;border-left:1px solid var(--line) !important;border-right:1px solid var(--line) !important;
+  background:none !important;font-family:var(--f-mono) !important;font-size:14px !important;text-align:center;text-align-last:center;}
+#qpDur{width:104px !important;}
+.sp-step select option{background:var(--raised);color:var(--text);}
+.sp-hint{margin-top:12px;font-size:13px;line-height:1.5;color:var(--text-3);}
+.sp-hint:empty{display:none;}
+.sp-warn{color:var(--text);}
+.sp-foot{flex:none;padding:20px 32px calc(24px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);}
+.sp-foot .note{margin:0 0 10px;min-height:0;font-size:13px;} .sp-foot .note:empty{display:none;}
+.sp-sum{font-family:var(--f-mono);font-size:12px;line-height:1.5;color:var(--text-2);margin-bottom:14px;}
+.sp-foot .btn{width:100%;min-height:52px;font-size:15px;}
+input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{color-scheme:dark;}
+.pm-toast{font-size:14px;font-weight:500;}
+/* списки под сеткой */
+.shell[data-folder="dashboard"] .card:not(#sec-quickbook) > h2{font-size:24px;font-weight:500;letter-spacing:-.01em;line-height:1.3;margin:0 0 18px;}
+#sec-dashboard .dash-pending{width:auto;display:inline-flex;min-height:38px;align-items:center;padding:0 14px;margin:14px 0 0;border:1px solid var(--line-strong);border-radius:8px;
+  background:transparent;color:var(--text-2);font-size:13px;font-weight:500;}
+#sec-dashboard .dash-pending[hidden]{display:none;}
+#sec-dashboard .dash-pending b{font-family:var(--f-mono);font-size:13px;font-weight:500;color:inherit;}
+#sec-dashboard .dash-pending.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
+#dashVerdict{margin:20px 0 0;padding:0;border:0;background:none;}
+#dashVerdict .verdict-head{width:100%;min-height:48px;padding:0 16px;border:1px solid var(--line-strong);border-radius:10px;background:transparent;color:var(--text);font-size:14px;font-weight:500;}
+#dashVerdict .verdict-head:hover{background:var(--hover);}
+#dashVerdictBody{padding:8px 16px 0;}
+#bookings{margin-top:22px;border-top:1px solid var(--line);}
+#bookings .bk{margin:0;padding:20px 0;border-bottom:1px solid var(--line);}
+#bookings .bk-when{font-size:16px;font-weight:500;} #bookings .bk-when span{font-family:var(--f-mono);font-size:14px;font-weight:400;}
+#bookings .bk .hall{font-size:14px;font-weight:400;color:var(--text-2);margin-top:4px;}
+#bookings .bk .who{font-size:14px;margin-top:6px;} #bookings .bk .meta{font-size:12px;margin-top:4px;}
+#bookings .bk .st{font-size:12px;font-weight:500;}
+#bookings .bk[data-st="pending"] .st{color:var(--text);}
+#bookings > .empty{padding:24px 0;}
+#blkList{border-top:1px solid var(--line);}
+.blk-day,.blk-day:first-child{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);margin:22px 0 4px;}
+.blk-row{padding:14px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;}
+.blk-when{font-family:var(--f-mono);font-size:13px;font-weight:500;} .blk-what b{font-weight:500;} .blk-what .muted{font-size:13px;}
+.blk-empty{padding:20px 0;font-size:14px;color:var(--text-2);}
+#blkNoteMsg:empty{display:none;}
+.stat .v{font-family:var(--f-mono);font-size:28px;font-weight:500;letter-spacing:-.02em;color:var(--text);}
+.stat .l{font-size:13px;}
+@media (max-width:760px){
+  .qb-top{margin-bottom:28px;} .qb-top h2{font-size:30px;}
+  .qb-top-b{width:100%;} .qb-top-b .btn{flex:1;padding:0 10px;}
+  .qb-pend-c{padding:18px 20px;} .qb-pend-b{width:100%;} .qb-pend-b .btn{flex:1;}
+  .qb-grid-outer{--qb-name:92px;--qb-hour:46px;}
+  .qb-name{padding-right:8px;} .qb-name b{font-size:13px;} .qb-name span{font-size:11px;}
+  #qbGrid .qb-booked{padding:0 7px;}
+  .qb-bar{padding:12px 20px;} .qb-bar-sum{flex:1 1 100%;} .qb-bar .btn{flex:1;padding:0 12px;}
+  .side-panel .modal-box{width:100%;border:0;animation:sheet-up .22s cubic-bezier(.32,.72,0,1);}
+  .sp-body{padding:20px 20px 28px;} .sp-foot{padding:16px 20px calc(16px + env(safe-area-inset-bottom,0px));}
+  .sp-two{gap:20px 14px;} .sp-step button{width:40px;} .sp-step select{width:66px !important;} #qpDur{width:92px !important;}
+}
 /* PAPER:END */
 </style>
 </head>
@@ -3171,7 +3353,18 @@ input.stp-in:focus{background:var(--hover) !important;}
 
     <div id="app" hidden>
     <div class="card" id="sec-quickbook" data-folder="dashboard">
-      <h2>Новая бронь по звонку</h2>
+      <div class="qb-top">
+        <div>
+          <h2 id="qbTitle">Расписание</h2>
+          <div class="qb-counts" id="qbCounts"></div>
+        </div>
+        <div class="qb-top-b">
+          <button class="btn ghost" id="qbBlock" type="button">Закрыть время</button>
+          <button class="btn primary" id="qbCall" type="button">Бронь по звонку</button>
+        </div>
+      </div>
+      <!-- Заявки, которые ждут решения: карточками сразу под шапкой, см. qbRenderPending -->
+      <div class="qb-pend" id="qbPend" hidden></div>
 
       <div class="qb-month-row" id="qbMonthRow"></div>
       <div class="qb-date-row" id="qbDateRow"></div>
@@ -3184,43 +3377,18 @@ input.stp-in:focus{background:var(--hover) !important;}
           <div id="qbGrid" class="qb-grid"></div>
         </div>
       </div>
-      <div class="qb-sum" id="qbHint"></div>
-      <div class="actions" style="margin-top:6px">
-        <button class="btn ghost" id="qbRescheduleCancel" type="button" hidden>Отмена переноса</button>
-      </div>
+      <div class="qb-legend" id="qbLegend"><span><i data-st="confirmed"></i>подтверждена</span><span><i data-st="pending"></i>ждёт ответа</span><span><i data-st="block"></i>закрыто</span></div>
+      <div class="qb-tip" id="qbTip">Нажмите на свободное время — бронь откроется с этим пространством и часом.</div>
       <div class="note" id="qbNote"></div>
 
-      <!-- Сводка выбранного времени: раньше стояла в потоке под сеткой и на
-           телефоне уезжала под экран — теперь липкая внизу, с переходом к
-           данным клиента. Поля клиента переехали в модалку #qbFormModal.
-           «Заблокировать» — тот же выбор на сетке, но не бронь: техническая
-           недоступность (уборка, подкраска, ремонт), у неё нет клиента и нет
-           минимальной длительности брони — доступна с первого же чипа. -->
+      <!-- Режим переноса брони: липкая полоса внизу — что делать, новое время,
+           выход и «Перенести». Не в потоке: при перетаскивании сетка не должна
+           сдвигаться из-под пальца. -->
       <div class="qb-bar" id="qbBar" hidden>
         <div class="qb-bar-sum" id="qbBarSum"></div>
-        <button class="btn ghost qb-bar-btn" id="qbBlock" type="button" hidden>Заблокировать</button>
-        <button class="btn qb-bar-btn" id="qbNext" type="button"></button>
+        <button class="btn ghost qb-bar-btn" id="qbRescheduleCancel" type="button">Отменить перенос</button>
+        <button class="btn primary qb-bar-btn" id="qbNext" type="button">Перенести</button>
       </div>
-    </div>
-
-    <div class="card" id="sec-block" data-folder="dashboard">
-      <h2>Закрыть время</h2>
-      <div class="muted" style="margin:-6px 0 16px">Ремонт, своя съёмка, бронь мимо платформы — клиенты не смогут занять это время.</div>
-      <div class="blk-form fld">
-        <div class="blk-grid">
-          <div><label class="nh-f" for="blkHall">Пространство</label><select id="blkHall" class="name"></select></div>
-          <div><label class="nh-f" for="blkDate">Дата</label><input type="date" id="blkDate" class="name"></div>
-          <div class="blk-wide"><label class="nh-f" for="blkFrom">Время</label>
-            <div class="blk-time"><input type="time" id="blkFrom" step="1800" class="name" aria-label="С"><span>–</span><input type="time" id="blkTo" step="1800" class="name" aria-label="До">
-              <button class="btn ghost small" id="blkAllDay" type="button">Весь день</button></div></div>
-          <div class="blk-wide"><label class="nh-f" for="blkNote">Причина <span class="muted">· видна только команде</span></label>
-            <input type="text" id="blkNote" class="name" maxlength="200" placeholder="Например, покраска циклорамы"></div>
-        </div>
-        <div class="actions" style="margin-top:14px"><button class="btn" id="blkAdd" type="button">Закрыть время</button></div>
-      </div>
-      <div class="note" id="blkNoteMsg"></div>
-      <div class="sc-group" style="margin-top:22px">Закрытое время</div>
-      <div id="blkList"></div>
     </div>
 
     <div class="card" id="sec-dashboard" data-folder="dashboard">
@@ -3240,6 +3408,12 @@ input.stp-in:focus{background:var(--hover) !important;}
         <button class="btn ghost small danger" id="clearHist" type="button">Очистить прошедшие</button>
       </div>
       <div class="note" id="clearNote"></div>
+    </div>
+
+    <div class="card" id="sec-block" data-folder="dashboard">
+      <h2>Закрытое время</h2>
+      <div class="note" id="blkNoteMsg"></div>
+      <div id="blkList"></div>
     </div>
 
     <!-- Запуск площадки (0051): что осталось до публикации, по шагам. -->
@@ -3545,58 +3719,48 @@ input.stp-in:focus{background:var(--hover) !important;}
      (уборка, подкраска, ремонт), не бронь — ни клиента, ни цены. Причина
      необязательна, но с готовыми чипами под частые случаи её обычно проще
      выбрать, чем печатать. -->
-<div class="modal-backdrop" id="blkQuickModal" hidden>
-  <div class="modal-box">
-    <div class="modal-head">
-      <h3>Заблокировать время</h3>
-      <button class="modal-close" id="blkQuickClose" type="button" aria-label="Закрыть">✕</button>
+<!-- Панель справа: бронь по звонку или закрытое время. Открывается тапом по
+     свободному часу на сетке и кнопками в шапке расписания. Логика — QP ниже. -->
+<div class="modal-backdrop side-panel" id="qbFormModal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="qpTitle">
+    <div class="sp-body">
+      <div class="modal-head">
+        <h3 id="qpTitle">Бронь по звонку</h3>
+        <button class="modal-close" id="qbFormClose" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="seg" id="qpMode"><button type="button" data-m="book">Бронь</button><button type="button" data-m="block">Закрыть время</button></div>
+      <div class="sp-f"><div class="sp-l">Пространство</div><div class="chip-row" id="qpHalls"></div></div>
+      <div class="sp-f"><label class="sp-l" for="qpDate">Дата</label><input class="name" type="date" id="qpDate"></div>
+      <div class="sp-f sp-two">
+        <div><label class="sp-l" for="qpStart">Начало</label><div class="sp-step"><button type="button" data-stp="start" data-d="-1" aria-label="Раньше">−</button><select id="qpStart"></select><button type="button" data-stp="start" data-d="1" aria-label="Позже">+</button></div></div>
+        <div><label class="sp-l" for="qpDur">Длительность</label><div class="sp-step"><button type="button" data-stp="dur" data-d="-1" aria-label="Короче">−</button><select id="qpDur"></select><button type="button" data-stp="dur" data-d="1" aria-label="Дольше">+</button></div></div>
+        <button type="button" class="chip-tog" id="qpAllDay">Весь день</button>
+      </div>
+      <div id="qpBook">
+        <div class="sp-f"><label class="sp-l" for="qbName">Имя клиента</label><input class="name" id="qbName" autocomplete="off"></div>
+        <div class="sp-f"><label class="sp-l" for="qbPhone">Телефон</label><input class="name" id="qbPhone" type="tel" autocomplete="off">
+          <!-- Что мы знаем про этот номер: заполняется, когда телефон введён целиком -->
+          <div class="sp-hint" id="qbClientHint"></div></div>
+        <!-- Для чего бронь: от назначения зависят цена, лимит гостей и минимум.
+             Без выбора бронь считалась по первому назначению зала. -->
+        <div class="sp-f" id="qbPurposeRow" hidden><div class="sp-l">Для чего</div><div class="chip-row" id="qbPurposeChips"></div></div>
+        <div class="sp-f"><label class="sp-l" for="qbPeople">Гостей</label><span class="unitwrap"><input class="num" type="number" min="1" id="qbPeople" value="1"><span class="u">чел</span></span></div>
+        <div class="sp-f"><label class="sp-l" for="qbComment">Комментарий <span>· по желанию</span></label>
+          <textarea class="name" id="qbComment" rows="2" maxlength="300" placeholder="Например, своя аппаратура"></textarea></div>
+      </div>
+      <div id="qpClose" hidden>
+        <div class="sp-f"><label class="sp-l" for="blkQuickNote">Причина <span>· видна только команде</span></label>
+          <input class="name" id="blkQuickNote" maxlength="200" placeholder="Например, покраска циклорамы" autocomplete="off">
+          <div class="chip-row" id="blkReasonChips"></div></div>
+        <div class="sp-hint">Клиенты не смогут занять это время.</div>
+        <div class="sp-hint sp-warn" id="qpOver"></div>
+      </div>
     </div>
-    <div class="muted" id="blkQuickSum" style="font-size:var(--fs-sm);margin-bottom:12px"></div>
-    <div class="chip-row" id="blkReasonChips"></div>
-    <div class="row">
-      <input class="name" id="blkQuickNote" maxlength="200" placeholder="Причина (необязательно)" autocomplete="off">
+    <div class="sp-foot">
+      <div class="note" id="qbFormNote" role="alert"></div>
+      <div class="sp-sum" id="qbFormSum"></div>
+      <button class="btn primary" id="qbSubmit" type="button">Создать бронь</button>
     </div>
-    <div class="actions">
-      <button class="btn" id="blkQuickSubmit" type="button">Заблокировать</button>
-    </div>
-    <div class="note" id="blkQuickNoteMsg"></div>
-  </div>
-</div>
-
-<!-- Данные клиента для брони по звонку. Раньше эти поля висели в потоке под
-     сеткой всегда, даже когда время ещё не выбрано; теперь открываются с
-     липкой сводки по «Далее» — время уже выбрано, остаётся только клиент. -->
-<div class="modal-backdrop qb-form-modal" id="qbFormModal" hidden>
-  <div class="modal-box">
-    <div class="modal-head">
-      <h3>Новая бронь</h3>
-      <button class="modal-close" id="qbFormClose" type="button" aria-label="Закрыть">✕</button>
-    </div>
-    <div class="muted" id="qbFormSum" style="font-size:12.5px;margin-bottom:12px"></div>
-    <div class="row">
-      <input class="name" id="qbName" placeholder="Имя клиента" autocomplete="off">
-    </div>
-    <div class="row">
-      <input class="name" id="qbPhone" type="tel" autocomplete="off">
-    </div>
-    <!-- Что мы знаем про этот номер: заполняется, когда телефон введён целиком -->
-    <div class="note" id="qbClientHint"></div>
-    <!-- Для чего бронь: от назначения зависят цена, лимит гостей и минимум.
-         Без выбора бронь считалась по первому назначению зала. -->
-    <div class="row" id="qbPurposeRow" hidden style="flex-direction:column;align-items:flex-start">
-      <div class="fld-l" style="margin-bottom:6px">Для чего</div>
-      <div class="chip-row" id="qbPurposeChips" style="margin-bottom:4px"></div>
-    </div>
-    <div class="row">
-      <span class="unitwrap"><input class="num" type="number" min="1" id="qbPeople" value="1"><span class="u">чел</span></span>
-    </div>
-    <div class="row">
-      <textarea class="name" id="qbComment" rows="2" maxlength="300" placeholder="Комментарий (необязательно) — например, своя аппаратура" style="resize:vertical"></textarea>
-    </div>
-    <div class="actions">
-      <button class="btn" id="qbSubmit" type="button">Забронировать</button>
-    </div>
-    <div class="note" id="qbFormNote"></div>
   </div>
 </div>
 
@@ -4369,7 +4533,6 @@ var PF = (function(){
     // как и в клиентском RS-модуле); originalDate/Start/End — чтобы вычесть
     // собственное текущее время из занятости (иначе бронь мешала бы сама себе).
     reschedule: null,
-    barOn: false,          // видна ли липкая сводка — чтобы не переигрывать выезд
     purpose: null,         // назначение брони по звонку (код) или null — у зала без назначений
   };
   // ---------- Единое сохранение настроек ----------
@@ -6643,6 +6806,8 @@ var PF = (function(){
     var pending = list.filter(function(b){ return b.status === 'pending'; });
     var pendCount = dashPendingTotal || pending.length;   // точное число — из overview
     var pbox = $('dashPending');
+    qbRenderPending(pending, pendCount);
+    qbMarkDays();
     if(pbox){
       pbox.hidden = pendCount === 0;
       $('dashPendingCount').textContent = pendCount;
@@ -6696,7 +6861,7 @@ var PF = (function(){
               var url = a.p === 'cancel'
                 ? '/bookings/' + b.id + '/cancel'
                 : '/admin/bookings/' + b.id + '/' + a.p;
-              api('POST', url, by ? { by: by } : undefined).then(load).then(qbSyncGrid).catch(function(e){
+              api('POST', url, by ? { by: by } : undefined).then(function(){ if(BK_TOAST[a.p]) pmToast(BK_TOAST[a.p]); return load(); }).then(qbSyncGrid).catch(function(e){
                 renderBookings(lastBookings);
                 flash($('clearNote'), e.message);
               });
@@ -6845,14 +7010,18 @@ var PF = (function(){
     var row = $('qbDateRow');
     if(!row) return;
     row.innerHTML = '';
-    var activeChip = null;
+    var activeChip = null, todayKey = qbDateKey(qbToday());
     QB.dates.forEach(function(d){
       var key = qbDateKey(d);
-      var chip = document.createElement('div');
+      var chip = document.createElement('button');
+      chip.type = 'button';
       chip.className = 'qb-date-chip';
+      chip.dataset.day = key;
+      chip.setAttribute('aria-pressed', String(key === QB.date));
+      chip.setAttribute('aria-label', d.toLocaleDateString('ru-RU', { weekday:'long', day:'numeric', month:'long' }));
       chip.dataset.active = (key === QB.date).toString();
       if(key === QB.date) activeChip = chip;
-      chip.innerHTML = '<div class="qb-date-day">'+QB_DAY_NAMES[d.getDay()]+'</div><div class="qb-date-num">'+d.getDate()+'</div>';
+      chip.innerHTML = '<div class="qb-date-day">'+(key === todayKey ? 'сегодня' : QB_DAY_NAMES[d.getDay()])+'</div><div class="qb-date-num">'+d.getDate()+'</div>';
       chip.addEventListener('click', function(){
         if(key === QB.date) return;
         QB.date = key;
@@ -6861,7 +7030,89 @@ var PF = (function(){
       });
       row.appendChild(chip);
     });
+    qbMarkDays();
     qbScrollChipIntoView(row, activeChip);
+  }
+  // Точка под числом — в этот день есть брони (по списку из overview).
+  function qbMarkDays(){
+    var has = {};
+    lastBookings.forEach(function(b){ if(DETAIL_STATUSES[b.status]) has[b.date] = 1; });
+    $('qbDateRow').querySelectorAll('.qb-date-chip').forEach(function(c){ c.dataset.has = String(!!has[c.dataset.day]); });
+  }
+  // Выбрать любую дату (поле в панели): лента перестраивается на её месяц.
+  function qbGoDate(key){
+    var p = key.split('-').map(Number), today = qbToday();
+    var first = p[0] === today.getFullYear() && p[1] - 1 === today.getMonth() ? today : new Date(p[0], p[1] - 1, 1);
+    QB.dates = qbBuildDatesForMonthWindow(first);
+    QB.date = key;
+    qbRenderMonths();
+    qbRenderDates();
+    return qbRefresh();
+  }
+  // Шапка дня: «Сегодня, 4 ноября» и счётчики этого дня.
+  function qbRenderTop(){
+    if(!QB.date) return;
+    var d = new Date(QB.date + 'T00:00:00'), diff = Math.round((d - qbToday()) / 86400000);
+    var wd = d.toLocaleDateString('ru-RU', { weekday:'long' });
+    $('qbTitle').textContent = (diff === 0 ? 'Сегодня' : diff === 1 ? 'Завтра' : wd.charAt(0).toUpperCase() + wd.slice(1)) + ', ' + dateLabel(QB.date);
+    var list = qbDayList(), n = list.length, wait = list.filter(function(b){ return b.status === 'pending'; }).length, free = 0;
+    var r = QBG_RANGE();
+    QB.halls.forEach(function(h){ for(var i = r.start; i < r.end; i++) if(qbCellState(h.id, i) === 'free') free += QB.slotMin; });
+    free = Math.round(free / 30) / 2;
+    var part = function(v, t){ return '<span><b>' + String(v).replace('.', ',') + '</b> ' + t + '</span>'; };
+    $('qbCounts').innerHTML = part(n, plural(n, 'бронь', 'брони', 'броней'))
+      + (wait ? part(wait, plural(wait, 'ждёт', 'ждут', 'ждут') + ' ответа') : '')
+      + part(free, free % 1 ? 'свободного часа' : plural(free, 'свободный час', 'свободных часа', 'свободных часов'));
+  }
+  function qbDayList(){
+    var src = Array.isArray(QB.dayBookings) ? QB.dayBookings : lastBookings;
+    return src.filter(function(b){ return b.date === QB.date && DETAIL_STATUSES[b.status]; });
+  }
+  // Заявки, которые ждут решения, — ближайшие три карточками, остальные — в списке броней.
+  var QB_PEND_SHOWN = 3;
+  var BK_TOAST = { confirm:'Бронь подтверждена', decline:'Заявка отклонена', cancel:'Бронь отменена', 'no-show':'Отмечено: клиент не пришёл' };
+  function qbHoldLabel(iso){
+    if(!iso || isNaN(new Date(iso))) return '';
+    var d = new Date(iso), o = { timeZone:QB.tz };
+    var day = d.toLocaleDateString('en-CA', o);
+    var t = d.toLocaleTimeString('ru-RU', { timeZone:QB.tz, hour:'2-digit', minute:'2-digit' });
+    return 'ответьте до ' + (day === qbWallClock().date ? '' : dateLabel(day) + ', ') + t;
+  }
+  function qbRenderPending(list, total){
+    var box = $('qbPend');
+    box.hidden = !list.length;
+    box.innerHTML = '';
+    list.slice().sort(function(a, b){ return a.date !== b.date ? (a.date < b.date ? -1 : 1) : a.start - b.start; })
+      .slice(0, QB_PEND_SHOWN).forEach(function(b){
+        var card = document.createElement('div'), hall = (HALLS_BY_ID[b.hallId] || {}).name || '';
+        card.className = 'qb-pend-c';
+        card.innerHTML = '<div><div class="qb-pend-cap">Ждёт подтверждения</div><div class="qb-pend-n">' + esc(b.name || '—') + '</div>'
+          + '<div class="qb-pend-t">' + [hall ? esc(hall) : '', b.date === qbWallClock().date ? '' : esc(dateLabel(b.date)), minLabel(b.start) + '–' + minLabel(b.end), esc(qbHoldLabel(b.holdExpiresAt))].filter(Boolean).join(' · ') + '</div>'
+          + (b.customerTelegramId ? '' : '<div class="qb-pend-w">Клиент без Telegram — сообщите ответ по телефону' + (b.phone ? ' ' + telHtml(b.phone) : '') + '</div>')
+          + '<div class="note"></div></div><div class="qb-pend-b"><button class="btn ghost" type="button" data-a="decline">Отклонить</button><button class="btn primary" type="button" data-a="confirm">Подтвердить</button></div>';
+        card.querySelectorAll('[data-a]').forEach(function(btn){
+          btn.addEventListener('click', function(){
+            var bs = card.querySelectorAll('button');
+            bs.forEach(function(x){ x.disabled = true; });
+            api('POST', '/admin/bookings/' + b.id + '/' + btn.dataset.a).then(function(){
+              pmToast(BK_TOAST[btn.dataset.a]);
+              return load().then(qbSyncGrid);
+            }).catch(function(e){ bs.forEach(function(x){ x.disabled = false; }); flash(card.querySelector('.note'), e.message); });
+          });
+        });
+        box.appendChild(card);
+      });
+    var rest = Math.max(total, list.length) - Math.min(list.length, QB_PEND_SHOWN);
+    if(rest > 0 && list.length){
+      var more = document.createElement('button');
+      more.type = 'button'; more.className = 'btn ghost small qb-pend-more';
+      more.textContent = 'Ещё ' + rest + ' ' + plural(rest, 'заявка', 'заявки', 'заявок');
+      more.addEventListener('click', function(){
+        dashPendingOnly = true; renderBookings(lastBookings);
+        $('sec-dashboard').scrollIntoView({ behavior:'smooth', block:'start' });
+      });
+      box.appendChild(more);
+    }
   }
   function qbRenderMonths(){
     var row = $('qbMonthRow');
@@ -6872,8 +7123,10 @@ var PF = (function(){
     row.innerHTML = '';
     months.forEach(function(m, i){
       var isActive = !!anchor && anchor.getFullYear() === m.getFullYear() && anchor.getMonth() === m.getMonth();
-      var chip = document.createElement('div');
+      var chip = document.createElement('button');
+      chip.type = 'button';
       chip.className = 'qb-month-chip';
+      chip.setAttribute('aria-pressed', String(isActive));
       chip.dataset.active = isActive.toString();
       chip.textContent = qbMonthLabel(m, m.getFullYear() !== today.getFullYear());
       chip.addEventListener('click', function(){
@@ -6934,13 +7187,14 @@ var PF = (function(){
   // попадание пальцем и жест — общий модуль сетки PGrid (_dev/timegrid.js, тот же,
   // что в мини-аппе). Здесь — что знает только кабинет: залы, занятость, минимумы,
   // шаги, перенос брони (зал зафиксирован, пакет — только целиком) и тап по брони.
+  function QBG_RANGE(){
+    var w = qbGridWindow(QB.date);
+    return { start: Math.floor(w.start*60/QB.slotMin), end: Math.ceil(w.end*60/QB.slotMin) };
+  }
   var QBG = PGrid.create({
-    el: $('qbGrid'), cls: 'qb', hourSel: '.qb-time', hourPx: 38,
+    el: $('qbGrid'), cls: 'qb', axis: 'x',
     slotMin: function(){ return QB.slotMin; },
-    range: function(){
-      var w = qbGridWindow(QB.date);
-      return { start: Math.floor(w.start*60/QB.slotMin), end: Math.ceil(w.end*60/QB.slotMin) };
-    },
+    range: QBG_RANGE,
     cols: function(){ return QB.halls.map(function(h){ return h.id; }); },
     free: function(hallId, slot){ return qbCellState(hallId, slot) === 'free'; },
     startK: qbStepK, durK: qbDurK,
@@ -6951,9 +7205,15 @@ var PF = (function(){
     fixedLen: function(){ return (QB.reschedule && QB.reschedule.pkgSlots) || null; }, fixedExact: true,
     // Перенос не меняет зал — сервер его и не принимает (только date/start/end).
     lockCol: function(){ return QB.reschedule ? QB.reschedule.hallId : null; },
-    label: function(s){ return minLabel(s.start*QB.slotMin) + '–' + minLabel(s.end*QB.slotMin); },
+    label: function(s){ return minLabel(s.start*QB.slotMin) + '–<wbr>' + minLabel(s.end*QB.slotMin); },
+    autoScroll: { x: function(){ return $('qbGridScroll'); } },
     handle: function(){ return !(QB.reschedule && QB.reschedule.pkgSlots); },
-    onChange: function(){ qbRenderHint(); },
+    // Тап по свободному времени открывает панель брони с этим пространством и
+    // часом; при переносе выбор остаётся на сетке, ниже — кнопка «Перенести».
+    onChange: function(kind){
+      if(kind === 'tap' && !QB.reschedule) return qpOpen('book', QB.sel.key, QB.sel.start * QB.slotMin, (QB.sel.end - QB.sel.start) * QB.slotMin);
+      qbRenderHint();
+    },
     // Тап по брони — её детали (долгий тап — перенос, QBD ниже).
     beforeTap: function(e){
       var blk = e.target && e.target.closest ? e.target.closest('.qb-booked') : null;
@@ -7011,11 +7271,9 @@ var PF = (function(){
     out.fullDayDiscountPct = Number.isInteger(p.fullDayDiscountPct) ? p.fullDayDiscountPct : null;
     return out;
   }
-  function qbPrice(){
-    var hall = qbHall();
+  function qbPrice(hall, start, end){
     if(!hall) return 0;
     hall = qbPricedHall(hall);
-    var start = QB.sel.start*QB.slotMin, end = QB.sel.end*QB.slotMin;
     var rules = Array.isArray(hall.priceRules) ? hall.priceRules : [];
     var base;
     if(!rules.length){ base = hall.rate * (end-start)/60; }
@@ -7039,60 +7297,53 @@ var PF = (function(){
   }
 
   function qbRenderGrid(){
+    qbRenderTop();
     var headEl = $('qbGridHead');
     var wrap = $('qbGrid');
     if(!QB.halls.length){ headEl.innerHTML=''; wrap.innerHTML = '<div class="qb-empty">Нет активных пространств.</div>'; qbRenderHint(); return; }
     if(!QB.date){ headEl.innerHTML=''; wrap.innerHTML = ''; qbRenderHint(); return; }
     var w = qbGridWindow(QB.date);
     var start = Math.floor(w.start*60/QB.slotMin), end = Math.ceil(w.end*60/QB.slotMin);
-    if(end <= start){ headEl.innerHTML=''; wrap.innerHTML = '<div class="qb-empty">В этот день площадка не работает.</div>'; qbRenderHint(); return; }
-    var tpl = '44px repeat('+QB.halls.length+', minmax(88px,1fr))';
+    if(end <= start){ headEl.innerHTML=''; wrap.innerHTML = '<div class="qb-empty">В этот день площадка не работает. Часы работы — в разделе «Площадка».</div>'; qbRenderHint(); return; }
+    // Время идёт вправо, строка — пространство. Ширина часа — --qb-hour (на телефоне
+    // сетка шире экрана и прокручивается вбок), имена — первый липкий столбец.
+    var SPR = Math.max(1, Math.round(60 / QB.slotMin)), n = end - start;
+    var tpl = 'var(--qb-name) repeat(' + n + ', minmax(calc(var(--qb-hour) / ' + SPR + '), 1fr))';
     headEl.style.gridTemplateColumns = tpl;
     wrap.style.gridTemplateColumns = tpl;
-    // Шапка (залы) — отдельный грид вне горизонтального скролла, см. CSS-
-    // комментарий у .qb-grid-outer. Явная grid-column не нужна (одна строка,
-    // авто-расстановка безопасна — конфликтует только с .qb-booked ниже,
-    // а он в ДРУГОМ гриде), но выставляем для единообразия с телом.
-    var headHtml = '<div class="qb-corner" style="grid-column:1;grid-row:1"></div>';
-    QB.halls.forEach(function(h, idx){
-      headHtml += '<div class="qb-head" style="grid-column:'+(idx+2)+';grid-row:1">'+esc(h.name)+'</div>';
-    });
+    wrap.style.minWidth = 'calc(var(--qb-name) + ' + (n / SPR) + ' * var(--qb-hour))';
+    var i, headHtml = '<div class="qb-corner" style="grid-column:1;grid-row:1"></div>';
+    for(i = start; i < end; i += SPR) headHtml += '<div class="qb-hour" style="grid-column:'+(i-start+2)+' / span '+Math.min(SPR, end-i)+';grid-row:1">'+Math.floor(i*QB.slotMin/60)+'</div>';
     headEl.innerHTML = headHtml;
     // Явные grid-column/grid-row на КАЖДОМ элементе тела, включая .qb-booked
     // ниже, — без единого авто-расставленного элемента конфликт, что ломал
     // сетку раньше (авто-элемент съезжал, если его ячейка уже занята
     // explicit-элементом), структурно невозможен.
-    var SPR = Math.max(1, Math.round(60 / QB.slotMin));
-    wrap.style.gridTemplateRows = 'repeat(' + (end - start) + ', ' + (38 / SPR) + 'px)';
-    var flush = function(slotAbs){ return (slotAbs % SPR) ? ' flush' : ''; };
-    var states = {};
+    wrap.style.gridTemplateRows = '';
+    var at = function(row, a, b){ return 'grid-row:' + row + ';grid-column:' + (a - start + 2) + ' / ' + (b - start + 2); };
+    var states = {}, dayList = qbDayList(), html = '';
     QB.halls.forEach(function(h){ var a = []; for(var i=start;i<end;i++) a.push(qbCellState(h.id, i)); states[h.id] = a; });
-    var html = '';
-    for(var i=start;i<end;i+=SPR){
-      var row = i-start+1, span = Math.min(SPR, end - i);
-      html += '<div class="qb-time" style="grid-column:1;grid-row:'+row+' / span '+span+'">'+minLabel(i*QB.slotMin)+'</div>';
-      QB.halls.forEach(function(h, idx){
-        var part = states[h.id].slice(i - start, i - start + span);
-        var agg = part.every(function(x){ return x === part[0]; }) ? part[0] : 'mixed';
-        html += '<div class="qb-cell" style="grid-column:'+(idx+2)+';grid-row:'+row+' / span '+span+'" data-hall="'+esc(h.id)+'" data-col="'+esc(h.id)+'" data-slot="'+i+'" data-agg="'+agg+'"></div>';
-      });
-    }
-    // Прошедшее и нерабочее время — штриховкой, одним блоком на отрезок.
     QB.halls.forEach(function(h, idx){
-      var col = states[h.id], rs = -1;
-      for(var k=0;k<=col.length;k++){
+      var row = idx + 1, col = states[h.id], cnt = dayList.filter(function(b){ return b.hallId === h.id; }).length;
+      var off = !col.some(function(x){ return x !== 'closed'; });
+      html += '<div class="qb-name" style="grid-column:1;grid-row:'+row+'"><b>'+esc(h.name)+'</b><span>'
+        + (cnt ? cnt + ' ' + plural(cnt, 'бронь', 'брони', 'броней') : off ? 'не работает' : 'нет броней') + '</span></div>';
+      for(var i = start; i < end; i += SPR){
+        var to = Math.min(end, i + SPR), part = col.slice(i - start, to - start);
+        var agg = part.every(function(x){ return x === part[0]; }) ? part[0] : 'mixed';
+        html += '<div class="qb-cell" style="'+at(row, i, to)+'" data-hall="'+esc(h.id)+'" data-col="'+esc(h.id)+'" data-slot="'+i+'" data-agg="'+agg+'"></div>';
+      }
+      // Прошедшее и нерабочее время — штриховкой, одним блоком на отрезок.
+      for(var k = 0, rs = -1; k <= col.length; k++){
         var on = k < col.length && (col[k] === 'past' || col[k] === 'closed');
         if(on && rs < 0) rs = k;
-        if(!on && rs >= 0){ html += '<div class="qb-off'+flush(start + k)+'" style="grid-column:'+(idx+2)+';grid-row:'+(rs+1)+' / '+(k+1)+'"></div>'; rs = -1; }
+        if(!on && rs >= 0){ html += '<div class="qb-off" style="'+at(row, start + rs, start + k)+'"></div>'; rs = -1; }
       }
     });
-    // Выбор — один блок с временем и ручкой снизу (у пакета при переносе ручки нет).
+    // Выбор — один блок с временем и ручкой справа (у пакета при переносе ручки нет).
     html += QBG.blockHtml();
     // Занятость сливается в один прямоугольник на бронь/блокировку (а не
-    // заливка отдельных ячеек) — цвет по статусу: подтверждена/завершена —
-    // зелёный, ожидает подтверждения — жёлтый, блокировка/внешний календарь —
-    // нейтральный серый. Явная позиция поверх той же сетки — безопасно
-    // (см. комментарий выше), клик открывает «Детали брони».
+    // заливка отдельных ячеек) — вид по статусу, клик открывает «Детали брони».
     QB.halls.forEach(function(h, idx){
       (QB.busy[h.id] || []).forEach(function(iv){
         var s0 = Math.max(start, Math.floor(iv.start / QB.slotMin));
@@ -7101,17 +7352,17 @@ var PF = (function(){
         var info = qbFindDetail(h.id, iv.start, iv.end);
         var statusKey = info.kind === 'booking' ? info.data.status : info.kind;
         var title = info.kind === 'booking' ? (info.data.name || 'Бронь')
-          : info.kind === 'block' ? (info.data.note || 'Блокировка') : 'Занято';
+          : info.kind === 'block' ? (info.data.note || 'Закрыто') : 'Занято';
         var span = (info.kind === 'booking' || info.kind === 'block') ? info.data : iv;
-        html += '<div class="qb-booked'+flush(e0)+'" data-status="'+esc(statusKey)+'" data-rows="'+(e0-s0 <= SPR ? 1 : 2)+'" data-hall="'+esc(h.id)+'"'
+        html += '<div class="qb-booked" data-status="'+esc(statusKey)+'" data-hall="'+esc(h.id)+'"'
           + ' data-start="'+iv.start+'" data-end="'+iv.end+'"'
           + ' title="'+esc(title)+' · '+minLabel(span.start)+'–'+minLabel(span.end)+'"'
-          + ' style="grid-column:'+(idx+2)+';grid-row:'+(s0-start+1)+' / '+(e0-start+1)+'">'
+          + ' style="'+at(idx + 1, s0, e0)+'">'
           + '<b>'+esc(title)+'</b><span>'+minLabel(span.start)+'–'+minLabel(span.end)+'</span></div>';
         if(iv.prep > 0){
           var p0 = Math.max(start, Math.floor(iv.end / QB.slotMin)), p1 = Math.min(end, Math.ceil((iv.end + iv.prep) / QB.slotMin));
           if(p1 > p0) html += '<div class="qb-prep" aria-hidden="true" title="Подготовка · '+minLabel(iv.end)+'–'+minLabel(Math.min(1440, iv.end + iv.prep))+'"'
-            + ' style="grid-column:'+(idx+2)+';grid-row:'+(p0-start+1)+' / '+(p1-start+1)+'"><span>подготовка</span></div>';
+            + ' style="'+at(idx + 1, p0, p1)+'"></div>';
         }
       });
     });
@@ -7121,8 +7372,25 @@ var PF = (function(){
     // разойтись на пиксель) — тот же приём, что в клиентском renderGrid().
     headEl.style.width = wrap.getBoundingClientRect().width + 'px';
     qbSyncHeadMax();
+    qbRenderNow();
+    // На телефоне день шире экрана: сегодня сразу показываем текущий час.
+    if(QB.scrolledFor !== QB.date && wrap.offsetWidth){
+      QB.scrolledFor = QB.date;
+      var now = $('qbGrid').querySelector('.qb-now'), sc = $('qbGridScroll');
+      sc.scrollLeft = now ? Math.max(0, now.offsetLeft - sc.clientWidth * .5) : 0;
+    }
     qbRenderHint();
   }
+  // «Сейчас» — тонкая линия через все строки и время в шкале часов.
+  function qbRenderNow(){
+    var head = $('qbGridHead'), wrap = $('qbGrid'), now = qbWallClock(), r = QBG_RANGE(), x = now.minutes / QB.slotMin;
+    [head, wrap].forEach(function(el){ var o = el.querySelector('.qb-now'); if(o) o.remove(); });
+    if(QB.date !== now.date || x < r.start || x >= r.end || !wrap.querySelector('.qb-cell')) return;
+    var col = Math.floor(x) - r.start + 2, off = ((x % 1) * 100).toFixed(1) + '%';
+    wrap.insertAdjacentHTML('beforeend', '<div class="qb-now" aria-hidden="true" style="grid-column:'+col+';grid-row:1 / span '+QB.halls.length+';margin-left:'+off+'"></div>');
+    head.insertAdjacentHTML('beforeend', '<div class="qb-now" style="grid-column:'+col+';grid-row:1;margin-left:'+off+'"><span>'+minLabel(now.minutes)+'</span></div>');
+  }
+  setInterval(function(){ if(!document.hidden && QB.date && !$('app').hidden) qbRenderNow(); }, 60000);
   // Блок выбора переставляется на месте, без пересборки сетки (PGrid.renderBlock).
   function qbRenderSel(animate){ QBG.renderBlock(animate); qbRenderHint(); }
   // Сопоставляем занятый интервал (из QB.busy — /availability, минуты от
@@ -7219,6 +7487,7 @@ var PF = (function(){
         btn.disabled = true;
         api('DELETE', '/admin/blocks/' + encodeURIComponent(blk.batchId)).then(function(){
           qbCloseDetail();
+          pmToast('Время снова доступно для брони');
           return loadBlocks().then(qbSyncGrid);
         }).catch(function(e){
           btn.disabled = false;
@@ -7248,6 +7517,7 @@ var PF = (function(){
           var url = a.p === 'cancel' ? '/bookings/' + b.id + '/cancel' : '/admin/bookings/' + b.id + '/' + a.p;
           api('POST', url, by ? { by: by } : undefined).then(function(){
             qbCloseDetail();
+            if(BK_TOAST[a.p]) pmToast(BK_TOAST[a.p]);
             return load().then(qbSyncGrid);
           }).catch(function(e){
             qbRenderDetailActions(info);
@@ -7276,13 +7546,12 @@ var PF = (function(){
     // тоже уместен: это ровно тот же «назад к списку».
     if(!$('clDetailView').hidden) return clClose();
     if(!$('bcModal').hidden) return bcClose();
-    if(!$('blkQuickModal').hidden) return blkCloseQuick();
     if(!$('qbFormModal').hidden) return qbCloseForm();
     if(!$('qbDetailModal').hidden) return qbCloseDetail();
   });
   // Клик мимо сетки снимает выделение времени. Исключения — то, что с этим
-  // выделением работает: сама сетка, липкая сводка с кнопкой «Далее» и обе
-  // модалки. Ленту дат не исключаем намеренно: смена даты и так сбрасывает
+  // выделением работает: сама сетка, липкая сводка переноса, панель брони и
+  // окна. Ленту дат не исключаем намеренно: смена даты и так сбрасывает
   // выбор (qbRefresh), выделение принадлежит конкретному дню.
   // ФАЗА ПЕРЕХВАТА (третий аргумент true) — обязательно: клик по ячейке
   // приводит к qbRenderGrid(), который переписывает innerHTML сетки, и на
@@ -7294,7 +7563,7 @@ var PF = (function(){
     if(!t || !t.closest) return;
     if(t.closest('#qbGrid') || t.closest('#qbBar')
        || t.closest('#qbFormModal') || t.closest('#qbDetailModal')
-       || t.closest('#bcModal') || t.closest('#blkQuickModal')) return;
+       || t.closest('#bcModal')) return;
     qbClearSel();
     qbRenderSel();
   }, true);
@@ -7306,69 +7575,21 @@ var PF = (function(){
     return dateLabel(QB.date) + ' · '
       + minLabel(QB.sel.start*QB.slotMin) + '–' + minLabel(QB.sel.end*QB.slotMin);
   }
-  // Пока время не выбрано — подсказка в потоке под сеткой. Как только выбор
-  // стал валидным, сводка уезжает в липкую панель внизу: на телефоне она
-  // раньше оказывалась ниже экрана, и было не видно ни цены, ни кнопки.
+  // Перенос брони: липкая полоса внизу — что делать, а как только новое время
+  // выбрано — оно само и кнопка «Перенести». Новая бронь и закрытие времени
+  // живут в панели справа (QP), им полоса не нужна.
   function qbRenderHint(){
-    var hint = $('qbHint'), bar = $('qbBar'), sum = $('qbBarSum'), next = $('qbNext'), block = $('qbBlock');
-    // Блокировка — не перенос: во время переноса кнопки быть не должно, это
-    // отдельный режим той же сетки без клиента и цены.
-    var canBlock = !QB.reschedule;
-    if(!qbSelectionUsable()){
-      bar.hidden = true;
-      bar.classList.remove('qb-bar-in');
-      QB.barOn = false;
-      hint.textContent = QB.reschedule
-        ? (QB.reschedule.pkgSlots
-            ? 'Пакет переносится целиком — выберите начало на сетке'
-            : (qbSelectionPending() ? 'Короче минимальной брони — потяните нижний край'
-               : 'Выберите новое время в пространстве «' + QB.reschedule.hallName + '»'))
-        // В обычном режиме подсказки в покое нет — сетка говорит сама за себя.
-        // «Вторая точка» остаётся: это уже начатое действие, на нём без
-        // подсказки непонятно, почему бронь ещё не готова. Сама подсказка —
-        // только про бронь: для блокировки готового чипа уже достаточно, и
-        // как только выбор станет непустым, ниже появится сводка с кнопкой.
-        : (qbSelectionPending() ? 'Короче минимальной брони — потяните нижний край' : '');
-      return;
-    }
-    hint.textContent = '';
-    block.hidden = true;
-    if(QB.reschedule){
-      // Перенос — режим без блокировки, и «Далее» тут вообще не участвует:
-      // при невалидной длине (короче пакета) выше уже вернулись раньше.
-      sum.innerHTML = '<div class="qb-sum-row">Новое время для «' + esc(QB.reschedule.name) + '»</div>'
-        + '<div class="qb-sum-total">' + esc(qbWhenLabel()) + ' · ' + qbDurLabel() + '</div>';
-      next.hidden = false;
-      next.disabled = false;
-      next.textContent = 'Перенести';
-    } else if(qbSelectionValid()){
-      var hall = qbHall();
-      // Как сводка внизу клиентского приложения: мелко — что выбрано, крупно —
-      // сколько это стоит.
-      sum.innerHTML = '<div class="qb-sum-row">' + esc(hall.name) + ' · ' + esc(qbWhenLabel()) + '</div>'
-        + '<div class="qb-sum-total">' + qbPrice() + ' ' + CUR + ' · ' + qbDurLabel() + '</div>';
-      next.hidden = false;
-      next.disabled = false;
-      next.innerHTML = 'Далее <span class="ic" aria-hidden="true">→</span>';
-      var cap = qbPricedHall(hall).capacity;
-      $('qbPeople').max = cap;
-      if(parseInt($('qbPeople').value,10) > cap) $('qbPeople').value = cap;
-      block.hidden = !canBlock;
-    } else {
-      // Выбор есть и он свободен, но короче минимальной брони — это ещё не
-      // бронь (там нужна вторая точка), но блокировке минимум не нужен: и
-      // уборка на 30 минут — законный технический простой.
-      var h2 = qbHall();
-      sum.innerHTML = '<div class="qb-sum-row">' + esc(h2.name) + ' · ' + esc(qbWhenLabel()) + '</div>'
-        + '<div class="muted" style="font-size:var(--fs-xs);margin-top:2px">Меньше минимальной брони — доступна только блокировка</div>';
-      next.hidden = true;
-      block.hidden = !canBlock;
-    }
-    // Анимация выезда — только когда панели не было (иначе она переигрывала бы
-    // на каждом добавленном часе).
-    var wasOn = QB.barOn;
-    QB.barOn = true;
-    bar.hidden = false;
+    var rs = QB.reschedule, bar = $('qbBar'), next = $('qbNext'), wasOn = !bar.hidden;
+    $('qbLegend').hidden = $('qbTip').hidden = !QB.halls.length;
+    bar.hidden = !rs;
+    if(!rs) return bar.classList.remove('qb-bar-in');
+    var sel = qbSelectionUsable(), hint = rs.pkgSlots ? 'Пакет переносится целиком — выберите начало на сетке'
+      : qbSelectionPending() ? 'Короче минимальной брони — потяните правый край'
+      : 'Выберите новое время в пространстве «' + rs.hallName + '»';
+    $('qbBarSum').innerHTML = '<div class="qb-sum-row">Переносим: ' + esc(rs.name) + (sel && qbSelectionPending() ? ' · ' + esc(hint) : '') + '</div>'
+      + '<div class="qb-sum-total">' + (sel ? esc(qbWhenLabel()) + ' · ' + qbDurLabel() : esc(hint)) + '</div>';
+    next.disabled = !sel || !qbSelectionValid();
+    next.textContent = 'Перенести';
     if(!wasOn) bar.classList.add('qb-bar-in');
   }
   // ---------- Перенос перетаскиванием: долгий тап (телефон) / зажатая мышь ----------
@@ -7387,7 +7608,7 @@ var PF = (function(){
   // там тащим сразу по первому заметному движению, без задержки.
   var QBD = { pointerId:null, armed:false, timer:null, isMouse:false,
     startX:0, startY:0, lastX:0, lastY:0, hallId:null, booking:null, el:null,
-    durSlots:1 };
+    durSlots:1, grab:0 };   // grab — за какой слот от начала брони взялись
   var QBD_LONGPRESS_MS = 450;
   var QBD_MOVE_CANCEL_PX = 8;   // сенсор: сдвинулись больше — это скролл, не перенос
   var QBD_MOVE_ARM_PX = 4;      // мышь: сдвинулись больше — сразу тащим
@@ -7403,7 +7624,7 @@ var PF = (function(){
     // пальцем просто игнорируем, а не срываем перенос — выбор остаётся на
     // последней валидной клетке.
     if(!hit || hit.key !== QBD.hallId) return;
-    var k = qbStepK(hit.key), slot = Math.floor(hit.slot / k) * k;   // начало — по шагу зала
+    var k = qbStepK(hit.key), slot = Math.floor((hit.slot - QBD.grab) / k) * k;   // начало — по шагу зала
     if(qbHasSel() && QB.sel.start === slot && QB.sel.end === slot + QBD.durSlots) return;
     if(qbSetSel(hit.key, slot, slot + QBD.durSlots)) qbRenderSel(true);
   }
@@ -7424,6 +7645,8 @@ var PF = (function(){
     }
     QBD.durSlots = QB.reschedule.pkgSlots
       || Math.max(1, Math.round((QBD.booking.end - QBD.booking.start) / QB.slotMin));
+    var h0 = QBG.slotAt(QBD.startX, QBD.startY);
+    QBD.grab = h0 ? Math.max(0, Math.min(QBD.durSlots - 1, h0.slot - Math.floor(QBD.booking.start / QB.slotMin))) : 0;
     try{ $('qbGridScroll').setPointerCapture(QBD.pointerId); }catch(err){}
     qbDragUpdate(QBD.lastX, QBD.lastY);
   }
@@ -7484,6 +7707,8 @@ var PF = (function(){
   $('qbGridScroll').addEventListener('pointermove', qbDragMove, { passive:false });
   $('qbGridScroll').addEventListener('pointerup', qbDragEnd);
   $('qbGridScroll').addEventListener('pointercancel', qbDragEnd);
+  // Долгий тап сработал — дальше палец несёт бронь, а не прокручивает сетку.
+  $('qbGridScroll').addEventListener('touchmove', function(e){ if(QBD.armed && e.cancelable) e.preventDefault(); }, { passive:false });
   // Шапка (залы) живёт вне горизонтального скроллера — синхронизируем её
   // положение вручную при скролле тела (тот же приём, что в клиентском
   // index.html: gridScrollEl.addEventListener('scroll', ...)).
@@ -7555,11 +7780,7 @@ var PF = (function(){
   }
   // Перенос — режим той же сетки: данные клиента для него не нужны (модалку
   // не открываем), а кнопка липкой сводки становится «Перенести» — см.
-  // qbRenderHint. Здесь остаётся только кнопка выхода из режима, и она в
-  // потоке, а не в сводке: выйти нужно уметь и когда ничего не выбрано.
-  function qbSetRescheduleUi(on){
-    $('qbRescheduleCancel').hidden = !on;
-  }
+  // qbRenderHint; там же — выход из режима.
   // opts.fromDrag — вход через перетаскивание (см. QBD ниже): жест уже идёт
   // прямо на этой сетке, поэтому здесь нельзя ни перескраллить страницу
   // (увела бы бронь из-под пальца), ни ждать сетевой перезапрос (пока он не
@@ -7582,7 +7803,7 @@ var PF = (function(){
       lenSlots: Math.max(1, Math.round((booking.end - booking.start) / QB.slotMin)),
     };
     qbClearSel();
-    qbSetRescheduleUi(true);
+    qbRenderHint();
     if(opts.fromDrag){
       if(QB.date === booking.date){
         var list = QB.busy[hallId];
@@ -7597,12 +7818,12 @@ var PF = (function(){
     }
     qbCloseDetail();
     qbSyncGrid();
-    $('sec-quickbook').scrollIntoView({ behavior:'smooth', block:'start' });
+    $('qbMonthRow').scrollIntoView({ behavior:'smooth', block:'start' });   // к дням и сетке, мимо заявок
   }
   function qbExitReschedule(){
     QB.reschedule = null;
     qbClearSel();
-    qbSetRescheduleUi(false);
+    qbRenderHint();
     qbSyncGrid();
   }
   $('qbRescheduleCancel').addEventListener('click', qbExitReschedule);
@@ -7612,7 +7833,7 @@ var PF = (function(){
     var payload = { date: QB.date, start: QB.sel.start*QB.slotMin, end: QB.sel.end*QB.slotMin };
     var btn = $('qbNext'); btn.disabled = true; btn.textContent = 'Переносим…';
     api('POST', '/bookings/' + id + '/reschedule', payload).then(function(){
-      flash($('qbNote'), 'Бронь перенесена', true);
+      pmToast('Бронь перенесена');
       qbExitReschedule();
       // load() обновит lastBookings/dayBookings ДО перерисовки — иначе
       // прямоугольник на новом месте на миг покажется серым «внешний
@@ -7669,154 +7890,271 @@ var PF = (function(){
       .then(qbShowClient).catch(function(){ /* 404 — просто незнакомый номер */ });
   }
 
-  // ---------- модалка данных клиента ----------
-  // Цена зависит от числа людей (0054) — в форме пересчитываем по вводу.
-  // Строка сводки в форме: пространство, назначение, время, длительность, цена.
-  function qbFormSumText(){
-    var hall = qbHall();
-    return hall.name + (QB.purpose ? ' · ' + purposeLabel(QB.purpose) : '') + ' · ' + qbWhenLabel()
-      + ' · ' + qbDurLabel() + ' · ' + qbPrice() + ' ' + CUR;
+  // ---------- Панель справа: бронь по звонку / закрыть время ----------
+  // QP.s — что выбрано: { mode:'book'|'block', hall: id или 'all', start, dur } в минутах,
+  // дата — QB.date (та же, что у сетки). Пока время свободно, выбор виден и на сетке.
+  // Закрытое время — не бронь: нет клиента, цены и минимума, шаг — 30 минут (как на
+  // сервере), можно сразу все пространства и весь день.
+  var QP = { s:null, tried:false };
+  var BLK_REASONS = ['Уборка', 'Подкраска', 'Ремонт', 'Своя съёмка', 'Бронь мимо платформы'];
+  function qpHall(){ return QP.s && QP.s.hall !== 'all' ? qbHallById(QP.s.hall) : null; }
+  function qpDurText(m){ return (m >= 60 ? Math.floor(m / 60) + ' ч' : '') + (m % 60 ? (m >= 60 ? ' ' : '') + (m % 60) + ' мин' : ''); }
+  // Правила шага и границ для текущего режима и пространства.
+  function qpRules(){
+    var s = QP.s, h = qpHall();
+    if(s.mode === 'block' || !h) return { a:0, b:1440, step:30, dstep:30, min:30, max:1440 };
+    var w = qbDayWindow(QB.date, h), open = w.end > w.start, step = qbHallStep(h);
+    return { a:open ? w.start * 60 : 0, b:open ? w.end * 60 : 1440, step:step, dstep:qbHallDurStep(h),
+      min:qbMinSlots(h, Math.floor(s.start / QB.slotMin)) * QB.slotMin, max:480 };
   }
+  // Подгоняет начало и длительность под шаги, минимум и часы работы.
+  function qpNorm(){
+    var s = QP.s, r = qpRules();
+    s.start = Math.max(r.a, Math.min(Math.floor(s.start / r.step) * r.step, Math.floor((r.b - Math.min(r.min, r.b - r.a)) / r.step) * r.step));
+    r = qpRules();   // минимум зависит от часа начала
+    var top = Math.min(r.max, r.b - s.start);
+    s.dur = Math.min(Math.max(s.dur, r.min), Math.max(top, r.min));
+    s.dur = r.min + Math.round((s.dur - r.min) / r.dstep) * r.dstep;
+    while(s.dur > top && s.dur - r.dstep >= r.min) s.dur -= r.dstep;
+  }
+  // Что мешает: у брони — ошибка, у закрытия — только предупреждение про брони на это время.
+  function qpBusyText(hallId, iv){
+    var d = qbFindDetail(hallId, iv.start, iv.end), x = d.data || iv;
+    return (d.kind === 'booking' ? (d.data.name || 'бронь') : d.kind === 'block' ? (d.data.note || 'закрыто') : 'внешний календарь')
+      + ', ' + minLabel(x.start) + '–' + minLabel(x.end);
+  }
+  function qpProblem(){
+    var s = QP.s, h = qpHall(), a = s.start, b = s.start + s.dur;
+    if(!h) return 'Выберите пространство';
+    var st = {};
+    for(var m = a; m < b; m += QB.slotMin) st[qbCellState(h.id, Math.floor(m / QB.slotMin))] = 1;
+    if(st.busy){
+      var mine = qbMyPrep(h.id), hit = (QB.busy[h.id] || []).filter(function(iv){ return a < iv.end + (iv.prep || 0) && b + mine > iv.start; })[0];
+      if(hit){
+        var direct = a < hit.end && b > hit.start;
+        return direct ? 'Это время занято: ' + qpBusyText(h.id, hit)
+          : 'Нужно время на подготовку рядом с бронью: ' + qpBusyText(h.id, hit);
+      }
+      return 'Это время занято';
+    }
+    if(st.closed) return 'В это время пространство не работает';
+    if(st.past) return 'Это время уже прошло';
+    return '';
+  }
+  function qpOverlaps(){
+    var s = QP.s, a = s.start, b = a + s.dur, out = [];
+    QB.halls.forEach(function(h){
+      if(s.hall !== 'all' && s.hall !== h.id) return;
+      (QB.busy[h.id] || []).forEach(function(iv){
+        if(a < iv.end && b > iv.start && qbFindDetail(h.id, iv.start, iv.end).kind === 'booking') out.push(qpBusyText(h.id, iv));
+      });
+    });
+    return out;
+  }
+  function qpRender(){
+    var s = QP.s; if(!s) return;
+    qpNorm();
+    var book = s.mode === 'book', h = qpHall(), r = qpRules();
+    $('qpTitle').textContent = book ? 'Бронь по звонку' : 'Закрыть время';
+    $('qpMode').querySelectorAll('button').forEach(function(b){ var on = b.dataset.m === s.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    $('qpBook').hidden = !book; $('qpClose').hidden = book; $('qpAllDay').hidden = book;
+    $('qpHalls').innerHTML = (book ? [] : [{ id:'all', name:'Все пространства' }]).concat(QB.halls).map(function(x){
+      return '<button type="button" class="chip-tog' + (x.id === s.hall ? ' on' : '') + '" data-h="' + esc(x.id) + '" aria-pressed="' + (x.id === s.hall) + '">' + esc(x.name) + '</button>';
+    }).join('');
+    $('qpDate').value = QB.date;
+    $('qpDate').min = qbWallClock().date;
+    var opt = function(v, t, cur){ return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + t + '</option>'; };
+    var html = '', v;
+    for(v = r.a; v + Math.min(r.min, r.b - r.a) <= r.b; v += r.step) html += opt(v, minLabel(v), s.start);
+    $('qpStart').innerHTML = html;
+    html = '';
+    var top = Math.max(r.min, Math.min(r.max, r.b - s.start));
+    for(v = r.min; v <= top; v += r.dstep) html += opt(v, qpDurText(v), s.dur);
+    $('qpDur').innerHTML = html;
+    [['start', $('qpStart')], ['dur', $('qpDur')]].forEach(function(x){
+      var i = x[1].selectedIndex, n = x[1].options.length;
+      $('qbFormModal').querySelector('[data-stp="' + x[0] + '"][data-d="-1"]').disabled = i <= 0;
+      $('qbFormModal').querySelector('[data-stp="' + x[0] + '"][data-d="1"]').disabled = i >= n - 1;
+    });
+    if(book){
+      qbRenderPurposes();
+      var cap = h ? qbPricedHall(h).capacity : null;
+      if(cap){ $('qbPeople').max = cap; if(parseInt($('qbPeople').value, 10) > cap) $('qbPeople').value = cap; }
+    } else {
+      blkRenderReasonChips();
+      var over = qpOverlaps();
+      $('qpOver').textContent = over.length ? 'На это время уже есть ' + plural(over.length, 'бронь', 'брони', 'брони') + ': ' + over.slice(0, 3).join('; ') + (over.length > 3 ? ' и ещё ' + (over.length - 3) : '') + '. Закрытие их не отменяет.' : '';
+    }
+    $('qbSubmit').textContent = book ? 'Создать бронь' : 'Закрыть время';
+    qpSum();
+    if(QP.tried) qpCheck();
+    // Тот же выбор — на сетке, если время свободно.
+    var a = s.start / QB.slotMin, b = (s.start + s.dur) / QB.slotMin;
+    if(!(h && a % 1 === 0 && b % 1 === 0 && qbSetSel(h.id, a, b))) qbClearSel();
+    QBG.renderBlock();
+  }
+  // Сводка внизу панели: пространство, день, время и цена (у брони).
+  function qpSum(){
+    var s = QP.s, h = qpHall();
+    var d = new Date(QB.date + 'T00:00:00').toLocaleDateString('ru-RU', { day:'numeric', month:'short' }).replace('.', '');
+    $('qbFormSum').textContent = (h ? h.name : 'Все пространства') + ' · ' + d + ' · ' + minLabel(s.start) + '–' + (s.start + s.dur === 1440 ? '24:00' : minLabel(s.start + s.dur))
+      + (s.mode === 'book' ? ' · ' + qbPrice(h, s.start, s.start + s.dur) + ' ' + CUR : '');
+  }
+  // Проверка брони. Ошибки показываем только после нажатия кнопки — и дальше держим в курсе.
+  function qpCheck(){
+    var s = QP.s, name = $('qbName'), phone = $('qbPhone'), bad = null, msg = '';
+    var noName = name.value.trim().length < 2, noPhone = !PF.isValid(phone);
+    if(s.mode === 'book'){
+      msg = qpProblem();
+      if(!msg && noName){ msg = 'Укажите имя клиента'; bad = name; }
+      else if(!msg && noPhone){ msg = 'Введите номер телефона полностью'; bad = phone; }
+    }
+    name.classList.toggle('invalid', s.mode === 'book' && noName);
+    phone.classList.toggle('invalid', s.mode === 'book' && noPhone);
+    $('qbFormNote').textContent = msg;
+    $('qbFormNote').style.color = 'var(--red)';
+    return { ok:!msg, el:bad };
+  }
+  // Первое свободное место дня — для кнопок в шапке.
+  function qpFirstFree(){
+    var r = QBG_RANGE();
+    for(var i = 0; i < QB.halls.length; i++){
+      var h = QB.halls[i], k = qbStepK(h.id);
+      for(var a = Math.ceil(r.start / k) * k; a < r.end; a += k){
+        var m = qbMinSlots(h, a);
+        if(qbSpanFree(h.id, a, a + m)) return { hall:h.id, start:a * QB.slotMin, dur:m * QB.slotMin };
+      }
+    }
+    return { hall:QB.halls[0].id, start:r.end > r.start ? r.start * QB.slotMin : 600, dur:60 };
+  }
+  function qpOpen(mode, hallId, start, dur){
+    if(!QB.halls.length) return pmToast('Сначала добавьте пространство');
+    if(QB.reschedule) qbExitReschedule();
+    var f = hallId ? { hall:hallId, start:start, dur:dur } : qpFirstFree();
+    QP.s = { mode:mode, hall:f.hall, start:f.start, dur:f.dur };
+    QP.tried = false;
+    QB.purpose = null;
+    $('blkQuickNote').value = '';
+    $('qbFormNote').textContent = ''; $('qbClientHint').textContent = '';
+    $('qbName').classList.remove('invalid'); $('qbPhone').classList.remove('invalid');
+    qbLookedUpKey = '';
+    $('qbSubmit').disabled = false;
+    paperSteppers($('qbFormModal'));
+    $('qbFormModal').hidden = false;
+    $('qbFormModal').querySelector('.sp-body').scrollTop = 0;
+    qpRender();
+    // Телефон мог остаться от прошлой брони — сразу покажем, знаем ли клиента.
+    qbLookupClient();
+    // На телефоне клавиатура сразу закрыла бы пол-панели — ставим курсор только с мышью.
+    if(mode === 'book' && window.matchMedia && matchMedia('(hover:hover) and (min-width:761px)').matches) $('qbName').focus({ preventScroll:true });
+  }
+  function qbCloseForm(){
+    $('qbFormModal').hidden = true;
+    QP.s = null;
+    qbClearSel();
+    qbRenderSel();
+  }
+  $('qbFormClose').addEventListener('click', qbCloseForm);
+  $('qbFormModal').addEventListener('click', function(e){ if(e.target === e.currentTarget) qbCloseForm(); });
+  $('qbCall').addEventListener('click', function(){ qpOpen('book'); });
+  $('qbBlock').addEventListener('click', function(){ qpOpen('block'); });
+  $('qpMode').addEventListener('click', function(e){
+    var b = e.target.closest('[data-m]'); if(!b || b.dataset.m === QP.s.mode) return;
+    QP.s.mode = b.dataset.m; QP.tried = false; $('qbFormNote').textContent = '';
+    if(QP.s.mode === 'book' && QP.s.hall === 'all') QP.s.hall = QB.halls[0].id;
+    qpRender();
+  });
+  $('qpHalls').addEventListener('click', function(e){
+    var b = e.target.closest('[data-h]'); if(!b) return;
+    QP.s.hall = b.dataset.h; qpRender();
+  });
+  $('qpStart').addEventListener('change', function(){ QP.s.start = +this.value; qpRender(); });
+  $('qpDur').addEventListener('change', function(){ QP.s.dur = +this.value; qpRender(); });
+  $('qbFormModal').addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-stp][data-d]'); if(!b || !QP.s) return;
+    var r = qpRules(), d = +b.dataset.d;
+    if(b.dataset.stp === 'start') QP.s.start += d * r.step; else QP.s.dur += d * r.dstep;
+    qpRender();
+  });
+  $('qpAllDay').addEventListener('click', function(){
+    var h = qpHall(), w = h ? qbDayWindow(QB.date, h) : qbGridWindow(QB.date);
+    QP.s.start = w.end > w.start ? w.start * 60 : 0;
+    QP.s.dur = w.end > w.start ? (w.end - w.start) * 60 : 1440;
+    qpRender();
+  });
+  $('qpDate').addEventListener('change', function(){
+    var v = this.value;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(v) || v < qbWallClock().date || v === QB.date) return;
+    qbGoDate(v).then(function(){ qpRender(); });
+  });
+  ['qbName', 'qbPhone'].forEach(function(id){ $(id).addEventListener('input', function(){ if(QP.tried && QP.s) qpCheck(); }); });
+
   // Назначения зала — чипами. Выбрано первое включённое, как считает сервер для
   // брони без назначения; у зала без назначений строки нет вовсе.
   function qbRenderPurposes(){
-    var hall = qbHall(), act = (hall && Array.isArray(hall.purposes) ? hall.purposes : []).filter(function(p){ return p.active !== false; });
+    var hall = qpHall(), act = (hall && Array.isArray(hall.purposes) ? hall.purposes : []).filter(function(p){ return p.active !== false; });
     $('qbPurposeRow').hidden = !act.length;
     if(!act.length){ QB.purpose = null; return; }
     if(!act.some(function(p){ return p.code === QB.purpose; })) QB.purpose = act[0].code;
     $('qbPurposeChips').innerHTML = act.map(function(p){
       return '<button type="button" class="chip-tog' + (p.code === QB.purpose ? ' on' : '') + '" data-code="' + esc(p.code) + '" aria-pressed="' + (p.code === QB.purpose) + '">' + esc(purposeLabel(p.code)) + '</button>';
     }).join('');
-    $('qbPurposeChips').querySelectorAll('button').forEach(function(btn){
-      btn.addEventListener('click', function(){ QB.purpose = btn.dataset.code; qbRenderPurposes(); qbSyncForm(); });
-    });
   }
-  // Вместимость и цена зависят от назначения — обновляем при его смене и при вводе числа гостей.
-  function qbSyncForm(){
-    if(!qbSelectionValid()) return;
-    var cap = qbPricedHall(qbHall()).capacity;
-    $('qbPeople').max = cap;
-    if(parseInt($('qbPeople').value, 10) > cap) $('qbPeople').value = cap;
-    $('qbFormSum').textContent = qbFormSumText();
-  }
-  $('qbPeople').addEventListener('input', function(){
-    if(!qbSelectionValid()) return;
-    $('qbFormSum').textContent = qbFormSumText();
+  // Вместимость и цена зависят от назначения и числа гостей (0054).
+  $('qbPurposeChips').addEventListener('click', function(e){
+    var b = e.target.closest('[data-code]'); if(b){ QB.purpose = b.dataset.code; qpRender(); }
   });
-  function qbOpenForm(){
-    if(!qbSelectionValid()) return;
-    var hall = qbHall();
-    QB.purpose = null;
-    qbRenderPurposes();
-    $('qbPeople').max = qbPricedHall(hall).capacity;
-    $('qbFormSum').textContent = qbFormSumText();
-    $('qbFormNote').textContent = '';
-    $('qbClientHint').textContent = '';
-    qbLookedUpKey = '';
-    $('qbSubmit').disabled = false;
-    $('qbSubmit').textContent = 'Забронировать';
-    $('qbFormModal').hidden = false;
-    // Телефон мог остаться от прошлой брони — сразу покажем, знаем ли клиента.
-    qbLookupClient();
-  }
-  function qbCloseForm(){ $('qbFormModal').hidden = true; }
-  $('qbFormClose').addEventListener('click', qbCloseForm);
-  $('qbFormModal').addEventListener('click', function(e){
-    if(e.target === e.currentTarget) qbCloseForm();
-  });
+  $('qbPeople').addEventListener('input', function(){ if(QP.s) qpSum(); });
 
-  $('qbNext').addEventListener('click', function(){
-    if(QB.reschedule) return qbConfirmReschedule();
-    qbOpenForm();
-  });
+  $('qbNext').addEventListener('click', function(){ if(QB.reschedule) qbConfirmReschedule(); });
 
-  // ---------- Заблокировать время (та же сетка, что и бронь по звонку) ----------
-  // Технический простой — не бронь: нет клиента, нет цены, нет минимальной
-  // длительности. Причина — готовыми чипами под частые случаи (быстрее, чем
-  // печатать) плюс свободное поле, если случай нетиповой.
-  var BLK_REASONS = ['Уборка', 'Подкраска', 'Ремонт'];
+  // Частые причины закрытия — чипами; повторный клик снимает.
   function blkRenderReasonChips(){
-    var box = $('blkReasonChips');
     var cur = $('blkQuickNote').value.trim();
-    box.innerHTML = BLK_REASONS.map(function(r){
+    $('blkReasonChips').innerHTML = BLK_REASONS.map(function(r){
       return '<button type="button" class="chip-tog'+(cur===r?' on':'')+'" data-reason="'+esc(r)+'">'+esc(r)+'</button>';
     }).join('');
-    box.querySelectorAll('.chip-tog').forEach(function(btn){
-      btn.addEventListener('click', function(){
-        var r = btn.dataset.reason;
-        // Повторный клик по уже выбранной причине снимает её — как парковка
-        // в удобствах студии (один выбор из нескольких, тоггл).
-        $('blkQuickNote').value = ($('blkQuickNote').value.trim() === r) ? '' : r;
-        blkRenderReasonChips();
-      });
-    });
   }
-  function blkOpenQuick(){
-    if(!qbSelectionUsable()) return;
-    var hall = qbHall();
-    $('blkQuickSum').textContent = hall.name + ' · ' + qbWhenLabel() + ' · ' + qbDurLabel();
-    $('blkQuickNote').value = '';
-    $('blkQuickNoteMsg').textContent = '';
+  $('blkReasonChips').addEventListener('click', function(e){
+    var b = e.target.closest('[data-reason]'); if(!b) return;
+    $('blkQuickNote').value = $('blkQuickNote').value.trim() === b.dataset.reason ? '' : b.dataset.reason;
     blkRenderReasonChips();
-    $('blkQuickSubmit').disabled = false;
-    $('blkQuickSubmit').textContent = 'Заблокировать';
-    $('blkQuickModal').hidden = false;
-  }
-  function blkCloseQuick(){ $('blkQuickModal').hidden = true; }
-  $('qbBlock').addEventListener('click', blkOpenQuick);
-  $('blkQuickClose').addEventListener('click', blkCloseQuick);
-  $('blkQuickModal').addEventListener('click', function(e){
-    if(e.target === e.currentTarget) blkCloseQuick();
   });
   $('blkQuickNote').addEventListener('input', blkRenderReasonChips);
-  $('blkQuickSubmit').addEventListener('click', function(){
-    if(!qbSelectionUsable()) return blkCloseQuick();
-    var hall = qbHall();
-    var note = $('blkQuickNote').value.trim();
-    var btn = $('blkQuickSubmit'); btn.disabled = true; btn.textContent = 'Блокируем…';
-    api('POST', '/admin/blocks', {
-      hallId: hall.id, date: QB.date,
-      start: QB.sel.start*QB.slotMin, end: QB.sel.end*QB.slotMin,
-      note: note || undefined,
-    }).then(function(){
-      blkCloseQuick();
-      flash($('qbNote'), 'Время заблокировано', true);
-      qbClearSel();
-      // Список ручных блокировок (внизу «Заблокировать время») и сама сетка
-      // обновляются раздельно: у них разные источники (GET /admin/blocks и
-      // GET /availability) — тот же порядок, что и у формы в том разделе.
-      return loadBlocks().then(qbSyncGrid);
-    }).catch(function(e){
-      flash($('blkQuickNoteMsg'), e.message);
-      btn.textContent = 'Заблокировать';
-      btn.disabled = false;
-    });
-  });
 
   $('qbSubmit').addEventListener('click', function(){
-    if(!qbSelectionValid()) return;
-    var note = $('qbFormNote');
-    var name = $('qbName').value.trim();
-    if(name.length < 2) return flash(note, 'Укажите имя клиента');
-    if(!PF.isValid($('qbPhone'))) return flash(note, 'Введите номер телефона полностью');
-    var phone = PF.e164($('qbPhone'));
-    var hall = qbHall();
+    var s = QP.s, btn = $('qbSubmit'); if(!s) return;
+    QP.tried = true;
+    var chk = qpCheck();
+    if(!chk.ok){ if(chk.el) chk.el.focus(); return; }
+    var fail = function(e){ btn.disabled = false; if(QP.s === s){ btn.textContent = s.mode === 'book' ? 'Создать бронь' : 'Закрыть время'; flash($('qbFormNote'), e.message); } };
+    btn.disabled = true;
+    if(s.mode === 'block'){
+      btn.textContent = 'Закрываем…';
+      return api('POST', '/admin/blocks', {
+        hallId: s.hall, date: QB.date, start: s.start, end: s.start + s.dur,
+        note: $('blkQuickNote').value.trim() || undefined,
+      }).then(function(){
+        qbCloseForm();
+        pmToast('Время закрыто');
+        // Список закрытого времени и сетка обновляются раздельно: у них разные
+        // источники (GET /admin/blocks и GET /availability).
+        return loadBlocks().then(qbSyncGrid);
+      }, fail);
+    }
     var people = parseInt($('qbPeople').value, 10);
     if(!Number.isInteger(people) || people < 1) people = 1;
-    var comment = $('qbComment').value.trim();
-    var btn = $('qbSubmit'); btn.disabled = true; btn.textContent = 'Бронируем…';
+    btn.textContent = 'Бронируем…';
     api('POST', '/admin/bookings', {
-      hallId: hall.id, date: QB.date,
-      start: QB.sel.start*QB.slotMin, end: QB.sel.end*QB.slotMin,
-      people: people, name: name, phone: phone,
+      hallId: s.hall, date: QB.date, start: s.start, end: s.start + s.dur,
+      people: people, name: $('qbName').value.trim(), phone: PF.e164($('qbPhone')),
       purpose: QB.purpose || undefined,
-      comment: comment || undefined,
+      comment: $('qbComment').value.trim() || undefined,
     }).then(function(){
       QB.purpose = null;
       qbCloseForm();
-      flash($('qbNote'), 'Бронь создана', true);
+      pmToast('Бронь добавлена');
       $('qbName').value=''; PF.clear($('qbPhone')); $('qbPeople').value='1'; $('qbComment').value='';
-      qbClearSel();
       // Бронь могла завести новую карточку — подтянем список, чтобы подстановка
       // по телефону знала о ней уже со следующей брони.
       loadClients();
@@ -7824,11 +8162,7 @@ var PF = (function(){
       // иначе только что созданная бронь не находится в lastBookings и
       // отрисовывается серым «Занято (внешний календарь)».
       return load().then(qbSyncGrid);
-    }).catch(function(e){
-      flash(note, e.message);
-      btn.textContent = 'Забронировать';
-      btn.disabled = false;
-    });
+    }, fail);
   });
 
   // Выход: токен самоподписан, серверу отзывать нечего — просто забываем его.
@@ -7896,31 +8230,6 @@ var PF = (function(){
       $('equipEd').querySelectorAll('.invalid').forEach(function(x){ x.classList.remove('invalid'); x.removeAttribute('aria-invalid'); });
     });
   });
-
-  function hhmmToMin(v){
-    var m = /^(\d{2}):(\d{2})$/.exec(v || '');
-    return m ? (+m[1])*60 + (+m[2]) : NaN;
-  }
-  $('blkAdd').addEventListener('click', function(){
-    var date = $('blkDate').value;
-    var start = hhmmToMin($('blkFrom').value);
-    var end = hhmmToMin($('blkTo').value);
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return flash($('blkNoteMsg'), 'Укажите дату');
-    if(!Number.isInteger(start) || !Number.isInteger(end) || end <= start) return flash($('blkNoteMsg'), 'Начало должно быть раньше конца');
-    if(start % 30 || end % 30) return flash($('blkNoteMsg'), 'Время кратно 30 минутам');
-    var payload = {
-      hallId: $('blkHall').value || 'all',
-      date: date, start: start, end: end,
-      note: $('blkNote').value.trim() || undefined,
-    };
-    $('blkAdd').disabled = true;
-    api('POST', '/admin/blocks', payload)
-      .then(function(){ $('blkNote').value = ''; flash($('blkNoteMsg'), 'Время закрыто', true); return loadBlocks().then(qbSyncGrid); })
-      .catch(function(e){ flash($('blkNoteMsg'), e.message); })
-      .then(function(){ $('blkAdd').disabled = false; });
-  });
-
-
 
   // ---------- Уведомления ----------
   // Каталог событий и текущие значения приходят с сервера (GET /admin/notifications).
@@ -8226,7 +8535,6 @@ var PF = (function(){
       // Ещё раз — уже с названиями залов: очередь приходит своим запросом и
       // могла отрисоваться раньше overview, когда HALLS_BY_ID ещё пуст.
       renderCloseQueue();
-      renderBlockHallOptions();
       return blocksP.then(function(list){
         // null — запрос не удался; блокировки не критичны для загрузки
         // страницы, ведём себя как прежний loadBlocks с его пустым catch.
@@ -8718,15 +9026,6 @@ var PF = (function(){
     }).catch(function(e){ flash($('clDetailNote'), e.message); btn.disabled = false; });
   });
 
-  function renderBlockHallOptions(){
-    var sel = $('blkHall');
-    var cur = sel.value;
-    var halls = (hallsDraft || []).filter(function(h){ return h.id; });
-    sel.innerHTML = '<option value="all">Все пространства</option>' +
-      halls.map(function(h){ return '<option value="'+esc(h.id)+'">'+esc(h.name)+'</option>'; }).join('');
-    if(cur) sel.value = cur;
-  }
-
   function rootApi(method, path){
     return fetch(API_BASE + path, {
       method: method,
@@ -8823,17 +9122,11 @@ var PF = (function(){
         btn.disabled = true;
         api('DELETE', '/admin/blocks/' + encodeURIComponent(btn.dataset.batch))
           .then(loadBlocks).then(qbSyncGrid)
-          .then(function(){ flash($('blkNoteMsg'), 'Время снова доступно для брони', true); })
+          .then(function(){ pmToast('Время снова доступно для брони'); })
           .catch(function(e){ btn.disabled = false; flash($('blkNoteMsg'), e.message); });
       });
     });
   }
-  // По умолчанию — сегодня: чаще всего закрывают ближайшие часы.
-  (function(){
-    var t = new Date(), pad = function(n){ return (n < 10 ? '0' : '') + n; };
-    if(!$('blkDate').value) $('blkDate').value = t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate());
-  })();
-
   // ===================== Визард пространства (0043) =====================
   // Онбординг ПЕРВОГО зала и дальнейшее редактирование ЛЮБОГО зала — один и
   // тот же пошаговый флоу (решение владельца). Шаги 1–2 пишут студийные поля
@@ -11410,17 +11703,6 @@ var PF = (function(){
       renderNotify();
     });
   }
-
-  // ---------- закрыть время ----------
-  // «Весь день» — от открытия до закрытия студии в выбранный день.
-  $('blkAllDay').addEventListener('click', function(){
-    var d = $('blkDate').value;
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){ flash($('blkNoteMsg'), 'Сначала выберите дату'); return; }
-    var wd = new Date(d + 'T12:00:00').getDay(), h = hoursDraft[wd] && hoursDraft[wd].end > hoursDraft[wd].start ? hoursDraft[wd] : { start:0, end:24 };
-    var pad = function(n){ return (n < 10 ? '0' : '') + n + ':00'; };
-    $('blkFrom').value = pad(h.start);
-    $('blkTo').value = h.end >= 24 ? '23:30' : pad(h.end);   // поле времени не умеет 24:00
-  });
 
   // ---------- Название и бренд ----------
   // Часы работы студии (карточка раздела «Студия»).
