@@ -3313,6 +3313,23 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
   .sp-body{padding:20px 20px 28px;} .sp-foot{padding:16px 20px calc(16px + env(safe-area-inset-bottom,0px));}
   .sp-two{gap:20px 14px;} .sp-step button{width:40px;} .sp-step select{width:66px !important;} #qpDur{width:92px !important;}
 }
+/* На невысоком окне меню прокручивается, а не сжимает название площадки */
+@media (min-width:901px){ .sidebar{overflow-y:auto;} .sidebar > *{flex-shrink:0;} }
+/* ---------- клиенты: те же строки через линию, что и у пространств ---------- */
+#clListView,#clDetailView{max-width:880px;}
+#clListView .actions{margin:16px 0 24px !important;}
+#clAdd{border-color:var(--line-strong);color:var(--text);}
+#clBack,#clHistBtn,#clTgRow .btn.ghost{padding-left:0;}
+#clBack:hover,#clHistBtn:hover,#clTgRow .btn.ghost:hover{background:none;color:var(--text);}
+.cl-row{margin:0;padding:18px 0;border-radius:0;border-bottom:1px solid var(--line);justify-content:space-between;align-items:center;}
+.cl-row:first-child{border-top:1px solid var(--line);}
+.cl-row:hover{background:none;} .cl-row:hover .cl-phone{color:var(--text);}
+.cl-name{font-size:16px;font-weight:500;}
+.cl-head{margin:20px 0 24px;}
+.cl-debt{padding:10px 0;border-bottom:1px solid var(--line);}
+.cl-debt-total{font-weight:500;margin-top:4px;}
+#clDebtBox{margin-bottom:32px;}
+#clDetailView > .fld-l{margin:24px 0 10px;}
 /* PAPER:END */
 </style>
 </head>
