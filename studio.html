@@ -3270,7 +3270,7 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 /* На невысоком окне меню прокручивается, а не сжимает название площадки */
 @media (min-width:901px){ .sidebar{overflow-y:auto;} .sidebar > *{flex-shrink:0;} }
 /* ---------- клиенты ---------- */
-#clListView,#clDetailView{max-width:880px;}
+#clListView{max-width:880px;}
 #clListView .hl-head{margin-bottom:32px;} #clListView #clLead{font-size:14px;color:var(--text-2);margin:14px 0 0;}
 #clNote,#clDetailNote{min-height:0;margin:0 0 20px;font-size:14px;} #clNote:empty,#clDetailNote:empty{display:none;}
 .cl-tools{margin-bottom:36px;} .cl-tools[hidden]{display:none;}
@@ -3304,50 +3304,74 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 .cl-info-btn::after{content:'';position:absolute;inset:-9px;}
 .cl-info-btn:hover{color:var(--text);border-color:var(--text-3);}
 .cl-rating[hidden],.cl-info-btn[hidden]{display:none;}
-.cl-quick{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px 24px;margin:14px 0 36px;} .cl-quick[hidden]{display:none;}
-.cl-tel{display:inline-flex;align-items:center;min-height:44px;font-family:var(--f-mono);font-size:16px;color:var(--text);text-decoration:none;}
+.cl-quick{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0 44px;} .cl-quick[hidden]{display:none;}
+.cl-tel{display:inline-flex;align-items:center;min-height:44px;margin-right:16px;font-family:var(--f-mono);font-size:16px;color:var(--text);text-decoration:none;}
 .cl-tel:hover{text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:5px;}
-.cl-quick-b{display:flex;flex-wrap:wrap;gap:8px;} .cl-quick-b .btn{min-height:44px;padding:0 16px;} #clTgRow[hidden]{display:none;}
-.cl-quick-b .tg-btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;}
+.cl-quick .btn{min-height:40px;padding:0 14px;} #clTgRow[hidden]{display:none;}
+.cl-quick .tg-btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;}
+/* две колонки: решение слева, справочное справа */
+.cl-cols{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:52px;align-items:start;}
+.cl-main{display:flex;flex-direction:column;gap:36px;min-width:0;}
+.cl-h{display:block;margin:0;font-size:13px;font-weight:400;line-height:1.4;letter-spacing:0;color:var(--text-2);} .cl-h span{color:var(--text-3);}
+.cl-h span::before{content:'· ';}
+/* действие-ссылка */
+.cl-act{min-height:40px;padding:0;border:0;background:none;font-family:var(--f);font-size:14px;font-weight:500;color:var(--text);cursor:pointer;white-space:nowrap;}
+.cl-act:hover{text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:5px;}
+.cl-act.quiet{color:var(--text-2);font-weight:400;} .cl-act.quiet:hover{color:var(--text);} .cl-act.danger{color:var(--red);font-weight:400;}
+.cl-act:disabled{opacity:.4;cursor:default;text-decoration:none;}
+.cl-act:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:3px;}
 /* долг */
-.cl-debts{margin:0 0 20px;padding:0 24px;border:1px solid color-mix(in oklch,var(--red) 45%,transparent);border-radius:12px;} .cl-debts[hidden]{display:none;}
-.cl-debts.none{padding:0;border:0;border-radius:0;}
-.cl-debt-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px 20px;padding:20px 0;}
-.cl-debt-total{font-size:21px;font-weight:500;letter-spacing:-.01em;line-height:1.3;color:var(--red);}
-.cl-debt-hint{margin-top:4px;font-size:13px;line-height:1.5;color:var(--text-2);}
-.cl-debt{display:grid;grid-template-columns:minmax(0,1fr) auto 236px;align-items:center;gap:8px 20px;padding:12px 0;border-top:1px solid var(--line);font-size:14px;}
-.cl-debt-what b{display:block;font-weight:500;} .cl-debt-what span{display:block;margin-top:2px;font-size:13px;color:var(--text-2);}
+.cl-debts[hidden]{display:none;}
+.cl-debt-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;padding-bottom:16px;}
+.cl-debt-total{margin-top:4px;font-size:30px;font-weight:500;letter-spacing:-.015em;line-height:1.2;color:var(--red);}
+.cl-debt-hint{margin-top:6px;font-size:13px;line-height:1.5;color:var(--text-2);}
+.cl-debt{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 20px;padding:14px 0 6px;border-top:1px solid var(--line);font-size:15px;}
+.cl-debt-what{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;}
+.cl-debt-what b{font-weight:500;} .cl-debt-what span{font-size:13px;color:var(--text-2);}
 .cl-debt-sum{font-family:var(--f-mono);font-size:14px;white-space:nowrap;}
-.cl-debt-b{display:flex;justify-content:flex-end;gap:4px;} .cl-debt-b .btn{min-height:40px;}
-.cl-debt-st{font-size:13px;color:var(--text-2);}
-.cl-debt-done{border-top:1px solid var(--line);} .cl-debts.none .cl-debt-done{border-bottom:1px solid var(--line);}
+.cl-debt-b{display:flex;gap:20px;} .cl-debt > .cl-debt-b{grid-column:1/-1;}
+.cl-debt-st{padding:4px 0 8px;font-size:13px;color:var(--text-2);}
+.cl-debt-done{border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.cl-debts > .cl-debt:last-child{border-bottom:1px solid var(--line);}
 .cl-debt-done summary{display:flex;align-items:center;gap:10px;min-height:48px;font-size:13px;color:var(--text-2);cursor:pointer;list-style:none;}
 .cl-debt-done summary::-webkit-details-marker{display:none;}
 .cl-debt-done summary::after{content:'';width:6px;height:6px;margin-top:-4px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);}
 .cl-debt-done[open] summary::after{margin-top:3px;transform:rotate(225deg);}
 .cl-debt-done summary:hover{color:var(--text);}
 .cl-faults{display:flex;flex-wrap:wrap;gap:6px 24px;font-size:14px;color:var(--text-2);} .cl-faults:empty{display:none;}
-.cl-faults b{font-family:var(--f-mono);font-weight:500;color:var(--text);} .cl-faults .bad,.cl-faults .bad b{color:var(--red);}
+.cl-debts:not([hidden]) + .cl-faults{margin-top:-18px;}
+.cl-faults b{font-family:var(--f-mono);font-weight:500;color:var(--text);} .cl-faults .bad b{color:var(--red);}
 .cl-link{padding:0;border:0;background:none;font:inherit;color:var(--text);text-decoration:underline;text-underline-offset:4px;cursor:pointer;}
-/* поля */
-.cl-sec{margin-top:44px;padding-top:28px;border-top:1px solid var(--line);}
-.cl-sec h3{margin:0 0 24px;font-size:21px;font-weight:500;letter-spacing:-.01em;line-height:1.3;}
-.cl-sub{margin:-18px 0 24px;font-size:13px;}
-.cl-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px 40px;}
-.cl-f{display:block;min-width:0;} .cl-f > span:first-child,.cl-f > label{display:block;margin-bottom:4px;font-size:13px;color:var(--text-2);}
-.cl-f input,.cl-f textarea,.cl-f .pf{width:100%;} .cl-f textarea{resize:vertical;}
-.cl-err{margin-top:8px;font-size:13px;color:var(--red);}
-.cl-tags-f{margin-top:28px;}
-.cl-tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px;}
+/* заметка и метки */
+#clDetailView #clNoteField{display:block;width:100%;margin:10px 0 28px;padding:14px 16px;min-height:104px;border:1px solid var(--line-strong);border-radius:10px;resize:vertical;}
+#clDetailView #clNoteField:focus{border-color:var(--accent);}
+.cl-tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;}
 .cl-tags-on{display:contents;}
-.cl-tag-del{display:inline-flex;align-items:center;gap:10px;min-height:40px;padding:0 12px 0 14px;border:1px solid var(--line-strong);border-radius:8px;background:none;font-family:var(--f);font-size:14px;font-weight:500;color:var(--text);cursor:pointer;max-width:100%;overflow-wrap:anywhere;text-align:left;}
-.cl-tag-del i{flex:none;width:10px;height:10px;opacity:.6;background:linear-gradient(45deg,transparent 45%,currentColor 45% 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,currentColor 45% 55%,transparent 55%);}
-.cl-tag-del:hover{color:var(--red);border-color:color-mix(in oklch,var(--red) 45%,transparent);}
-.cl-tag-add{display:inline-flex;align-items:center;gap:12px;flex:1 1 220px;max-width:320px;} .cl-tag-add input{flex:1;min-width:0;} .cl-tag-add .btn{min-height:40px;}
-.cl-tags-more{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;margin-top:10px;font-size:13px;color:var(--text-3);} .cl-tags-more[hidden]{display:none;}
-.cl-tags-more button{min-height:40px;padding:0;border:0;background:none;font-family:var(--f);font-size:13px;color:var(--text-2);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:4px;cursor:pointer;}
+.cl-tag-del{display:inline-flex;align-items:center;gap:10px;min-height:38px;padding:0 12px 0 14px;border:1px solid var(--line-strong);border-radius:8px;background:none;font-family:var(--f);font-size:14px;color:var(--text);cursor:pointer;max-width:100%;overflow-wrap:anywhere;text-align:left;}
+.cl-tag-del i{flex:none;width:9px;height:9px;opacity:.5;background:linear-gradient(45deg,transparent 45%,currentColor 45% 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,currentColor 45% 55%,transparent 55%);}
+.cl-tag-del:hover i{opacity:1;}
+.cl-tag-add{display:inline-flex;align-items:center;gap:8px;min-width:0;}
+#app #clDetailView .cl-tag-add input{width:150px;min-height:38px;padding:0 2px;border-bottom-color:transparent;} #app #clDetailView .cl-tag-add input:hover{border-bottom-color:var(--line-strong);} #app #clDetailView .cl-tag-add input:focus{border-bottom-color:var(--accent);}
+.cl-tag-add .btn{min-height:38px;} .cl-tag-add input:placeholder-shown + .btn{display:none;}
+.cl-tags-more{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;margin-top:8px;font-size:13px;color:var(--text-3);} .cl-tags-more[hidden]{display:none;}
+.cl-tags-more button{min-height:36px;padding:0;border:0;background:none;font-family:var(--f);font-size:13px;color:var(--text-2);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:4px;cursor:pointer;}
 .cl-tags-more button:hover{color:var(--text);}
-.cl-foot{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:44px;padding-top:28px;border-top:1px solid var(--line);font-size:13px;} .cl-foot[hidden]{display:none;}
+/* контакты: строка «подпись — значение», правится на месте */
+.cl-side{padding:22px 24px 6px;border:1px solid var(--line);border-radius:12px;background:var(--raised);}
+.cl-side > .cl-h{margin-bottom:10px;}
+.cl-r{position:relative;display:grid;grid-template-columns:100px minmax(0,1fr);align-items:center;gap:12px;min-height:50px;border-top:1px solid var(--line);}
+.cl-r > span:first-child,.cl-r > label{font-size:13px;white-space:nowrap;color:var(--text-2);}
+#app #clDetailView .cl-r input{width:100%;min-height:48px;padding:0;border-bottom-color:transparent;font-size:15px;text-overflow:ellipsis;}
+#app #clDetailView .cl-r input:focus{border-bottom-color:var(--accent);}
+#app #clDetailView .cl-r input[aria-invalid="true"]{border-bottom-color:var(--red);}
+#app #clDetailView .cl-r .pf-in{padding-left:46px !important;} .cl-r .pf-c{width:40px;justify-content:flex-start;} .cl-r .pf-c::after{display:none;}
+#app #clDetailView .cl-r input.empty{color:var(--text-3);}
+.cl-err{margin:-2px 0 12px 112px;font-size:13px;color:var(--red);}
+/* новый клиент: одна колонка, контакты первыми */
+.is-new .cl-cols{display:flex;flex-direction:column-reverse;align-items:stretch;max-width:560px;margin-top:32px;gap:36px;}
+.cl-foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;} .cl-foot[hidden]{display:none;}
+#clNewFoot{max-width:560px;margin-top:36px;padding-top:0;border:0;}
+@media (max-width:360px){ .cl-r{grid-template-columns:minmax(0,1fr);gap:0;padding-top:10px;} .cl-err{margin-left:0;} }
 /* окна */
 #clStatsModal .modal-box{max-width:420px;} #clStatsModal .modal-close{display:grid;place-items:center;width:44px;height:44px;margin:-8px -12px -8px 0;padding:0;}
 .cl-stats{margin:0;} .cl-stats > div{display:flex;align-items:baseline;justify-content:space-between;gap:20px;padding:14px 0;border-top:1px solid var(--line);}
@@ -3359,9 +3383,7 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 .cl-hist .m,.cl-hist .s{font-size:13px;color:var(--text-2);} .cl-hist .s{text-align:right;} .cl-hist .s.bad{color:var(--red);}
 .cl-hist[data-off="true"] .d{color:var(--text-2);} .cl-hist[data-off="true"] .p{color:var(--text-3);text-decoration:line-through;}
 @media (max-width:1040px){
-  .cl-debt{grid-template-columns:minmax(0,1fr) auto;} .cl-debt > .cl-debt-b{grid-column:1/-1;justify-content:flex-start;}
-  .cl-debt-head .cl-debt-b{width:100%;justify-content:flex-start;} .cl-debt-b .btn{white-space:nowrap;}
-  .cl-grid{grid-template-columns:1fr;gap:22px;} #clTitle{font-size:34px;}
+  .cl-cols{grid-template-columns:minmax(0,1fr);gap:40px;} #clTitle{font-size:34px;}
 }
 @media (max-width:760px){
   .cl-empty .btn{min-height:44px;}
@@ -3371,12 +3393,11 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
   .cl-grp{grid-template-columns:28px minmax(0,1fr);} .cl-let{padding-top:15px;}
   .cl-row{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:68px;} .cl-name{max-width:100%;}
   #clTitle{font-size:30px;}
-  .cl-quick{margin:8px 0 28px;} .cl-quick-b{width:100%;} .cl-quick-b > *{flex:1 1 auto;} #clTgRow:not([hidden]){display:flex;} .cl-quick-b .btn{flex:1 1 auto;justify-content:center;white-space:nowrap;padding:0 10px;}
-  .cl-debts{padding:0 16px;}
-  .cl-debt-b .btn{min-height:44px;padding:0 12px;}
-  .cl-sec{margin-top:36px;padding-top:24px;}
-  .cl-tag-add{flex-basis:100%;max-width:none;} .cl-tag-del,.cl-tag-add .btn{min-height:44px;}
-  .cl-foot{margin-top:36px;} #clNewFoot .btn{width:100%;}
+  .cl-quick{margin:8px 0 32px;gap:8px;} .cl-tel{flex:1 0 100%;} #clTgRow{flex:1 1 auto;} #clTgRow:not([hidden]){display:flex;}
+  .cl-quick .btn{flex:1 1 auto;justify-content:center;white-space:nowrap;padding:0 10px;}
+  .cl-cols{gap:36px;} .cl-side{padding:18px 16px 4px;} #app #clDetailView .cl-r input{font-size:16px;}
+  .cl-act{min-height:44px;} .cl-tag-del{min-height:44px;} .cl-tags-more button{min-height:44px;}
+  .cl-foot{margin-top:32px;} #clNewFoot .btn{width:100%;}
 }
 /* PAPER:END */
 </style>
@@ -3598,52 +3619,50 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
         </div>
         <div class="cl-quick" id="clQuick">
           <a class="cl-tel" id="clTel" href="#"></a>
-          <span class="cl-quick-b">
-            <span id="clTgRow" hidden></span>
-            <!-- История — в отдельном окне: у постоянного клиента десятки строк. -->
-            <button class="btn small" id="clHistBtn" type="button" disabled>История броней</button>
-          </span>
+          <span id="clTgRow" hidden></span>
+          <!-- История — в отдельном окне: у постоянного клиента десятки строк. -->
+          <button class="btn small" id="clHistBtn" type="button" disabled>История броней</button>
         </div>
-        <!-- Долг — сразу под шапкой: он влияет на то, стоит ли подтверждать
-             новую бронь. Начисляется сам по правилам отмен и переносов, каждое
-             начисление гасится отдельно — «оплачено» или «списано». -->
-        <section class="cl-debts" id="clDebtBox" aria-label="Задолженность" hidden></section>
-        <!-- Прогулы, поздние отмены, переносы — тоже видны сразу. -->
-        <div class="cl-faults" id="clFaults"></div>
         <div class="note" id="clDetailNote" role="status"></div>
 
-        <section class="cl-sec" id="clSecContacts">
-          <h3>Контакты</h3>
-          <div class="cl-grid">
-            <label class="cl-f"><span>Имя</span><input class="name" id="clName" autocomplete="off"></label>
-            <div class="cl-f"><label for="clPhone">Телефон</label><input class="name" id="clPhone" type="tel" autocomplete="off"><div class="cl-err" id="clPhoneErr" hidden></div></div>
-            <label class="cl-f"><span>Instagram</span><input id="clInstagram" placeholder="@ник" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-            <label class="cl-f"><span>Telegram</span><input id="clTelegram" placeholder="@ник" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-            <label class="cl-f"><span>Эл. почта</span><input id="clEmail" type="email" placeholder="name@example.com" autocomplete="off"></label>
-            <label class="cl-f"><span>День рождения</span><input id="clBirthday" type="date"></label>
+        <!-- Слева — то, что меняется и влияет на решение (долг, нарушения,
+             заметка), справа — справочное: контакты. На телефоне друг под другом. -->
+        <div class="cl-cols">
+          <div class="cl-main">
+            <!-- Долг начисляется сам по правилам отмен и переносов, каждое
+                 начисление гасится отдельно — «оплачено» или «списано». -->
+            <section class="cl-debts" id="clDebtBox" aria-label="Задолженность" hidden></section>
+            <!-- Прогулы, поздние отмены, переносы — тоже видны сразу. -->
+            <div class="cl-faults" id="clFaults"></div>
+            <section class="cl-notes" id="clSecNotes">
+              <label class="cl-h" for="clNoteField">Заметка <span>видите только вы</span></label>
+              <textarea class="name" id="clNoteField" rows="3" maxlength="2000" placeholder="Что снимает, что любит, о чём договорились"></textarea>
+              <label class="cl-h" for="clTagNew">Метки</label>
+              <div class="cl-tags">
+                <span class="cl-tags-on" id="clTags"></span>
+                <span class="cl-tag-add"><input id="clTagNew" placeholder="+ метка" maxlength="40" autocomplete="off" enterkeyhint="done"><button class="btn small" id="clTagAdd" type="button">Добавить</button></span>
+              </div>
+              <div class="cl-tags-more" id="clTagHints" hidden></div>
+            </section>
           </div>
-        </section>
-
-        <section class="cl-sec" id="clSecNotes">
-          <h3>Для себя</h3>
-          <div class="muted cl-sub">Клиент этого не видит.</div>
-          <label class="cl-f"><span>Заметка</span><textarea class="name" id="clNoteField" rows="3" maxlength="2000" placeholder="Что снимает, что любит, о чём договорились"></textarea></label>
-          <div class="cl-f cl-tags-f">
-            <label for="clTagNew">Метки</label>
-            <div class="cl-tags">
-              <span class="cl-tags-on" id="clTags"></span>
-              <span class="cl-tag-add"><input id="clTagNew" placeholder="Новая метка" maxlength="40" autocomplete="off" enterkeyhint="done"><button class="btn small" id="clTagAdd" type="button">Добавить</button></span>
-            </div>
-            <div class="cl-tags-more" id="clTagHints" hidden></div>
-          </div>
-        </section>
+          <section class="cl-side" id="clSecContacts">
+            <h3 class="cl-h">Контакты</h3>
+            <label class="cl-r"><span>Имя</span><input class="name" id="clName" placeholder="Добавить" autocomplete="off"></label>
+            <div class="cl-r"><label for="clPhone">Телефон</label><input class="name" id="clPhone" type="tel" autocomplete="off"></div>
+            <div class="cl-err" id="clPhoneErr" hidden></div>
+            <label class="cl-r"><span>Instagram</span><input id="clInstagram" placeholder="Добавить" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+            <label class="cl-r"><span>Telegram</span><input id="clTelegram" placeholder="Добавить" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+            <label class="cl-r"><span>Эл. почта</span><input id="clEmail" type="email" placeholder="Добавить" autocomplete="off"></label>
+            <label class="cl-r"><span>День рождения</span><input id="clBirthday" type="date"></label>
+          </section>
+        </div>
 
         <div class="cl-foot" id="clNewFoot" hidden>
           <button class="btn primary" id="clCreate" type="button">Добавить клиента</button>
           <button class="btn ghost" id="clCancel" type="button">Отмена</button>
         </div>
         <div class="cl-foot cl-foot-del" id="clDelFoot" hidden>
-          <button class="btn ghost danger" id="clDelete" type="button">Удалить карточку</button>
+          <button class="cl-act danger" id="clDelete" type="button">Удалить карточку</button>
           <span class="muted">Брони клиента останутся на месте.</span>
         </div>
       </div>
@@ -8756,6 +8775,8 @@ var PF = (function(){
     $('clTgRow').innerHTML = html;
     $('clTgRow').hidden = !html;
   }
+  // Пустая дата — приглушённая, как «Добавить» в соседних строках.
+  function clSyncDate(){ $('clBirthday').classList.toggle('empty', !$('clBirthday').value); }
   // Шапка повторяет имя и номер из полей — меняется вместе с ними.
   function clRenderHead(){
     if(CL.isNew){ $('clTitle').textContent = 'Новый клиент'; $('clQuick').hidden = true; return; }
@@ -8785,12 +8806,14 @@ var PF = (function(){
     $('clTagNew').value = '';
     $('clDetailNote').textContent = '';
     clPhoneErr('');
+    clSyncDate();
     clRenderHead();
   }
   // Список и карточка — два вида одной секции, как у залов. Модалкой карточка
   // быть не может: полей много, снизу история броней — на телефоне это не
   // влезало по высоте.
   function clShowDetail(on){
+    $('clDetailView').classList.toggle('is-new', CL.isNew);
     var was = !$('clDetailView').hidden;
     if(on && !was) CL.scroll = window.scrollY;
     $('clListView').hidden = on;
@@ -8961,7 +8984,8 @@ var PF = (function(){
     if(due.length){
       var head = el('div', 'cl-debt-head');
       var tx = el('div');
-      tx.appendChild(el('div', 'cl-debt-total', 'Долг ' + total + ' ' + CUR));
+      tx.appendChild(el('div', 'cl-h', 'Долг'));
+      tx.appendChild(el('div', 'cl-debt-total', total + ' ' + CUR));
       // Платформа деньги не принимает и сама ничего не требует: по правилам студии
       // она лишь предлагает сумму, а решает владелец.
       if(proposed.length) tx.appendChild(el('div', 'cl-debt-hint',
@@ -8969,8 +8993,8 @@ var PF = (function(){
       head.appendChild(tx);
       if(due.length > 1){
         var acts = el('div', 'cl-debt-b');
-        if(proposed.length > 1) acts.appendChild(btn('Подтвердить всё', 'btn small', function(){ clConfirmDebt(null, acts); }));
-        acts.appendChild(btn('Списать всё', 'btn ghost small', function(){
+        if(proposed.length > 1) acts.appendChild(btn('Подтвердить всё', 'cl-act', function(){ clConfirmDebt(null, acts); }));
+        acts.appendChild(btn('Списать всё', 'cl-act quiet', function(){
           if(!confirm('Списать весь долг — ' + total + ' ' + CUR + '?')) return;
           clSettleDebt(null, 'forgiven', acts);
         }));
@@ -8989,9 +9013,9 @@ var PF = (function(){
       var b = el('div', 'cl-debt-b');
       if(d.settledAt) b.appendChild(el('span', 'cl-debt-st', d.settledKind === 'paid' ? 'оплачено' : 'списано'));
       else {
-        if(!d.confirmedAt) b.appendChild(btn('Подтвердить', 'btn small', function(){ clConfirmDebt(d.id, row); }));
-        else b.appendChild(btn('Оплачено', 'btn small', function(){ clSettleDebt(d.id, 'paid', row); }));
-        b.appendChild(btn('Списать', 'btn ghost small', function(){ clSettleDebt(d.id, 'forgiven', row); }));
+        if(!d.confirmedAt) b.appendChild(btn('Подтвердить', 'cl-act', function(){ clConfirmDebt(d.id, row); }));
+        else b.appendChild(btn('Оплачено', 'cl-act', function(){ clSettleDebt(d.id, 'paid', row); }));
+        b.appendChild(btn('Списать', 'cl-act quiet', function(){ clSettleDebt(d.id, 'forgiven', row); }));
       }
       row.appendChild(b);
       return row;
@@ -9151,7 +9175,7 @@ var PF = (function(){
     svCheck('client');
   }
   ['input','change'].forEach(function(evt){
-    $('clDetailView').addEventListener(evt, function(e){ if(e.target !== $('clTagNew')) clChanged(); });
+    $('clDetailView').addEventListener(evt, function(e){ if(e.target !== $('clTagNew')) clChanged(); clSyncDate(); });
   });
   $('clDetailView').addEventListener('click', function(e){ if(e.target.closest('.pf')) clChanged(); });   // смена страны
   $('clPhone').addEventListener('blur', function(){ setTimeout(clChanged, 0); });
