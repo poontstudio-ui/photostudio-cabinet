@@ -3298,7 +3298,8 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 .cl-back:hover{color:var(--text);}
 .cl-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;}
 #clTitle{margin:0;min-width:0;max-width:100%;font-size:42px;font-weight:500;letter-spacing:-.015em;line-height:1.1;overflow-wrap:anywhere;}
-.cl-head-b{display:inline-flex;align-items:center;gap:12px;}
+/* Середина строчных букв ниже середины строки — опускаем оценку и «i» к ней. */
+.cl-head-b{position:relative;top:3px;display:inline-flex;align-items:center;gap:12px;}
 .cl-rating{font-family:var(--f);font-size:17px;font-weight:500;color:var(--text);white-space:nowrap;}
 .cl-info-btn{position:relative;flex:none;width:28px;height:28px;padding:0;border:1px solid var(--line-strong);border-radius:50%;background:none;color:var(--text-2);font:500 13px/1 var(--f-mono);cursor:pointer;}
 .cl-info-btn::after{content:'';position:absolute;inset:-9px;}
@@ -3392,7 +3393,7 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
   #clFilter .chip-tog{flex:none;min-height:40px;}
   .cl-grp{grid-template-columns:28px minmax(0,1fr);} .cl-let{padding-top:15px;}
   .cl-row{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:68px;} .cl-name{max-width:100%;}
-  #clTitle{font-size:30px;}
+  #clTitle{font-size:30px;} .cl-head-b{top:2px;}
   .cl-quick{margin:8px 0 32px;gap:8px;} .cl-tel{flex:1 0 100%;} #clTgRow{flex:1 1 auto;} #clTgRow:not([hidden]){display:flex;}
   .cl-quick .btn{flex:1 1 auto;justify-content:center;white-space:nowrap;padding:0 10px;}
   .cl-cols{gap:36px;} .cl-side{padding:18px 16px 4px;} #app #clDetailView .cl-r input{font-size:16px;}
