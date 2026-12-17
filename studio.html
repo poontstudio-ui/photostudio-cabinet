@@ -3073,6 +3073,7 @@ input.stp-in:focus{background:var(--hover) !important;}
 .eqr:hover svg{color:var(--text);}
 .eqe{margin:14px 0;padding:6px 24px 14px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);}
 .eqe .fr{padding:16px 0;} .eqe .fr:first-child{border-top:0;}
+.eqe .fr:has(.chip-row) .fr-l{padding-top:9px;}
 .eqe-price{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;}
 .eqe .chip-row{display:flex;flex-wrap:wrap;gap:8px;margin:0;}
 .eqe .chip-tog.add{border-style:dashed;}
@@ -3087,7 +3088,7 @@ input.stp-in:focus{background:var(--hover) !important;}
 #equipAdd{min-height:44px;margin-top:28px;padding:0 18px;border:1px dashed var(--line-strong);border-radius:10px;font-size:13px;color:var(--text-2);}
 #equipAdd:hover{color:var(--text);border-color:var(--text-3);background:transparent;}
 #eqTypeNew{margin-top:28px;}
-@media (max-width:760px){ .eqe{padding:4px 16px 12px;} .eqf-a{gap:14px;} }
+@media (max-width:760px){ .eqe{padding:4px 16px 12px;} .eqe .fr:has(.chip-row) .fr-l{padding-top:0;} .eqf-a{gap:14px;} }
 /* команда */
 #teamList{border-top:1px solid var(--line);}
 .tm-row,.tm-row:first-child{gap:16px;padding:18px 0;border-top:0;border-bottom:1px solid var(--line);}
