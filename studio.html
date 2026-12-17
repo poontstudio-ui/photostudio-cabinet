@@ -7401,43 +7401,46 @@ var PF = (function(){
     for(var i=0;i<n;i++) out.push(new Date(today.getFullYear(), today.getMonth()+i, 1));
     return out;
   }
-  // Лента прокручивается к выбранному дню, а не остаётся там, где её оставил
-  // прошлый месяц: при переключении месяца выбирается 1-е число, а лента, если
-  // её не трогать, остаётся прокрученной к концу прошлого окна — активный чип
-  // оказывался за экраном, и казалось, что не выбрано ничего.
-  // scrollIntoView здесь не годится: он утащил бы за собой и вертикальную
-  // прокрутку страницы, поэтому считаем scrollLeft вручную.
-  function qbScrollChipIntoView(row, chip){
-    if(!row || !chip) return;
-    var target = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
-    row.scrollLeft = Math.max(0, Math.min(target, row.scrollWidth - row.clientWidth));
-  }
+  // Пока набор дней тот же, чипы не пересоздаём — только переносим отметку: при
+  // выборе дня лента остаётся там, где стояла. Сами прокручиваем её лишь когда
+  // выбранный день целиком за экраном (выбор даты в панели, другой месяц).
+  // scrollIntoView не годится: он утащил бы и вертикальную прокрутку страницы.
   function qbRenderDates(){
     var row = $('qbDateRow');
     if(!row) return;
-    row.innerHTML = '';
-    var activeChip = null, todayKey = qbDateKey(qbToday());
-    QB.dates.forEach(function(d){
-      var key = qbDateKey(d);
-      var chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'qb-date-chip';
-      chip.dataset.day = key;
-      chip.setAttribute('aria-pressed', String(key === QB.date));
-      chip.setAttribute('aria-label', d.toLocaleDateString('ru-RU', { weekday:'long', day:'numeric', month:'long' }));
-      chip.dataset.active = (key === QB.date).toString();
-      if(key === QB.date) activeChip = chip;
-      chip.innerHTML = '<div class="qb-date-day">'+(key === todayKey ? 'сегодня' : QB_DAY_NAMES[d.getDay()])+'</div><div class="qb-date-num">'+d.getDate()+'</div>';
-      chip.addEventListener('click', function(){
-        if(key === QB.date) return;
-        QB.date = key;
-        qbRenderDates();
-        qbRefresh();
+    var todayKey = qbDateKey(qbToday()), sig = todayKey + '|' + QB.dates.map(qbDateKey).join();
+    if(row._sig !== sig){
+      row._sig = sig;
+      row.innerHTML = '';
+      row.scrollLeft = 0;
+      QB.dates.forEach(function(d){
+        var key = qbDateKey(d);
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'qb-date-chip';
+        chip.dataset.day = key;
+        chip.setAttribute('aria-label', d.toLocaleDateString('ru-RU', { weekday:'long', day:'numeric', month:'long' }));
+        chip.innerHTML = '<div class="qb-date-day">'+(key === todayKey ? 'сегодня' : QB_DAY_NAMES[d.getDay()])+'</div><div class="qb-date-num">'+d.getDate()+'</div>';
+        chip.addEventListener('click', function(){
+          if(key === QB.date) return;
+          QB.date = key;
+          qbRenderDates();
+          qbRefresh();
+        });
+        row.appendChild(chip);
       });
-      row.appendChild(chip);
+    }
+    var active = null;
+    row.querySelectorAll('.qb-date-chip').forEach(function(c){
+      var on = c.dataset.day === QB.date;
+      if(on) active = c;
+      c.dataset.active = String(on);
+      c.setAttribute('aria-pressed', String(on));
     });
     qbMarkDays();
-    qbScrollChipIntoView(row, activeChip);
+    if(!active || !row.clientWidth) return;
+    var c = active.getBoundingClientRect(), b = row.getBoundingClientRect();
+    if(c.right <= b.left + 4 || c.left >= b.right - 4) row.scrollLeft += c.left - b.left - (b.width - c.width) / 2;
   }
   // Точка под числом — в этот день есть брони (по списку из overview).
   function qbMarkDays(){
