@@ -3340,6 +3340,8 @@ input.stp-in:focus{background:var(--hover) !important;}
 .qb-grid-outer{--qb-name:170px;--qb-hour:38px;margin:0;border-top:1px solid var(--line);}
 #qbGridHead,#qbGrid{gap:0;font-size:13px;width:100%;}
 #qbGridHead{min-width:0;}
+.qb-grid-outer[data-loading="true"]{opacity:.35;pointer-events:none;}
+.qb-grid-outer{transition:opacity .12s;}
 .qb-grid-head-wrap{padding:0;border-bottom:1px solid var(--line);}
 .qb-hour{height:40px;display:flex;align-items:center;padding-left:6px;border-left:1px solid transparent;font-family:var(--f-mono);font-size:10px;color:var(--text-3);}
 #qbGrid{position:relative;grid-auto-rows:96px;}
@@ -7454,11 +7456,14 @@ var PF = (function(){
     return qbRefresh();
   }
   // Шапка дня: «Сегодня, 4 ноября» и счётчики этого дня.
-  function qbRenderTop(){
-    if(!QB.date) return;
+  function qbRenderTitle(){
     var d = new Date(QB.date + 'T00:00:00'), diff = Math.round((d - qbToday()) / 86400000);
     var wd = d.toLocaleDateString('ru-RU', { weekday:'long' });
     $('qbTitle').textContent = (diff === 0 ? 'Сегодня' : diff === 1 ? 'Завтра' : wd.charAt(0).toUpperCase() + wd.slice(1)) + ', ' + dateLabel(QB.date);
+  }
+  function qbRenderTop(){
+    if(!QB.date) return;
+    qbRenderTitle();
     var list = qbDayList(), n = list.length, wait = list.filter(function(b){ return b.status === 'pending'; }).length, free = 0;
     var r = QBG_RANGE();
     QB.halls.forEach(function(h){ for(var i = r.start; i < r.end; i++) if(qbCellState(h.id, i) === 'free') free += QB.slotMin; });
@@ -7542,6 +7547,8 @@ var PF = (function(){
         qbRenderDates();
         qbRefresh();
       });
+      // Навели или коснулись — месяц начинает грузиться ещё до щелчка.
+      chip.addEventListener('pointerenter', function(){ schPrefetch(qbDateKey(m).slice(0, 7)); });
       row.appendChild(chip);
     });
   }
@@ -8145,46 +8152,96 @@ var PF = (function(){
     }).observe($('qbGrid'));
   }
 
-  // Занятость (публичный /availability, только интервалы) и брони этого же
-  // дня с деталями (/admin/bookings?date) — параллельно. Если брони дня не
-  // пришли, QB.dayBookings = null и qbFindDetail откатывается на lastBookings.
-  // Ответ на уже неактуальную дату (быстро перещёлкали чипы) отбрасываем —
-  // иначе поздний ответ за прошлый день перезаписал бы сетку текущего.
-  function qbLoadBusy(){
-    var date = QB.date;
-    var q = '?date=' + encodeURIComponent(date);
-    return Promise.all([
-      api('GET', '/availability' + q).catch(function(){ return {}; }),
-      api('GET', '/admin/bookings' + q).catch(function(){ return null; }),
-    ]).then(function(r){
-      if(date !== QB.date) return;
-      QB.busy = r[0] || {};
-      QB.dayBookings = Array.isArray(r[1]) ? r[1] : null;
-      // Переносимая бронь не должна мешать сама себе: на СВОЕЙ текущей дате
-      // вычитаем её же интервал из занятости (иначе на неё саму нельзя было
-      // бы даже кликнуть при возврате на то же время) — тот же приём, что в
-      // клиентском RS-модуле.
-      if(QB.reschedule && date === QB.reschedule.originalDate){
-        var list = QB.busy[QB.reschedule.hallId];
-        if(Array.isArray(list)){
-          QB.busy[QB.reschedule.hallId] = list.filter(function(iv){
-            return !(iv.start === QB.reschedule.originalStart && iv.end === QB.reschedule.originalEnd);
-          });
-        }
+  // Расписание грузим месяцами (/admin/schedule: занятость всех залов и брони с
+  // деталями) и держим у себя: сервер далеко, и запрос на каждый щелчок по дню
+  // ощущался как зависание. Дни внутри месяца переключаются сразу, соседний месяц
+  // подгружаем заранее, устаревшее (SCH_FRESH_MS) тихо обновляем в фоне.
+  var SCH = {}, SCH_FRESH_MS = 15000;   // 'ГГГГ-ММ' → { data, json, at, p }
+  function schFetch(month){
+    var e = SCH[month] || (SCH[month] = {});
+    if(e.p) return e.p;
+    var days = qbDaysInMonth(+month.slice(0, 4), +month.slice(5, 7) - 1);
+    return e.p = api('GET', '/admin/schedule?from=' + month + '-01&days=' + days).then(function(d){
+      var json = JSON.stringify(d), changed = json !== e.json;
+      e.data = d; e.json = json; e.at = Date.now(); e.p = null;
+      return changed;
+    }, function(err){ e.p = null; throw err; });
+  }
+  function schPrefetch(month){
+    if(!SCH[month]) schFetch(month).catch(function(){});
+  }
+  function schNextMonth(month){ return qbDateKey(new Date(+month.slice(0, 4), +month.slice(5, 7), 1)).slice(0, 7); }
+  // Разложить выбранный день из загруженного месяца в QB.busy / QB.dayBookings.
+  function schApply(){
+    var d = SCH[QB.date.slice(0, 7)].data, date = QB.date;
+    QB.busy = Object.assign({}, d.busy[date]);
+    QB.dayBookings = d.bookings.filter(function(b){ return b.date <= date && (b.endDate || b.date) >= date; });
+    // Переносимая бронь не должна мешать сама себе: на СВОЕЙ текущей дате
+    // вычитаем её же интервал из занятости (иначе на неё саму нельзя было
+    // бы даже кликнуть при возврате на то же время) — тот же приём, что в
+    // клиентском RS-модуле.
+    if(QB.reschedule && date === QB.reschedule.originalDate){
+      var list = QB.busy[QB.reschedule.hallId];
+      if(Array.isArray(list)){
+        QB.busy[QB.reschedule.hallId] = list.filter(function(iv){
+          return !(iv.start === QB.reschedule.originalStart && iv.end === QB.reschedule.originalEnd);
+        });
       }
+    }
+  }
+  function qbSetLoading(on){ $('qbGrid').closest('.qb-grid-outer').dataset.loading = String(!!on); }
+  // Загрузить месяц выбранного дня и показать день. Ответ за месяц, с которого уже
+  // ушли, не рисуем; день берём текущий — внутри месяца могли щёлкнуть дальше.
+  function qbLoadMonth(){
+    var month = QB.date.slice(0, 7);
+    return schFetch(month).then(function(){
+      if(QB.date.slice(0, 7) !== month || !SCH[month] || !SCH[month].data) return;
+      qbSetLoading(false);
+      schApply();
+      qbRenderGrid();
+      schPrefetch(schNextMonth(month));
+    }, function(){
+      if(QB.date.slice(0, 7) !== month) return;
+      qbSetLoading(false);
+      QB.busy = {}; QB.dayBookings = null;   // qbFindDetail откатится на lastBookings
+      qbRenderGrid();
+      pmToast('Не удалось загрузить расписание. Обновите страницу.');
     });
   }
+  // Выбрали другой день или месяц.
   function qbRefresh(){
     qbClearSel();
-    return qbLoadBusy().then(qbRenderGrid);
+    var month = QB.date.slice(0, 7), e = SCH[month];
+    if(!e || !e.data){
+      qbRenderTitle();
+      $('qbCounts').textContent = 'Загружаю…';
+      qbSetLoading(true);
+      return qbLoadMonth();
+    }
+    qbSetLoading(false);
+    schApply();
+    qbRenderGrid();
+    schPrefetch(schNextMonth(month));
+    if(Date.now() - e.at > SCH_FRESH_MS){
+      schFetch(month).then(function(changed){
+        // Не перерисовываем под пальцем: свежие данные покажутся при следующем щелчке.
+        if(!changed || SCH[month] !== e || QB.date.slice(0, 7) !== month) return;
+        if(QBD.pointerId != null || $('qbGrid').dataset.dragging) return;
+        schApply();
+        qbRenderGrid();
+      }).catch(function(){});
+    }
+    return Promise.resolve();
   }
   // Перерисовать сетку после того, как изменились данные, от которых она
   // зависит (статус брони, блокировка, новая бронь) — БЕЗ сброса выделения,
   // в отличие от qbRefresh. Без этого прямоугольник оставался прежнего цвета
   // (или серым «внешний календарь» у только что созданной брони) до тех пор,
-  // пока владелец не переключит дату.
+  // пока владелец не переключит дату. Всё загруженное раньше уже неверно
+  // (перенос мог затронуть и другой месяц) — начинаем с чистого листа.
   function qbSyncGrid(){
-    return qbLoadBusy().then(qbRenderGrid);
+    SCH = {};
+    return qbLoadMonth();
   }
   // Перенос — режим той же сетки: данные клиента для него не нужны (модалку
   // не открываем), а кнопка липкой сводки становится «Перенести» — см.
@@ -12911,6 +12968,7 @@ var PF = (function(){
         renderSettings();
         amenitiesDraft = Object.assign({}, cfg.amenities || {});
         qbInitConfig(cfg);
+        schPrefetch(qbDateKey(qbToday()).slice(0, 7));   // параллельно с load(), а не после
         return load();
       })
       .then(function(){
