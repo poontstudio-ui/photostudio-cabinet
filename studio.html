@@ -2708,6 +2708,26 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent);}
 .sc.open .sc-h{padding-bottom:20px;border-bottom:0;}
 .sc-t{display:flex;align-items:center;gap:14px;min-width:0;font-size:16px;font-weight:500;letter-spacing:-.005em;}
 .sc-sum{padding:0 24px 20px;font-size:13px;color:var(--text-2);}
+/* Тепловая карта загрузки (hlMount) — сетка как у цен, интенсивность — акцентом */
+.hl-card{cursor:default;}
+.hl-card .sc-h{justify-content:space-between;flex-wrap:wrap;}
+.hl-note{font-size:13px;color:var(--text-2);margin:0 0 12px;}
+.hl-grid .hl-cell{cursor:default;}
+.hl-grid .hl-cell:hover{filter:none;}
+.hl-grid .pg-hour{white-space:nowrap;padding-right:4px;}
+.hl-legend{display:flex;align-items:center;gap:8px;margin:10px 0 16px;font-size:12px;color:var(--text-3);}
+.hl-legend i{flex:0 0 120px;height:8px;border-radius:4px;background:linear-gradient(90deg, var(--surface-2), var(--accent));border:1px solid var(--line);}
+.hl-hints{display:flex;flex-direction:column;gap:10px;}
+.hl-hint{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;color:var(--text);font-size:14px;line-height:1.45;}
+.hl-hint .btn{flex:none;}
+.hl-hint.hl-done{border-color:var(--green);}
+.hl-hint b{white-space:nowrap;}
+@media (max-width:640px){
+  .hl-hint{flex-direction:column;align-items:stretch;}
+  #hpSecs .hl-card .sc-sum{padding-left:16px;padding-right:16px;}
+  .hl-grid{grid-template-columns:38px repeat(7, minmax(36px,1fr));gap:3px;}
+  .hl-grid .pg-hour{font-size:10px;padding-right:2px;}
+}
 .sc-empty{font-style:normal;color:var(--text-3);}
 .sc-kv{grid-template-columns:150px minmax(0,1fr);gap:4px 20px;}
 .sc-kv dt{color:var(--text-3);} .sc-kv dd{color:var(--text);}
@@ -4950,7 +4970,7 @@ var PF = (function(){
   var hallsDraft = [], equipDraft = [], hoursDraft = [];
   var settingsDraft = { autoConfirm:false, bufferMin:5, prepMin:0, minBookingMin:60, slotStep:60,
     lastminuteEnabled:false, lastminuteHours:24, lastminutePct:20,
-    reminderEnabled:true, reminderMinutesBefore:60,
+    reminderEnabled:true, reminderMinutesBefore:60, extendOfferEnabled:true,
     noShowFeePct:100, rescheduleFeePct:25, debtBlocksAutoconfirm:true };
   var profileDraft = { name:'', subtitle:'', city:'', address:'', phone:'', country:'BY', postalCode:'', lat:null, lon:null };
   var policyDraft = [
@@ -10701,6 +10721,11 @@ var PF = (function(){
           ? [['Когда', 'за ' + durLabel(s.reminderMinutesBefore)], ['Где', 'в Telegram'], ['Кнопки', 'как добраться, такси']]
           : [['Напоминание', 'выключено']];
         break;
+      case 'bkExtend':
+        rows = s.extendOfferEnabled
+          ? [['Когда', 'за 30 мин до конца'], ['Варианты', '+30 мин, +1 час'], ['Подтверждение', s.autoConfirm ? 'сразу' : 'вручную, кнопкой в Telegram']]
+          : [['Продление', 'выключено']];
+        break;
     }
     return kvHtml(rows) + (extra ? '<div class="bk-extra">' + extra + '</div>' : '') + (open ? '<div class="bk-open-only">' + open + '</div>' : '');
   }
@@ -10942,6 +10967,143 @@ var PF = (function(){
   function paperCity(){
     try{ var c = (typeof profileDraft !== 'undefined' && profileDraft && profileDraft.city) || ''; return c ? ' · ' + c : ''; }catch(e){ return ''; }
   }
+  // ---------- Тепловая карта загрузки (GET /admin/halls/:id/load) ----------
+  // Карточка под «Ценой» на странице пространства: «день недели × час», сколько
+  // процентов времени было занято за 4/8/12 недель, и подсказки по цене. Цену меняет
+  // только нажатие «Применить» — дальше, как всё в кабинете, она сохраняется сама;
+  // рядом остаётся «Вернуть как было».
+  var HL = { hallId:null, weeks:8, data:null, loading:false, err:'', undo:null };
+  function hlLoad(i, weeks){
+    var h = hallsDraft[i]; if(!h || !h.id) return;
+    HL = { hallId:h.id, weeks:weeks || HL.weeks || 8, data:null, loading:true, err:'', undo:HL.hallId === h.id ? HL.undo : null };
+    var want = HL;
+    api('GET', '/admin/halls/' + encodeURIComponent(h.id) + '/load?weeks=' + HL.weeks).then(function(d){
+      if(HL !== want) return;
+      HL.data = d; HL.loading = false; hlRender(i);
+    }).catch(function(e){
+      if(HL !== want) return;
+      HL.loading = false; HL.err = (e && e.message) || 'Не удалось посчитать загрузку'; hlRender(i);
+    });
+  }
+  function hlDows(ds){ return ds.map(function(d){ return DOW_LBL[d]; }).join(', '); }
+  function hlCellStyle(pct){
+    if(pct <= 0) return '';
+    var mix = Math.round(12 + pct * 0.78);
+    return 'background:color-mix(in srgb, var(--accent) ' + mix + '%, var(--surface));' + (pct >= 55 ? 'color:var(--on-accent, #fff);' : 'color:var(--text);');
+  }
+  function hlHintsHtml(d){
+    var u = HL.undo ? '<div class="hl-hint hl-done"><div>Новая цена: <b>' + esc(HL.undo.label) + '</b>. Клиенты видят её сразу.</div>' +
+      '<button type="button" class="btn small ghost" data-hl-undo="1">Вернуть как было</button></div>' : '';
+    return u + hlHintsList(d);
+  }
+  function hlHintsList(d){
+    if(!d.enough){
+      return '<div class="hl-note">Пока мало данных: подсказки появятся, когда у пространства будет ' + d.minHistoryWeeks +
+        ' недели броней (сейчас ' + d.historyWeeks + ').</div>';
+    }
+    if(!d.hints.length) return '<div class="hl-note">Загрузка ровная — менять цены пока незачем.</div>';
+    return '<div class="hl-hints">' + d.hints.map(function(x, k){
+      if(x.kind === 'raise'){
+        return '<div class="hl-hint"><div><b>' + esc(hlDows(x.dows)) + ' ' + hhmm(x.from) + '–' + hhmm(x.to) + '</b> заняты на ' + x.pct + '%. ' +
+          'Можно поднять цену' + (d.purpose && !pmSingle(hallsDraft[WZ.hallIndex]) ? ' цели «' + esc(d.purpose.label) + '»' : '') +
+          ' с ' + esc(gpMoney(x.rate)) + ' до <b>' + esc(gpMoney(x.suggestedRate)) + ' ' + CUR + '/ч</b>.</div>' +
+          '<button type="button" class="btn small" data-hl-apply="' + k + '">Применить</button></div>';
+      }
+      if(x.kind === 'lastminute'){
+        return '<div class="hl-hint"><div>Около <b>' + x.lowHoursPerWeek + ' ч в неделю</b> почти не бронируют. ' +
+          'Скидка на горящие окна продаёт такое время дешевле в последний момент, а обычная цена не меняется.</div>' +
+          '<button type="button" class="btn small ghost" data-hl-lastminute="1">Включить скидку</button></div>';
+      }
+      return '';
+    }).join('') + '</div>';
+  }
+  function hlRender(i){
+    var card = document.getElementById('hlCard'); if(!card) return;
+    var body = card.querySelector('.hl-body'), d = HL.data;
+    card.querySelectorAll('#hlWeeks button').forEach(function(b){ b.classList.toggle('on', Number(b.dataset.v) === HL.weeks); });
+    if(HL.loading){ body.innerHTML = '<div class="hl-note">Считаем загрузку…</div>'; return; }
+    if(HL.err){ body.innerHTML = '<div class="hl-note">' + esc(HL.err) + '</div>'; return; }
+    if(!d) return;
+    if(!d.cells.length){ body.innerHTML = '<div class="hl-note">Пространство в эти недели не работало.</div>'; return; }
+    var at = {}, lo = 24, hi = 0;
+    d.cells.forEach(function(c){ at[c.dow + ':' + c.hour] = c; lo = Math.min(lo, c.hour); hi = Math.max(hi, c.hour + 1); });
+    var g = '<div class="pg-corner" style="grid-row:1;grid-column:1"></div>';
+    DOW_ORDER.forEach(function(dw, ci){ g += '<div class="pg-head" style="grid-row:1;grid-column:' + (ci + 2) + ';cursor:default">' + DOW_LBL[dw] + '</div>'; });
+    for(var hr = lo; hr < hi; hr++){
+      var row = hr - lo + 2;
+      g += '<div class="pg-hour" style="grid-row:' + row + ';grid-column:1;cursor:default">' + hhmm(hr * 60) + '</div>';
+      DOW_ORDER.forEach(function(dw, ci){
+        var c = at[dw + ':' + hr], pos = 'grid-row:' + row + ';grid-column:' + (ci + 2) + ';';
+        g += c
+          ? '<div class="pg-cell hl-cell" style="' + pos + hlCellStyle(c.pct) + '" title="' + DOW_LBL[dw] + ' ' + hhmm(hr * 60) + ' — занято ' + c.pct + '%">' + c.pct + '</div>'
+          : '<div class="pg-cell hl-cell" data-state="closed" style="' + pos + '"></div>';
+      });
+    }
+    body.innerHTML =
+      '<div class="hl-note">Сколько процентов времени было занято с ' + esc(dateRu(d.from)) + ' по ' + esc(dateRu(d.to)) + '. Закрытое время и часы вне работы не считаются.</div>' +
+      '<div class="pg-scroll"><div class="pg-grid hl-grid">' + g + '</div></div>' +
+      '<div class="hl-legend"><span>0%</span><i></i><span>100%</span></div>' +
+      hlHintsHtml(d);
+  }
+  function dateRu(k){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k || ''); return m ? m[3] + '.' + m[2] : k; }
+  // Карточка встаёт сразу после «Цены» при каждой перерисовке страницы пространства.
+  function hlMount(i){
+    var h = hallsDraft[i], price = document.querySelector('#hpSecs .sc[data-sec="pricing"]');
+    if(!h || !h.id || h.rentalMode === 'nightly' || !price) return;
+    var card = document.createElement('div');
+    card.className = 'sc hl-card'; card.id = 'hlCard';
+    card.innerHTML = '<div class="sc-h"><span class="sc-t">Загрузка по дням и часам</span>' +
+      frSeg('hlWeeks', [[4, '4 нед'], [8, '8 нед'], [12, '12 нед']], HL.weeks) + '</div><div class="sc-sum hl-body"></div>';
+    price.parentNode.insertBefore(card, price.nextSibling);
+    card.querySelector('#hlWeeks').addEventListener('click', function(e){
+      var b = e.target.closest('button[data-v]'); if(!b) return;
+      hlLoad(i, Number(b.dataset.v)); hlRender(i);
+    });
+    card.addEventListener('click', function(e){
+      var a = e.target.closest('[data-hl-apply]');
+      if(a){ hlApply(i, HL.data.hints[Number(a.dataset.hlApply)]); return; }
+      if(e.target.closest('[data-hl-undo]')){ hlUndo(); return; }
+      if(e.target.closest('[data-hl-lastminute]')){
+        goFolder('booking'); BKE = { s:clone(settingsDraft), pol:clone(policyDraft), remTpl:null }; edOpen('booking', 'bkLastminute');
+      }
+    });
+    if(HL.hallId !== h.id) hlLoad(i);
+    hlRender(i);
+  }
+  // «Применить»: часы подсказки в сетке цен главной цели получают новую ставку.
+  function hlApply(i, x){
+    var h = hallsDraft[i], code = HL.data && HL.data.purpose && HL.data.purpose.code;
+    if(!x || !code || !hallPurposes(h).some(function(p){ return p.code === code; })) return;
+    if(PG.i >= 0 && PG.code && PG.dirty) pmApplyGrid(PG.i);
+    var cur = hallPurposes(h).filter(function(p){ return p.code === code; })[0];
+    var label = hlDows(x.dows) + ' ' + hhmm(x.from) + '–' + hhmm(x.to) + ' — ' + gpMoney(x.suggestedRate) + ' ' + CUR + '/ч';
+    HL.undo = { hallId:h.id, code:code, rules:clone(cur.priceRules), label:label, hint:x };
+    HL.data.hints = HL.data.hints.filter(function(y){ return y !== x; });
+    pgLoad(i, code);
+    x.dows.forEach(function(d){
+      for(var m = x.from; m < x.to; m += 60){ var hr = m / 60; if(pgOpen(d, hr)) PG.price[pgKey(d, hr)] = x.suggestedRate; }
+    });
+    var err = pmApplyGrid(i);
+    if(err){ flash($('hpNote'), err, false); return; }
+    pmMemo(i, code).rulesOn = true;
+    if(!pmSingle(h)){ PM.i = i; PM.code = code; }
+    renderHallPage();
+    var card = document.getElementById('hlCard');
+    if(card && card.scrollIntoView) card.scrollIntoView({ block:'start', behavior: scReduced() ? 'auto' : 'smooth' });
+  }
+  function hlUndo(){
+    var u = HL.undo, i = u ? pmIdx(u.hallId) : -1;
+    if(i < 0) return;
+    var p = hallPurposes(hallsDraft[i]).filter(function(x){ return x.code === u.code; })[0];
+    if(!p) return;
+    p.priceRules = u.rules && u.rules.length ? u.rules : null;
+    HL.undo = null;
+    if(HL.data && u.hint) HL.data.hints.unshift(u.hint);
+    if(PG.i === i) pgLoad(i, PG.code);
+    pmChanged(i);
+    renderHallPage();
+  }
+
   function renderHallPage(){
     var h = wzHall();
     if(!h){ wzClose(); return; }
@@ -10976,6 +11138,7 @@ var PF = (function(){
     paperPreview();
     renderHallPurposes(WZ.hallIndex);
     renderHallPriceRules(WZ.hallIndex);
+    hlMount(WZ.hallIndex);
     var host = $('hpSecs').querySelector('[data-ed-host]');
     if(host) host.appendChild($('edSlot'));
   }
@@ -11846,6 +12009,7 @@ var PF = (function(){
     { key:'bkCancel',     grp:'Отмена, перенос и прогул', title:'Отмена, перенос и неявка' },
     { key:'bkLastminute', grp:'Продажи и напоминания', title:'Скидка на горящие окна' },
     { key:'bkReminder',   grp:'Продажи и напоминания', title:'Напоминание клиенту' },
+    { key:'bkExtend',     grp:'Продажи и напоминания', title:'Продление брони' },
   ];
   function durLabel(min){
     min = Math.max(0, Math.round(min));
@@ -12019,6 +12183,7 @@ var PF = (function(){
       case 'bkCancel': var f = (policyDraft || [])[0]; return chip('inh', !f ? 'не задано' : f.refundPct >= 100 ? 'бесплатно за ' + f.hoursBefore + ' ч' : 'платная отмена');
       case 'bkLastminute': return s.lastminuteEnabled ? chip('ok', '−' + s.lastminutePct + '%') : chip('inh', 'выключено');
       case 'bkReminder': return s.reminderEnabled ? chip('ok', 'за ' + durLabel(s.reminderMinutesBefore)) : chip('inh', 'выключено');
+      case 'bkExtend': return s.extendOfferEnabled ? chip('ok', 'включено') : chip('inh', 'выключено');
     }
     return '';
   }
@@ -12068,6 +12233,7 @@ var PF = (function(){
         lastminutePct: Number.isInteger(lm.pct) ? lm.pct : 20,
         reminderEnabled: !!rem.enabled,
         reminderMinutesBefore: Number.isInteger(rem.minutesBefore) ? rem.minutesBefore : 60,
+        extendOfferEnabled: typeof u.extendOfferEnabled === 'boolean' ? u.extendOfferEnabled : prev.extendOfferEnabled,
         noShowFeePct: Number.isInteger(u.noShowFeePct) ? u.noShowFeePct : settingsDraft.noShowFeePct,
         rescheduleFeePct: Number.isInteger(u.rescheduleFeePct) ? u.rescheduleFeePct : settingsDraft.rescheduleFeePct,
         debtBlocksAutoconfirm: typeof u.debtBlocksAutoconfirm === 'boolean' ? u.debtBlocksAutoconfirm : prev.debtBlocksAutoconfirm,
@@ -12333,6 +12499,27 @@ var PF = (function(){
       $('bkRemSeg').querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', Number(x.dataset.v) === v); });
     });
     sync();
+  };
+  // «Продление брони» (lib/extend-offer.js на сервере): за 30 минут до конца клиенту
+  // приходят кнопки «+30 мин» / «+1 час», если следующее время свободно.
+  WZ_RENDERERS.bkExtend = function(){
+    var s = BKE.s, r = exampleRate();
+    $('wzBody').innerHTML =
+      frow('Предлагать продлить', frSeg('bkExtSeg', [[0, 'Выключено'], [1, 'Включено']], s.extendOfferEnabled ? 1 : 0) +
+        '<input type="checkbox" id="bkExtOn" hidden' + (s.extendOfferEnabled ? ' checked' : '') + '>',
+        { note:'За 30 минут до конца брони клиент получит в Telegram кнопки «+30 мин» и «+1 час» — только если следующее время свободно и пространство ещё работает. Приходит только клиентам, вошедшим через Telegram.' }) +
+      '<div id="bkExtWrap"><div class="bk-prev">' +
+        '<div class="bk-line">Цена — по вашей сетке цен, без скидки на горящие окна' + (r ? ': например, +1 час — <b>+' + r + ' ' + CUR + '</b>' : '') + '. Оплата напрямую площадке.</div>' +
+        '<div class="bk-line">' + (s.autoConfirm
+          ? 'Брони подтверждаются автоматически — продление тоже сразу, а вам придёт сообщение.'
+          : 'Брони подтверждаются вручную — вам придёт запрос с кнопками «Подтвердить» и «Отклонить».') + '</div>' +
+      '</div></div>';
+    function sync(){ $('bkExtWrap').hidden = !$('bkExtOn').checked; }
+    wireSeg('bkExtSeg', function(v){ $('bkExtOn').checked = v === '1'; sync(); });
+    sync();
+  };
+  WZ_SAVERS.bkExtend = function(){
+    return saveSettingsPatch({ extendOfferEnabled: $('bkExtOn').checked });
   };
   WZ_SAVERS.bkReminder = function(){
     var on = $('bkRemOn').checked, m = parseInt($('bkRemMin').value, 10);
@@ -12963,6 +13150,7 @@ var PF = (function(){
           lastminutePct: Number.isInteger(lm.pct) ? lm.pct : 20,
           reminderEnabled: rem.enabled !== undefined ? !!rem.enabled : true,
           reminderMinutesBefore: Number.isInteger(rem.minutesBefore) ? rem.minutesBefore : 60,
+          extendOfferEnabled: cfg.extendOfferEnabled !== false,
           noShowFeePct: Number.isInteger(cfg.noShowFeePct) ? cfg.noShowFeePct : 100,
           rescheduleFeePct: Number.isInteger(cfg.rescheduleFeePct) ? cfg.rescheduleFeePct : 25,
           debtBlocksAutoconfirm: cfg.debtBlocksAutoconfirm !== undefined ? !!cfg.debtBlocksAutoconfirm : true,
