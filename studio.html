@@ -1547,12 +1547,6 @@
   .set-sub{margin:2px 0 12px 4px;padding-left:14px;border-left:2px solid var(--line);}
   .set-sub[hidden]{display:none;}
   .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:9px;}
-  /* Допы за плату: где доп есть (0066) — строкой под позицией */
-  .eq-item{border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:9px;}
-  .eq-item:last-child{border-bottom:none;}
-  .eq-item .row{margin-bottom:6px;}
-  .eq-where{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:var(--fs-sm);color:var(--text-2);}
-  .eq-qty{width:64px;}
   .row input,.row select,.row textarea,.pg-bar input,
   .fld input.name,.fld textarea.name,.fld input.num,.fld select.name{
     background:var(--bg);border:1px solid transparent;border-radius:var(--r-sm);
@@ -3058,18 +3052,42 @@ input.stp-in:focus{background:var(--hover) !important;}
 .set-group > .muted{font-size:13px;line-height:1.55;max-width:640px;}
 .nt-sub{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);margin:28px 0 8px;}
 /* допы */
-#equipEd{border-top:1px solid var(--line);}
-.eq-item{margin:0;padding:20px 0 22px;border-bottom:1px solid var(--line) !important;}
-.eq-item .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:0;}
-.eq-item .row input.name{flex:1 1 240px;width:auto;min-width:0;}
-.eq-item .row select{width:auto;flex:none;}
-.eq-where{gap:8px;margin-top:14px;font-size:13px;}
-.eq-where [data-eqh]::before{content:'+';margin-right:7px;opacity:.6;}
-.eq-where [data-eqh].on::before{content:'✓';opacity:1;}
-.eq-hint{margin-top:10px;font-size:12px;color:var(--text-3);}
-.eq-none{padding:24px 0;font-size:14px;color:var(--text-2);border-bottom:1px solid var(--line);}
-#equipAdd{min-height:44px;margin-top:20px;padding:0 18px;border:1px dashed var(--line-strong);border-radius:10px;font-size:13px;color:var(--text-2);}
+#sec-equip > .muted{max-width:620px;}
+.eqf{margin-top:36px;}
+.eqf-h{display:flex;align-items:center;gap:12px;min-height:44px;border-bottom:1px solid var(--line);}
+.eqf-t{display:flex;align-items:center;gap:10px;min-width:0;min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:17px;font-weight:500;color:var(--text);cursor:pointer;text-align:left;}
+.eqf-t > span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.eqf-n{font-family:var(--f-mono);font-size:12px;font-weight:400;color:var(--text-3);}
+.eqf-t svg{flex:none;width:12px;height:12px;color:var(--text-3);transition:transform .2s;}
+.eqf.shut .eqf-t svg{transform:rotate(-90deg);}
+.eqf-a{margin-left:auto;display:flex;gap:20px;flex:none;}
+.eq-link{min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:500;color:var(--text-2);cursor:pointer;}
+.eq-link:hover{color:var(--text);}
+.eq-link.red:hover{color:var(--red);}
+.eq-empty{padding:18px 0;font-size:13px;color:var(--text-3);border-bottom:1px solid var(--line);}
+.eqr{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;align-items:center;gap:4px 16px;width:100%;min-height:60px;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:var(--text);text-align:left;cursor:pointer;}
+.eqr b{display:block;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.eqr small{display:block;margin-top:3px;font-size:12px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.eqr-p{font-size:14px;white-space:nowrap;} .eqr-p i{font-style:normal;color:var(--text-3);font-size:13px;}
+.eqr svg{width:16px;height:16px;color:var(--text-3);}
+.eqr:hover svg{color:var(--text);}
+.eqe{margin:14px 0;padding:6px 24px 14px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);}
+.eqe .fr{padding:16px 0;} .eqe .fr:first-child{border-top:0;}
+.eqe-price{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;}
+.eqe .chip-row{display:flex;flex-wrap:wrap;gap:8px;margin:0;}
+.eqe .chip-tog.add{border-style:dashed;}
+.eqe-f{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px;border-top:1px solid var(--line);}
+.eqe-f .btn{min-height:44px;border:1px solid var(--line-strong);border-radius:10px;padding:0 18px;color:var(--text);}
+.eq-hint{font-size:12px;color:var(--text-3);}
+.eq-new{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
+.eq-new .fr-in{flex:1 1 200px;max-width:320px;width:auto;}
+.eq-new .btn{min-height:44px;}
+.chip-row + .eq-new{margin-top:12px;}
+.eqf-h .eq-new{flex:1;padding:8px 0;}
+#equipAdd{min-height:44px;margin-top:28px;padding:0 18px;border:1px dashed var(--line-strong);border-radius:10px;font-size:13px;color:var(--text-2);}
 #equipAdd:hover{color:var(--text);border-color:var(--text-3);background:transparent;}
+#eqTypeNew{margin-top:28px;}
+@media (max-width:760px){ .eqe{padding:4px 16px 12px;} .eqf-a{gap:14px;} }
 /* команда */
 #teamList{border-top:1px solid var(--line);}
 .tm-row,.tm-row:first-child{gap:16px;padding:18px 0;border-top:0;border-bottom:1px solid var(--line);}
@@ -3677,11 +3695,10 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 
     <div class="card" id="sec-equip" data-folder="equipment">
       <span class="save-st" data-save-st role="status"></span><h2>Допы за плату</h2>
-      <div class="muted" style="margin-bottom:12px">Что клиент может взять сверху за отдельную плату. Что входит в аренду бесплатно — в цели пространства.</div>
+      <div class="muted">Что клиент может взять сверху за отдельную плату. Что входит в аренду бесплатно — в цели пространства.</div>
       <div id="equipEd"></div>
-      <div class="actions">
-        <button class="btn ghost small" id="equipAdd" type="button">+ Добавить позицию</button>
-      </div>
+      <div id="eqTypeNew" hidden></div>
+      <button class="btn ghost small" id="equipAdd" type="button">+ Новый тип</button>
       <div class="note" id="equipNote"></div>
     </div>
 
@@ -6415,54 +6432,116 @@ var PF = (function(){
       });
   }
   function saveHallsSilently(){ return saveHallsNow().catch(function(e){ hallFlash(e.message); throw e; }); }
-  // Позиция: название, цена, единица. С посуточной сдачей (флажок) — ещё
-  // единица «за ночь» и «до N шт.». Если пространств больше одного — где доп
-  // есть: во всех или только в выбранных (0066; баня — только у своего домика).
-  function eqMap(e){ return { id:e.id, name:e.name, price:e.price, unit:e.unit, maxQty:e.maxQty || 1,
+  // Допы разложены по типам, как по папкам (0073): «Мебель», «Оборудование» и свои типы
+  // площадки; позиции без типа — в «Без типа» внизу. Позиция — строка; по нажатию на её месте
+  // открывается редактор. С посуточной сдачей (флажок) — ещё «за ночь» и «до N шт.». Если
+  // пространств больше одного — где доп есть: во всех или в выбранных (0066).
+  // open — открытая позиция (объект черновика), shut — свёрнутые типы, ask — где сейчас
+  // вписывают название типа: 'new' | 'item' | 'r:<тип>' (переименование).
+  var EQ_TYPES = [['furniture', 'Мебель'], ['equipment', 'Оборудование']], EQ_UNITS = { flat:'за бронь', hour:'за час', night:'за ночь' };
+  var EQ = { types:[], open:null, shut:{}, ask:null };
+  var EQ_CAR = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>';
+  var EQ_PEN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
+  function eqMap(e){ return { id:e.id, name:e.name, price:e.price, unit:e.unit, maxQty:e.maxQty || 1, category:e.category || null,
     hallIds:Array.isArray(e.hallIds) && e.hallIds.length ? e.hallIds.slice() : null }; }
+  function eqTypeLabel(key){ var t = EQ_TYPES.find(function(x){ return x[0] === key; }); return t ? t[1] : key || 'Без типа'; }
+  function eqTypeKeys(){
+    var out = EQ_TYPES.map(function(t){ return t[0]; }).concat(EQ.types);
+    equipDraft.forEach(function(it){ if(it.category && out.indexOf(it.category) < 0) out.push(it.category); });
+    return out;
+  }
+  // Тип с таким названием уже есть — вернёт его, иначе добавит свой.
+  function eqTypeEnsure(name){
+    var low = name.toLowerCase(), have = eqTypeKeys().find(function(k){ return eqTypeLabel(k).toLowerCase() === low || k === low; });
+    if(have) return have;
+    EQ.types.push(name); return name;
+  }
+  function eqHallNames(it){
+    var ids = it.hallIds || [];
+    return hallsDraft.filter(function(h){ return h.id && ids.indexOf(h.id) >= 0; }).map(function(h){ return h.title || h.name || 'Пространство'; });
+  }
+  function eqAskHtml(value, btn, del){
+    return '<div class="eq-new"><input class="fr-in" data-eqname maxlength="40" aria-label="Название типа" placeholder="Например, реквизит" value="' + esc(value || '') + '">' +
+      '<button class="btn small" type="button" data-eqok>' + btn + '</button><button class="eq-link" type="button" data-eqno>Отмена</button>' +
+      (del ? '<button class="eq-link red" type="button" data-eqtdel>Удалить тип</button>' : '') + '</div>';
+  }
+  function eqRowHtml(it, i){
+    var where = eqHallNames(it), sub = [];
+    if(!eqReady(it)) sub.push('не сохранено: впишите название и цену');
+    else {
+      if(where.length) sub.push(where.join(', '));
+      if((FEATURES.nightly || it.unit === 'night') && it.maxQty > 1) sub.push('до ' + it.maxQty + ' шт.');
+    }
+    return '<button class="eqr" type="button" data-eqopen="' + i + '"><span><b>' + esc((it.name || '').trim() || 'Без названия') + '</b>' + (sub.length ? '<small>' + esc(sub.join(' · ')) + '</small>' : '') + '</span>' +
+      '<span class="eqr-p">' + (it.price >= 0 ? esc(it.price) + ' ' + esc(CUR) + ' <i>' + EQ_UNITS[it.unit] + '</i>' : '') + '</span>' + EQ_PEN + '</button>';
+  }
+  function eqEditHtml(it, i){
+    var night = !!FEATURES.nightly || equipDraft.some(function(x){ return x.unit === 'night'; });
+    var halls = hallsDraft.filter(function(h){ return h.id; }), where = it.hallIds && it.hallIds.length ? it.hallIds : null;
+    var d = ' data-i="' + i + '" data-f="', chip = function(attr, on, label){
+      return '<button type="button" class="chip-tog' + (on ? ' on' : '') + '" ' + attr + ' aria-pressed="' + on + '">' + esc(label) + '</button>'; };
+    return '<div class="eqe">' +
+      frow('Название', '<input class="fr-in" id="eqName"' + d + 'name" maxlength="100" placeholder="Например, вспышка" value="' + esc(it.name || '') + '">', { forId:'eqName' }) +
+      frow('Цена', '<div class="eqe-price">' + frNum('eqPrice', it.price >= 0 ? it.price : '', CUR, ' type="number" min="0" step="1" placeholder="0"' + d + 'price"') +
+        frSeg('eqUnit', ['flat', 'hour'].concat(night ? ['night'] : []).map(function(u){ return [u, EQ_UNITS[u]]; }), it.unit) + '</div>', { forId:'eqPrice' }) +
+      (night ? frow('Сколько можно взять', frNum('eqQty', it.maxQty || 1, 'шт.', ' type="number" min="1" max="20" step="1"' + d + 'maxQty"'), { forId:'eqQty', hint:'в посуточную бронь' }) : '') +
+      frow('Тип', '<div class="chip-row">' + eqTypeKeys().map(function(k){ return chip('data-eqtype="' + esc(k) + '"', it.category === k, eqTypeLabel(k)); }).join('') +
+        (EQ.ask === 'item' ? '' : '<button type="button" class="chip-tog add" data-eqask="item">+ Свой тип</button>') + '</div>' + (EQ.ask === 'item' ? eqAskHtml('', 'Добавить') : '')) +
+      (halls.length > 1 ? frow('Где есть', '<div class="chip-row">' + chip('data-eqall', !where, 'Во всех') +
+        halls.map(function(h){ return chip('data-eqh="' + esc(h.id) + '"', !!where && where.indexOf(h.id) >= 0, h.title || h.name || 'Пространство'); }).join('') + '</div>') : '') +
+      '<div class="eqe-f"><button class="eq-link red" type="button" data-eqdel>Убрать позицию</button>' +
+        (it.id ? '' : '<span class="eq-hint">Сохранится сама, когда будут название и цена.</span>') +
+        '<button class="btn ghost small" type="button" data-eqclose>Готово</button></div></div>';
+  }
   function renderEquip(){
-    var c = $('equipEd'); c.innerHTML = '';
-    if(!equipDraft.length) c.innerHTML = '<div class="eq-none">Пока ничего нет. Добавьте, что клиент может взять за плату: свет, фон, уборку.</div>';
-    var night = !!FEATURES.nightly || equipDraft.some(function(it){ return it.unit === 'night'; });
-    var halls = hallsDraft.filter(function(h){ return h.id; });
-    equipDraft.forEach(function(it, i){
-      var box = document.createElement('div'); box.className = 'eq-item';
-      var where = it.hallIds && it.hallIds.length ? it.hallIds : null;
-      box.innerHTML = '<div class="row">' +
-        '<input class="name" data-i="'+i+'" data-f="name" placeholder="Название" value="'+esc(it.name)+'">' +
-        '<span class="unitwrap"><input class="num" type="number" min="0" step="1" data-i="'+i+'" data-f="price" aria-label="Цена" placeholder="0" value="'+(it.price >= 0 ? esc(it.price) : '')+'"><span class="u">'+CUR+'</span></span>' +
-        '<select data-i="'+i+'" data-f="unit"><option value="flat"'+(it.unit==='flat'?' selected':'')+'>за бронь</option><option value="hour"'+(it.unit==='hour'?' selected':'')+'>за час</option>' +
-          (night ? '<option value="night"'+(it.unit==='night'?' selected':'')+'>за ночь</option>' : '') + '</select>' +
-        (night ? '<span class="unitwrap" title="Сколько штук клиент может взять в посуточную бронь">до <input class="num eq-qty" type="number" min="1" max="20" step="1" data-i="'+i+'" data-f="maxQty" value="'+esc(it.maxQty || 1)+'"><span class="u">шт.</span></span>' : '') +
-        '<button class="del" data-i="'+i+'" type="button" aria-label="Убрать позицию">✕</button></div>' +
-        (it.id ? '' : '<div class="eq-hint">Впишите название и цену — позиция сохранится сама.</div>') +
-        (halls.length > 1 ? '<div class="eq-where">Где есть: ' +
-          '<button type="button" class="chip-tog' + (where ? '' : ' on') + '" data-eqall="'+i+'" aria-pressed="'+(!where)+'">во всех</button>' +
-          halls.map(function(h){
-            var on = !!where && where.indexOf(h.id) >= 0;
-            return '<button type="button" class="chip-tog' + (on ? ' on' : '') + '" data-eqh="'+i+'" data-hid="'+esc(h.id)+'" aria-pressed="'+on+'">' + esc(h.title || h.name || 'Пространство') + '</button>';
-          }).join('') + '</div>' : '');
-      c.appendChild(box);
-    });
-    c.querySelectorAll('[data-f]').forEach(function(inp){
-      inp.addEventListener('input', function(){
-        var it = equipDraft[+inp.dataset.i], f = inp.dataset.f;
-        it[f] = f==='price' ? parseFloat(inp.value) : f==='maxQty' ? parseInt(inp.value, 10) : inp.value;
+    var c = $('equipEd'), a = document.activeElement, keep = a && a.id && c.contains(a) ? { id:a.id, v:a.value } : null;
+    // Черновик перечитали с сервера — открытую позицию ищем по id.
+    if(EQ.open && equipDraft.indexOf(EQ.open) < 0){ var oid = EQ.open.id; EQ.open = (oid && equipDraft.find(function(x){ return x.id === oid; })) || null; }
+    var keys = eqTypeKeys();
+    if(equipDraft.some(function(it){ return !it.category; })) keys.push('');
+    c.innerHTML = keys.map(function(k){
+      var own = EQ.types.indexOf(k) >= 0, shut = !!EQ.shut[k], n = 0, rows = '';
+      equipDraft.forEach(function(it, i){
+        if((it.category || '') !== k) return;
+        n++; rows += it === EQ.open ? eqEditHtml(it, i) : eqRowHtml(it, i);
       });
-    });
-    c.querySelectorAll('.del').forEach(function(b){ b.addEventListener('click', function(){
-      var it = equipDraft[+b.dataset.i];
-      if(it.id && !confirm('Убрать «' + (it.name || 'позицию') + '» из допов? Клиенты сразу перестанут её видеть.')) return;
-      equipDraft.splice(+b.dataset.i,1); renderEquip(); }); });
-    c.querySelectorAll('[data-eqall]').forEach(function(b){ b.addEventListener('click', function(){ equipDraft[+b.dataset.eqall].hallIds = null; renderEquip(); }); });
-    c.querySelectorAll('[data-eqh]').forEach(function(b){
-      b.addEventListener('click', function(){
-        var it = equipDraft[+b.dataset.eqh], ids = (it.hallIds || []).slice(), k = ids.indexOf(b.dataset.hid);
-        if(k >= 0) ids.splice(k, 1); else ids.push(b.dataset.hid);
-        it.hallIds = ids.length ? ids : null;
-        renderEquip();
-      });
-    });
+      return '<section class="eqf' + (shut ? ' shut' : '') + '" data-eqk="' + esc(k) + '"><div class="eqf-h">' +
+        (EQ.ask === 'r:' + k ? eqAskHtml(k, 'Сохранить', true) :
+          '<button class="eqf-t" type="button" data-eqshut aria-expanded="' + !shut + '"><span>' + esc(eqTypeLabel(k)) + '</span><span class="eqf-n">' + n + '</span>' + EQ_CAR + '</button>' +
+          '<span class="eqf-a">' + (own ? '<button class="eq-link" type="button" data-eqask="r:' + esc(k) + '">Изменить</button>' : '') +
+          '<button class="eq-link" type="button" data-eqadd>+ Добавить</button></span>') + '</div>' +
+        (shut ? '' : rows || '<div class="eq-empty">Пока пусто</div>') + '</section>';
+    }).join('');
+    $('eqTypeNew').hidden = EQ.ask !== 'new'; $('equipAdd').hidden = EQ.ask === 'new';
+    if(EQ.ask !== 'new') $('eqTypeNew').innerHTML = '';
+    else if(!$('eqTypeNew').firstChild) $('eqTypeNew').innerHTML = eqAskHtml('', 'Создать');
+    var f = keep && document.getElementById(keep.id);
+    if(f){ f.focus(); if(f.value !== keep.v) f.value = keep.v; }
+  }
+  function eqFocus(sel){ var el = $('sec-equip').querySelector(sel); if(el){ el.focus(); if(el.value && el.select) el.select(); } }
+  // Открыть позицию (null — закрыть). Новую, в которую ничего не вписали, убираем.
+  function eqOpen(it){
+    var was = EQ.open;
+    if(was && was !== it && !was.id && !(was.name || '').trim() && !(was.price >= 0)) equipDraft.splice(equipDraft.indexOf(was), 1);
+    EQ.open = it; if(EQ.ask === 'item') EQ.ask = null;
+    if(it) delete EQ.shut[it.category || ''];
+    renderEquip();
+  }
+  function eqAskDone(name){
+    var ask = EQ.ask, old = ask.slice(2);
+    name = name.replace(/\s+/g, ' ').trim();
+    if(!name){ eqFocus('[data-eqname]'); return; }
+    if(ask[0] === 'r'){
+      var same = eqTypeKeys().find(function(k){ return k !== old && eqTypeLabel(k).toLowerCase() === name.toLowerCase(); });
+      var at = EQ.types.indexOf(old);
+      if(same) EQ.types.splice(at, 1); else EQ.types[at] = name;      // такое название уже есть — объединяем
+      equipDraft.forEach(function(it){ if(it.category === old) it.category = same || name; });
+    } else {
+      if(EQ.types.length >= 20){ flash($('equipNote'), 'Своих типов может быть до 20'); return; }
+      var k = eqTypeEnsure(name);
+      if(ask === 'item') EQ.open.category = k; else delete EQ.shut[k];
+    }
+    EQ.ask = null; renderEquip();
   }
   // ---------- профиль студии + карта ----------
   // Один чекбокс «выберите всё, что подходит». attr — по какому атрибуту его
@@ -8270,15 +8349,58 @@ var PF = (function(){
   });
 
   // ---------- save handlers ----------
-  $('equipAdd').addEventListener('click', function(){ equipDraft.push({name:'',price:undefined,unit:'flat',maxQty:1,hallIds:null}); renderEquip();
-    var n = $('equipEd').querySelectorAll('input.name'); if(n.length) n[n.length - 1].focus(); });
+  $('sec-equip').addEventListener('input', function(e){
+    var inp = e.target, f = inp.dataset.f, it = f && equipDraft[+inp.dataset.i];
+    if(it) it[f] = f === 'price' ? parseFloat(inp.value) : f === 'maxQty' ? parseInt(inp.value, 10) : inp.value;
+  });
+  $('sec-equip').addEventListener('keydown', function(e){
+    if(!e.target.matches('[data-eqname]')) return;
+    if(e.key === 'Enter'){ e.preventDefault(); eqAskDone(e.target.value); svCheck('equipment'); }
+    if(e.key === 'Escape'){ e.stopPropagation(); EQ.ask = null; renderEquip(); }
+  });
+  $('sec-equip').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    var d = b.dataset, it = EQ.open, sec = b.closest('.eqf'), k = sec ? sec.dataset.eqk : '';
+    if(b.id === 'equipAdd'){ EQ.ask = 'new'; renderEquip(); eqFocus('[data-eqname]'); }
+    else if('eqask' in d){ EQ.ask = d.eqask; renderEquip(); eqFocus('[data-eqname]'); }
+    else if('eqok' in d) eqAskDone(b.parentNode.querySelector('input').value);
+    else if('eqno' in d){ EQ.ask = null; renderEquip(); }
+    else if('eqtdel' in d){
+      var inside = equipDraft.filter(function(x){ return x.category === k; });
+      if(inside.length && !confirm('Удалить тип «' + k + '»? Позиции останутся, они перейдут в «Без типа».')) return;
+      inside.forEach(function(x){ x.category = null; });
+      EQ.types.splice(EQ.types.indexOf(k), 1); EQ.ask = null; renderEquip();
+    }
+    else if('eqshut' in d){ if(EQ.shut[k]) delete EQ.shut[k]; else { if(it && (it.category || '') === k) eqOpen(null); EQ.shut[k] = 1; } renderEquip(); }
+    else if('eqadd' in d){
+      var fresh = { name:'', price:undefined, unit:'flat', maxQty:1, hallIds:null, category:k || null };
+      equipDraft.push(fresh); eqOpen(fresh); eqFocus('#eqName');
+    }
+    else if('eqopen' in d) eqOpen(equipDraft[+d.eqopen]);
+    else if('eqclose' in d) eqOpen(null);
+    else if(!it) return;
+    else if(b.closest('#eqUnit')){ it.unit = d.v; renderEquip(); }
+    else if('eqtype' in d){ it.category = it.category === d.eqtype ? null : d.eqtype; delete EQ.shut[it.category || '']; renderEquip(); }
+    else if('eqall' in d){ it.hallIds = null; renderEquip(); }
+    else if('eqh' in d){
+      var ids = (it.hallIds || []).slice(), at = ids.indexOf(d.eqh);
+      if(at >= 0) ids.splice(at, 1); else ids.push(d.eqh);
+      it.hallIds = ids.length ? ids : null; renderEquip();
+    }
+    else if('eqdel' in d){
+      if(it.id && !confirm('Убрать «' + (it.name || 'позицию') + '» из допов? Клиенты сразу перестанут её видеть.')) return;
+      equipDraft.splice(equipDraft.indexOf(it), 1); EQ.open = null; renderEquip();
+    }
+  });
   // Новая позиция без названия или цены ещё не готова: не отправляем её и не ругаемся.
   function eqReady(it){ return !!it.id || (!!(it.name || '').trim() && it.price >= 0); }
-  function eqOut(it){ return {id:it.id,name:(it.name||'').trim(),price:it.price,unit:it.unit,maxQty:it.maxQty||1,hallIds:it.hallIds||null}; }
+  function eqOut(it){ return {id:it.id,name:(it.name||'').trim(),price:it.price,unit:it.unit,maxQty:it.maxQty||1,hallIds:it.hallIds||null,category:it.category||null}; }
+  function eqState(){ return { items:equipDraft.filter(eqReady).map(eqOut), types:EQ.types.slice() }; }
   function saveEquip(){
     var list = equipDraft.filter(eqReady), box = $('equipEd');
     box.querySelectorAll('.invalid').forEach(function(x){ x.classList.remove('invalid'); x.removeAttribute('aria-invalid'); });
     var fail = function(it, f, msg){
+      if(EQ.open !== it) eqOpen(it);
       var el = box.querySelector('[data-i="' + equipDraft.indexOf(it) + '"][data-f="' + f + '"]');
       if(el){ el.classList.add('invalid'); el.setAttribute('aria-invalid', 'true'); }
       flash($('equipNote'), msg); return Promise.reject(new Error('validation'));
@@ -8288,25 +8410,26 @@ var PF = (function(){
       if(!(it.price>=0)) return fail(it, 'price', 'Цена — число от 0');
       if(['flat','hour','night'].indexOf(it.unit) < 0) return fail(it, 'unit', 'Единица — за бронь, за час или за ночь');
       if(!(it.maxQty >= 1 && it.maxQty <= 20)) return fail(it, 'maxQty', 'Количество — от 1 до 20'); }
-    var sent = JSON.stringify(list.map(eqOut));
-    return api('PUT','/admin/equipment', list.map(eqOut))
+    var sent = JSON.stringify(eqState());
+    return api('PUT','/admin/equipment', JSON.parse(sent))
       .then(function(u){
         // Поля не перерисовываем — в них могут печатать; новым позициям забираем id с сервера.
         var known = {}, fresh;
         list.forEach(function(it){ if(it.id) known[it.id] = 1; });
         fresh = u.filter(function(e){ return e.active !== false && !known[e.id]; });
-        var stale = JSON.stringify(equipDraft.filter(eqReady).map(eqOut)) !== sent;
-        JSON.parse(sent).forEach(function(x, k){
+        var stale = JSON.stringify(eqState()) !== sent;
+        JSON.parse(sent).items.forEach(function(x, k){
           if(x.id) return;
           var f = fresh.findIndex(function(e){ return e.name === x.name && e.unit === x.unit; });
           if(f >= 0) list[k].id = fresh.splice(f, 1)[0].id;
         });
+        if(EQ.open && EQ.open.id) box.querySelectorAll('.eq-hint').forEach(function(x){ x.remove(); });
         $('equipNote').textContent = '';
         return stale ? SV_STALE : undefined;
       })
       .catch(function(e){ flash($('equipNote'), e.message); throw e; });
   }
-  svRegister('equipment', function(){ return equipDraft.filter(eqReady).map(eqOut); }, saveEquip);
+  svRegister('equipment', eqState, saveEquip);
   ['input','change','click'].forEach(function(evt){
     $('sec-equip').addEventListener(evt, function(){
       svCheck('equipment');
@@ -8606,6 +8729,7 @@ var PF = (function(){
       qbRecalcStep();
       if(!SV.dirty.equipment && equipDraft.every(eqReady)){   // недописанную новую позицию тоже не стираем
         equipDraft = (ov.equipment||[]).filter(function(e){return e.active!==false;}).map(eqMap);
+        EQ.types = (ov.equipmentTypes || []).slice();
         svSnap('equipment');
       }
       $('stCount').textContent = ov.stats.count;
