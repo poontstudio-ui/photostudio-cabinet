@@ -3241,6 +3241,14 @@ input.name + .chip-row{margin-top:14px;}
   background:none !important;font-family:var(--f-mono) !important;font-size:14px !important;text-align:center;text-align-last:center;}
 #qpDur{width:104px !important;}
 .sp-step select option{background:var(--raised);color:var(--text);}
+.qx{display:flex;align-items:center;gap:12px;min-height:56px;border-bottom:1px solid var(--line);font-size:14px;}
+#qpEx .qx:first-child{border-top:1px solid var(--line);}
+.qx > span:first-child{flex:1;min-width:0;} .qx small{display:block;margin-top:2px;font-size:12px;color:var(--text-3);}
+label.qx{cursor:pointer;} .qx.dis{opacity:.5;cursor:default;}
+.qx input{flex:none;width:22px;height:22px;margin:0 11px;accent-color:var(--accent);}
+.qx-q{display:inline-flex;align-items:center;}
+.qx-q button{width:44px;height:44px;border:0;background:none;font:inherit;font-size:20px;color:var(--text);cursor:pointer;} .qx-q button:disabled{opacity:.35;cursor:default;}
+.qx-q b{min-width:20px;text-align:center;font:500 15px/1 var(--f-mono);}
 .sp-hint{margin-top:12px;font-size:13px;line-height:1.5;color:var(--text-3);}
 .sp-hint:empty{display:none;}
 .sp-warn{color:var(--text);}
@@ -3853,6 +3861,7 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
              Без выбора бронь считалась по первому назначению зала. -->
         <div class="sp-f" id="qbPurposeRow" hidden><div class="sp-l">Для чего</div><div class="chip-row" id="qbPurposeChips"></div></div>
         <div class="sp-f"><label class="sp-l" for="qbPeople">Гостей</label><span class="unitwrap"><input class="num" type="number" min="1" id="qbPeople" value="1"><span class="u">чел</span></span></div>
+        <div class="sp-f" id="qpExRow" hidden><div class="sp-l">Допы <span>· по желанию</span></div><div id="qpEx"></div></div>
         <div class="sp-f"><label class="sp-l" for="qbComment">Комментарий <span>· по желанию</span></label>
           <textarea class="name" id="qbComment" rows="2" maxlength="300" placeholder="Например, своя аппаратура"></textarea></div>
       </div>
@@ -6447,7 +6456,7 @@ var PF = (function(){
   var EQ_TYPES = [['furniture', 'Мебель'], ['equipment', 'Оборудование']], EQ_UNITS = { flat:'за бронь', hour:'за час', night:'за ночь' };
   var EQ = { types:[], open:null, cur:null, ask:null };
   var EQ_PEN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
-  function eqMap(e){ return { id:e.id, name:e.name, price:e.price, unit:e.unit, maxQty:e.maxQty || 1, category:e.category || null,
+  function eqMap(e){ return { id:e.id, name:e.name, price:e.price, unit:e.unit, maxQty:e.maxQty || 1, stock:e.stock === undefined ? (e.maxQty || 1) : e.stock, category:e.category || null,
     hallIds:Array.isArray(e.hallIds) && e.hallIds.length ? e.hallIds.slice() : null }; }
   function eqTypeLabel(key){ var t = EQ_TYPES.find(function(x){ return x[0] === key; }); return t ? t[1] : key || 'Без типа'; }
   function eqTypeKeys(){
@@ -6475,7 +6484,7 @@ var PF = (function(){
     if(!eqReady(it)) sub.push('не сохранено: впишите название и цену');
     else {
       if(where.length) sub.push(where.join(', '));
-      if((FEATURES.nightly || it.unit === 'night') && it.maxQty > 1) sub.push('до ' + it.maxQty + ' шт.');
+      if(it.stock == null) sub.push('без ограничения'); else if(it.stock > 1) sub.push(it.stock + ' шт.');
     }
     return '<button class="eqr" type="button" data-eqopen="' + i + '"><span><b>' + esc((it.name || '').trim() || 'Без названия') + '</b>' + (sub.length ? '<small>' + esc(sub.join(' · ')) + '</small>' : '') + '</span>' +
       '<span class="eqr-p">' + (it.price >= 0 ? esc(it.price) + ' ' + esc(CUR) + ' <i>' + EQ_UNITS[it.unit] + '</i>' : '') + '</span>' + EQ_PEN + '</button>';
@@ -6489,7 +6498,9 @@ var PF = (function(){
       frow('Название', '<input class="fr-in" id="eqName"' + d + 'name" maxlength="100" placeholder="Например, вспышка" value="' + esc(it.name || '') + '">', { forId:'eqName' }) +
       frow('Цена', '<div class="eqe-price">' + frNum('eqPrice', it.price >= 0 ? it.price : '', CUR, ' type="number" min="0" step="1" placeholder="0"' + d + 'price"') +
         frSeg('eqUnit', ['flat', 'hour'].concat(night ? ['night'] : []).map(function(u){ return [u, EQ_UNITS[u]]; }), it.unit) + '</div>', { forId:'eqPrice' }) +
-      (night ? frow('Сколько можно взять', frNum('eqQty', it.maxQty || 1, 'шт.', ' type="number" min="1" max="20" step="1"' + d + 'maxQty"'), { forId:'eqQty', hint:'в посуточную бронь' }) : '') +
+      frow('Сколько у вас штук', '<div class="eqe-price">' + (it.stock == null ? '' : frNum('eqStock', it.stock || '', 'шт.', ' type="number" min="1" max="999" step="1"' + d + 'stock"')) +
+        chip('data-eqinf', it.stock == null, 'Без ограничения') + '</div>', { forId:it.stock == null ? '' : 'eqStock', hint:'на все пространства' }) +
+      (it.stock == null ? frow('Сколько можно взять', frNum('eqQty', it.maxQty || 1, 'шт.', ' type="number" min="1" max="20" step="1"' + d + 'maxQty"'), { forId:'eqQty', hint:'в одну бронь' }) : '') +
       frow('Тип', '<div class="chip-row">' + eqTypeKeys().map(function(k){ return chip('data-eqtype="' + esc(k) + '"', it.category === k, eqTypeLabel(k)); }).join('') +
         (EQ.ask === 'item' ? '' : '<button type="button" class="chip-tog add" data-eqask="item">+ Свой тип</button>') + '</div>' + (EQ.ask === 'item' ? eqAskHtml('', 'Добавить') : '')) +
       (halls.length > 1 ? frow('Где есть', '<div class="chip-row">' + chip('data-eqall', !where, 'Во всех') +
@@ -7268,6 +7279,7 @@ var PF = (function(){
         card.className = 'qb-pend-c';
         card.innerHTML = '<div><div class="qb-pend-cap">Ждёт подтверждения</div><div class="qb-pend-n">' + esc(b.name || '—') + '</div>'
           + '<div class="qb-pend-t">' + [hall ? esc(hall) : '', b.date === qbWallClock().date ? '' : esc(dateLabel(b.date)), minLabel(b.start) + '–' + minLabel(b.end), esc(qbHoldLabel(b.holdExpiresAt))].filter(Boolean).join(' · ') + '</div>'
+          + (exLine(b) ? '<div class="qb-pend-t">Допы: ' + esc(exLine(b)) + '</div>' : '')
           + (b.customerTelegramId ? '' : '<div class="qb-pend-w">Клиент без Telegram — сообщите ответ по телефону' + (b.phone ? ' ' + telHtml(b.phone) : '') + '</div>')
           + '<div class="note"></div></div><div class="qb-pend-b"><button class="btn ghost" type="button" data-a="decline">Отклонить</button><button class="btn primary" type="button" data-a="confirm">Подтвердить</button></div>';
         card.querySelectorAll('[data-a]').forEach(function(btn){
@@ -7451,7 +7463,8 @@ var PF = (function(){
     out.fullDayDiscountPct = Number.isInteger(p.fullDayDiscountPct) ? p.fullDayDiscountPct : null;
     return out;
   }
-  function qbPrice(hall, start, end){
+  // extras — допы [{ price, unit, qty }] (зеркало lib/rules.js extrasCharge).
+  function qbPrice(hall, start, end, extras){
     if(!hall) return 0;
     hall = qbPricedHall(hall);
     var rules = Array.isArray(hall.priceRules) ? hall.priceRules : [];
@@ -7467,6 +7480,7 @@ var PF = (function(){
     base += gpCharge(hall.guestPricing, people, (end-start)/60);
     // «Целый день»: скидка назначения на аренду и гостей при брони от 8 часов (зеркало сервера).
     if(Number.isInteger(hall.fullDayDiscountPct) && hall.fullDayDiscountPct > 0 && (end-start) >= 480) base = base*(100-hall.fullDayDiscountPct)/100;
+    (extras || []).forEach(function(e){ base += e.price * (e.unit === 'hour' ? (end-start)/60 : 1) * (e.qty || 1); });
     if(QB.lastMinute.enabled && QB.lastMinute.pct>=1 && QB.lastMinute.pct<=90 && QB.lastMinute.hours>=1){
       var now = qbWallClock();
       var dayDiff = Math.round((new Date(QB.date+'T00:00:00') - new Date(now.date+'T00:00:00')) / 86400000);
@@ -7616,6 +7630,7 @@ var PF = (function(){
       else if(!b.customerTelegramId && b.source !== 'cabinet') rows.push(['Telegram', 'нет — сообщения о брони ему не приходят, сообщите по телефону']);
       rows.push(['Гостей', esc(b.people != null ? b.people : '—')]);
       if(b.purpose) rows.push(['Цель', esc(purposeLabel(b.purpose))]);
+      if(exLine(b)) rows.push(['Допы', esc(exLine(b))]);
       rows.push(['Комментарий', b.comment ? esc(b.comment) : '—']);
       rows.push(['Сумма', esc(b.price) + ' ' + CUR]);
       // У разобранной брони показываем итог: он мог отличаться от договорной
@@ -8075,7 +8090,7 @@ var PF = (function(){
   // дата — QB.date (та же, что у сетки). Пока время свободно, выбор виден и на сетке.
   // Закрытое время — не бронь: нет клиента, цены и минимума, шаг — 30 минут (как на
   // сервере), можно сразу все пространства и весь день.
-  var QP = { s:null, tried:false };
+  var QP = { s:null, tried:false, ex:{}, free:null, freeKey:'' };
   var BLK_REASONS = ['Уборка', 'Подкраска', 'Ремонт', 'Своя съёмка', 'Бронь мимо платформы'];
   function qpHall(){ return QP.s && QP.s.hall !== 'all' ? qbHallById(QP.s.hall) : null; }
   function qpDurText(m){ return (m >= 60 ? Math.floor(m / 60) + ' ч' : '') + (m % 60 ? (m >= 60 ? ' ' : '') + (m % 60) + ' мин' : ''); }
@@ -8166,6 +8181,8 @@ var PF = (function(){
       $('qpOver').textContent = over.length ? 'На это время уже есть ' + plural(over.length, 'бронь', 'брони', 'брони') + ': ' + over.slice(0, 3).join('; ') + (over.length > 3 ? ' и ещё ' + (over.length - 3) : '') + '. Закрытие их не отменяет.' : '';
     }
     $('qbSubmit').textContent = book ? 'Создать бронь' : 'Закрыть время';
+    if(book && qpExtras().length) qpLoadFree();
+    if(book) qpRenderEx();
     qpSum();
     if(QP.tried) qpCheck();
     // Тот же выбор — на сетке, если время свободно.
@@ -8173,12 +8190,56 @@ var PF = (function(){
     if(!(h && a % 1 === 0 && b % 1 === 0 && qbSetSel(h.id, a, b))) qbClearSel();
     QBG.renderBlock();
   }
+  // Допы брони одной строкой: «Вспышка, Стул × 2».
+  function exLine(b){ return (Array.isArray(b.equipment) ? b.equipment : []).map(function(e){ return e.name + (e.qty > 1 ? ' × ' + e.qty : ''); }).join(', '); }
+  // Допы в брони по звонку. Доп один на все пространства, поэтому сколько свободно —
+  // спрашиваем сервер на выбранное время (QP.free); бронь с занятым допом он не примет.
+  function qpExtras(){
+    var h = qpHall();
+    return h ? equipDraft.filter(function(e){ return e.id && e.unit !== 'night' && eqReady(e) && (!e.hallIds || !e.hallIds.length || e.hallIds.indexOf(h.id) >= 0); }) : [];
+  }
+  function qpExCap(e){
+    var all = e.stock == null ? (e.maxQty || 1) : e.stock, free = QP.free && QP.free[e.id];
+    return free == null ? all : Math.min(all, free);
+  }
+  function qpPicked(){
+    return qpExtras().map(function(e){ return { id:e.id, price:e.price, unit:e.unit, qty:Math.min(QP.ex[e.id] || 0, qpExCap(e)) }; }).filter(function(x){ return x.qty > 0; });
+  }
+  function qpLoadFree(force){
+    var s = QP.s, key = 'date=' + QB.date + '&start=' + s.start + '&end=' + (s.start + s.dur);
+    if(QP.freeKey === key && !force) return;
+    if(QP.freeKey !== key) QP.free = null;
+    QP.freeKey = key;
+    clearTimeout(QP.freeT);
+    QP.freeT = setTimeout(function(){
+      api('GET', '/extras-free?' + key).then(function(m){ if(QP.s && QP.freeKey === key){ QP.free = m; qpRenderEx(); qpSum(); } }, function(){});
+    }, 200);
+  }
+  function qpRenderEx(){
+    var list = qpExtras(), box = $('qpEx'), a = document.activeElement, foc = box.contains(a) ? [a.dataset.qx, a.dataset.d] : null;
+    $('qpExRow').hidden = !list.length;
+    var got = {}; qpPicked().forEach(function(x){ got[x.id] = x.qty; });
+    box.innerHTML = list.map(function(e){
+      var cap = qpExCap(e), k = got[e.id] || 0, many = (e.stock == null ? e.maxQty : e.stock) > 1, price = esc(e.price) + ' ' + esc(CUR) + ' ' + EQ_UNITS[e.unit], id = ' data-qx="' + esc(e.id) + '"';
+      if(cap <= 0) return '<label class="qx dis"><span>' + esc(e.name) + '<small>Занят в это время</small></span><input type="checkbox" disabled></label>';
+      if(!many) return '<label class="qx"><span>' + esc(e.name) + '<small>' + price + '</small></span><input type="checkbox"' + id + (k ? ' checked' : '') + '></label>';
+      return '<div class="qx"><span>' + esc(e.name) + '<small>' + price + ' · ' + (e.stock != null && QP.free ? 'свободно ' : 'до ') + cap + ' шт.</small></span><span class="qx-q"><button type="button" data-d="-1" aria-label="Меньше"' + id + (k <= 0 ? ' disabled' : '') + '>−</button><b>' + k + '</b><button type="button" data-d="1" aria-label="Больше"' + id + (k >= cap ? ' disabled' : '') + '>+</button></span></div>';
+    }).join('');
+    if(foc) [].some.call(box.querySelectorAll('[data-qx]'), function(x){ if(x.dataset.qx === foc[0] && x.dataset.d === foc[1]){ x.focus(); return true; } });
+  }
+  $('qpEx').addEventListener('click', function(e){
+    var b = e.target.closest('[data-qx]'); if(!b || !QP.s) return;
+    var id = b.dataset.qx, it = qpExtras().find(function(x){ return x.id === id; }); if(!it) return;
+    var k = Math.min(QP.ex[id] || 0, qpExCap(it));
+    QP.ex[id] = b.dataset.d ? Math.max(0, Math.min(qpExCap(it), k + +b.dataset.d)) : (b.checked ? 1 : 0);
+    qpRenderEx(); qpSum();
+  });
   // Сводка внизу панели: пространство, день, время и цена (у брони).
   function qpSum(){
     var s = QP.s, h = qpHall();
     var d = new Date(QB.date + 'T00:00:00').toLocaleDateString('ru-RU', { day:'numeric', month:'short' }).replace('.', '');
     $('qbFormSum').textContent = (h ? h.name : 'Все пространства') + ' · ' + d + ' · ' + minLabel(s.start) + '–' + (s.start + s.dur === 1440 ? '24:00' : minLabel(s.start + s.dur))
-      + (s.mode === 'book' ? ' · ' + qbPrice(h, s.start, s.start + s.dur) + ' ' + CUR : '');
+      + (s.mode === 'book' ? ' · ' + qbPrice(h, s.start, s.start + s.dur, qpPicked()) + ' ' + CUR : '');
   }
   // Проверка брони. Ошибки показываем только после нажатия кнопки — и дальше держим в курсе.
   function qpCheck(){
@@ -8213,6 +8274,7 @@ var PF = (function(){
     var f = hallId ? { hall:hallId, start:start, dur:dur } : qpFirstFree();
     QP.s = { mode:mode, hall:f.hall, start:f.start, dur:f.dur };
     QP.tried = false;
+    QP.ex = {}; QP.free = null; QP.freeKey = '';
     QB.purpose = null;
     $('blkQuickNote').value = '';
     $('qbFormNote').textContent = ''; $('qbClientHint').textContent = '';
@@ -8307,7 +8369,7 @@ var PF = (function(){
     QP.tried = true;
     var chk = qpCheck();
     if(!chk.ok){ if(chk.el) chk.el.focus(); return; }
-    var fail = function(e){ btn.disabled = false; if(QP.s === s){ btn.textContent = s.mode === 'book' ? 'Создать бронь' : 'Закрыть время'; flash($('qbFormNote'), e.message); } };
+    var fail = function(e){ btn.disabled = false; if(QP.s === s){ btn.textContent = s.mode === 'book' ? 'Создать бронь' : 'Закрыть время'; flash($('qbFormNote'), e.message); if(s.mode === 'book' && qpExtras().length) qpLoadFree(true); } };
     btn.disabled = true;
     if(s.mode === 'block'){
       btn.textContent = 'Закрываем…';
@@ -8329,6 +8391,7 @@ var PF = (function(){
       hallId: s.hall, date: QB.date, start: s.start, end: s.start + s.dur,
       people: people, name: $('qbName').value.trim(), phone: PF.e164($('qbPhone')),
       purpose: QB.purpose || undefined,
+      extras: qpPicked().length ? qpPicked().map(function(x){ return { id:x.id, qty:x.qty }; }) : undefined,
       comment: $('qbComment').value.trim() || undefined,
     }).then(function(){
       QB.purpose = null;
@@ -8367,7 +8430,7 @@ var PF = (function(){
   // ---------- save handlers ----------
   $('sec-equip').addEventListener('input', function(e){
     var inp = e.target, f = inp.dataset.f, it = f && equipDraft[+inp.dataset.i];
-    if(it) it[f] = f === 'price' ? parseFloat(inp.value) : f === 'maxQty' ? parseInt(inp.value, 10) : inp.value;
+    if(it) it[f] = f === 'price' ? parseFloat(inp.value) : f === 'maxQty' || f === 'stock' ? (parseInt(inp.value, 10) || 0) : inp.value;
   });
   $('sec-equip').addEventListener('keydown', function(e){
     if(!e.target.matches('[data-eqname]')) return;
@@ -8378,7 +8441,7 @@ var PF = (function(){
     var b = e.target.closest('button'); if(!b) return;
     var d = b.dataset, it = EQ.open;
     if(b.id === 'equipAdd'){
-      var fresh = { name:'', price:undefined, unit:'flat', maxQty:1, hallIds:null, category:$('equipEd').querySelector('.eqt').dataset.cur || null };
+      var fresh = { name:'', price:undefined, unit:'flat', maxQty:1, stock:1, hallIds:null, category:$('equipEd').querySelector('.eqt').dataset.cur || null };
       equipDraft.push(fresh); EQ.ask = null; eqOpen(fresh); eqFocus('#eqName');
     }
     else if(b.id === 'eqTypeEdit'){ EQ.ask = 'r:' + $('equipEd').querySelector('.eqt').dataset.cur; renderEquip(); eqFocus('[data-eqname]'); }
@@ -8397,6 +8460,7 @@ var PF = (function(){
     else if(!it) return;
     else if(b.closest('#eqUnit')){ it.unit = d.v; renderEquip(); }
     else if('eqtype' in d){ it.category = it.category === d.eqtype ? null : d.eqtype; EQ.cur = it.category || ''; renderEquip(); }
+    else if('eqinf' in d){ it.stock = it.stock == null ? 1 : null; if(it.stock == null) it.maxQty = 1; renderEquip(); }
     else if('eqall' in d){ it.hallIds = null; renderEquip(); }
     else if('eqh' in d){
       var ids = (it.hallIds || []).slice(), at = ids.indexOf(d.eqh);
@@ -8410,7 +8474,7 @@ var PF = (function(){
   });
   // Новая позиция без названия или цены ещё не готова: не отправляем её и не ругаемся.
   function eqReady(it){ return !!it.id || (!!(it.name || '').trim() && it.price >= 0); }
-  function eqOut(it){ return {id:it.id,name:(it.name||'').trim(),price:it.price,unit:it.unit,maxQty:it.maxQty||1,hallIds:it.hallIds||null,category:it.category||null}; }
+  function eqOut(it){ return {id:it.id,name:(it.name||'').trim(),price:it.price,unit:it.unit,maxQty:it.stock==null?(it.maxQty||1):Math.min(20,it.stock),stock:it.stock,hallIds:it.hallIds||null,category:it.category||null}; }
   function eqState(){ return { items:equipDraft.filter(eqReady).map(eqOut), types:EQ.types.slice() }; }
   function saveEquip(){
     var list = equipDraft.filter(eqReady), box = $('equipEd');
@@ -8425,7 +8489,8 @@ var PF = (function(){
       if(!it.name||!it.name.trim()) return fail(it, 'name', 'У каждой позиции должно быть название');
       if(!(it.price>=0)) return fail(it, 'price', 'Цена — число от 0');
       if(['flat','hour','night'].indexOf(it.unit) < 0) return fail(it, 'unit', 'Единица — за бронь, за час или за ночь');
-      if(!(it.maxQty >= 1 && it.maxQty <= 20)) return fail(it, 'maxQty', 'Количество — от 1 до 20'); }
+      if(it.stock != null && !(it.stock >= 1 && it.stock <= 999)) return fail(it, 'stock', 'Сколько штук — от 1 до 999');
+      if(it.stock == null && !(it.maxQty >= 1 && it.maxQty <= 20)) return fail(it, 'maxQty', 'Количество — от 1 до 20'); }
     var sent = JSON.stringify(eqState());
     return api('PUT','/admin/equipment', JSON.parse(sent))
       .then(function(u){
