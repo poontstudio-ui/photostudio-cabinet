@@ -2708,7 +2708,9 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent);}
 .sc.open .sc-h{padding-bottom:20px;border-bottom:0;}
 .sc-t{display:flex;align-items:center;gap:14px;min-width:0;font-size:16px;font-weight:500;letter-spacing:-.005em;}
 .sc-sum{padding:0 24px 20px;font-size:13px;color:var(--text-2);}
-/* Тепловая карта загрузки (hlMount) — сетка как у цен, интенсивность — акцентом */
+/* Загрузка по дням и часам (в «Расписании») — сетка как у цен, интенсивность — акцентом */
+.hl-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;}
+.hl-top:empty{display:none;}
 .hl-card{cursor:default;}
 .hl-card .sc-h{justify-content:space-between;flex-wrap:wrap;}
 .hl-note{font-size:13px;color:var(--text-2);margin:0 0 12px;}
@@ -2748,9 +2750,27 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent);}
   background:currentColor;border-radius:1px;transition:transform .3s cubic-bezier(.2,.7,.2,1);}
 .sc-x::after{transform:rotate(90deg);}
 .sc:hover .sc-x,.sc-x:hover{color:var(--text);border-color:var(--text-3);}
-.sc.open .sc-x{color:var(--accent);border-color:var(--accent);}
-.sc.open .sc-x::before{transform:rotate(45deg);animation:paperRotA .3s cubic-bezier(.2,.7,.2,1);}
-.sc.open .sc-x::after{transform:rotate(135deg);animation:paperRotB .3s cubic-bezier(.2,.7,.2,1);}
+.sc.open>.sc-h .sc-x{color:var(--accent);border-color:var(--accent);}
+.sc.open>.sc-h .sc-x::before{transform:rotate(45deg);animation:paperRotA .3s cubic-bezier(.2,.7,.2,1);}
+.sc.open>.sc-h .sc-x::after{transform:rotate(135deg);animation:paperRotB .3s cubic-bezier(.2,.7,.2,1);}
+/* «Ещё» внутри карточки: строка с крестиком, под ней — поля, которые нужны не всем */
+.hc-more-t,.pm-xm-h{display:grid !important;grid-template-columns:auto minmax(0,1fr) 32px;align-items:center;gap:12px;width:100%;margin-top:14px;padding:14px 0 !important;
+  background:none !important;border:0 !important;border-top:1px solid var(--line) !important;border-radius:0 !important;text-align:left;color:var(--text);font:inherit;cursor:pointer;}
+.hc-more-t .t,.pm-xm-h b{font-size:14px;font-weight:500;}
+.hc-more-t .s,.pm-xm-h .pm-xm-on{font-size:12px;font-weight:400;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 !important;}
+.hc-more-t:hover .sc-x,.pm-xm-h:hover .sc-x{color:var(--text);border-color:var(--text-3);}
+.hc-more-t.on .sc-x,.pm-xm.open>.pm-xm-h .sc-x{color:var(--accent);border-color:var(--accent);}
+.hc-more-t.on .sc-x::before,.pm-xm.open>.pm-xm-h .sc-x::before{transform:rotate(45deg);}
+.hc-more-t.on .sc-x::after,.pm-xm.open>.pm-xm-h .sc-x::after{transform:rotate(135deg);}
+.hc-more-b{border-left:2px solid var(--line);padding-left:16px;margin:2px 0 6px;}
+.hc-more-b>.fr:first-child{border-top:0;}
+.hc-more-b .fine{border-top:0;padding:0;}
+.hc-more-b .fine-tog{display:none;}
+.hc-more-b .fine-body{display:block !important;margin:0;padding:0;border:0;}
+.hc-more-b .hall-purposes{margin-top:4px;}
+.pm-min-o{display:inline-flex;align-items:center;gap:6px;margin-left:8px;}
+@media (max-width:760px){ .hc-more-t .s,.pm-xm-h .pm-xm-on{display:none;} .hc-more-b{padding-left:10px;} .pm-min-o{margin:8px 0 0;} }
+@media (prefers-reduced-motion:reduce){ .hc-more-t .sc-x::before,.hc-more-t .sc-x::after{transition:none;} }
 @keyframes paperRotA{from{transform:rotate(0);}}
 @keyframes paperRotB{from{transform:rotate(90deg);}}
 
@@ -3755,6 +3775,15 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
         <button class="btn ghost small danger" id="clearHist" type="button">Очистить прошедшие</button>
       </div>
       <div class="note" id="clearNote"></div>
+    </div>
+
+    <!-- Загрузка по дням и часам (была на странице пространства): сколько времени
+         занято и подсказки по цене. Считается только когда карточку видно. -->
+    <div class="card" id="sec-load" data-folder="dashboard">
+      <h2>Загрузка по дням и часам</h2>
+      <div class="hl-top"><div id="hlHalls"></div><div id="hlWeeksBox"></div></div>
+      <div class="hl-out"></div>
+      <div class="note" id="hlNote"></div>
     </div>
 
     <div class="card" id="sec-block" data-folder="dashboard">
@@ -5663,8 +5692,11 @@ var PF = (function(){
       mopt('guest', 'За каждого гостя', 'Сумма зависит от числа людей: каждый платит свою цену.', 'квест, мастер-класс, настолки') + '</div>';
     var capRow = pmSingle(h) ? '' : pmRow('Гостей максимум', pmIn('capacity', p.capacity, { int:true, ph:h.capacity, bad:e.capacity }) + '<span class="pm-u">чел.</span>',
       { err:e.capacity, small:p.capacity == null ? 'как у пространства — ' + h.capacity : 'больше выбрать нельзя' });
-    var minRow = pmRow('Минимальная бронь', pmIn('minM', p.minBookingMin, { int:true, sm:true, ph:String(pmStudioMin()), bad:e.minM, label:'Минимальная бронь, минут' }) + '<span class="pm-u">мин</span>',
-      { err:e.minM, hint:'Пусто — как у площадки: ' + durLabel(pmStudioMin()) + '.' + pmMinFact(h, Number.isInteger(p.minBookingMin) ? p.minBookingMin : pmStudioMin()) });
+    // Минимум: 1, 2, 3 часа одним нажатием, остальное — «Другое» и своё число часов.
+    var minV = Number.isInteger(p.minBookingMin) ? p.minBookingMin : pmStudioMin(), minOther = PM.minOther || [60, 120, 180].indexOf(minV) < 0;
+    var minRow = pmRow('Минимальная бронь', pmSeg('minQ', [[60, '1 ч'], [120, '2 ч'], [180, '3 ч'], ['other', 'Другое']], minOther ? 'other' : minV) +
+        (minOther ? '<span class="pm-min-o">' + pmIn('minHrs', Math.round(minV / 6) / 10, { sm:true, bad:e.minM, label:'Минимальная бронь, часов' }) + '<span class="pm-u">ч</span></span>' : ''),
+      { err:e.minM, hint:(Number.isInteger(p.minBookingMin) ? '' : 'Сейчас как у площадки: ' + durLabel(pmStudioMin()) + '.') + pmMinFact(h, minV) });
     if(model === 'hour'){
       html += pmRow('Цена за час', pmIn('rate', p.rate, { ph:'0', bad:e.rate }) + '<span class="pm-u">' + CUR + '</span>',
         { err:e.rate, hint:g && g.mode === 'extra' ? '' : 'Гости — в цене. Доплату за большую компанию можно включить ниже.' });
@@ -5673,7 +5705,7 @@ var PF = (function(){
           pmSeg('gunit', [['booking', 'за всю бронь'], ['hour', 'за каждый час']], g.unit),
         { err:e.tp0, hint:pmRent(p) ? '' : 'Аренда пространства не берётся — только за гостей. Если нужна и она, включите ниже.' });
     }
-    return html + capRow + minRow + pmMoreHtml(i, p, e) + '<div class="pm-ex" id="pm-ex">' + pmExampleHtml(i, p) + '</div>';
+    return html + capRow + minRow + pmMoreHtml(i, p, e);
   }
 
   // «Ещё настройки цены»: набор зависит от способа оплаты. Строка — название, что сейчас
@@ -5775,7 +5807,7 @@ var PF = (function(){
       Object.keys(e).some(function(f){ return /^(pk|tf)\d+$/.test(f) || (/^tp\d+$/.test(f) && f !== 'tp0'); }) || (e.rate && pmModel(p) === 'guest');
     var open = PM.more || inner;
     return '<div class="pm-xm' + (open ? ' open' : '') + '"><button type="button" class="pm-xm-h" data-pm-act="more" aria-expanded="' + open + '"><b>Ещё настройки цены</b>' +
-        '<span class="pm-xm-on" data-pm-xon>' + esc(on.length ? 'включено: ' + on.map(function(k){ return pmOptTitle(p, k).toLowerCase(); }).join(', ') : 'ничего не включено') + '</span><span class="pm-car" aria-hidden="true">▾</span></button>' +
+        '<span class="pm-xm-on" data-pm-xon>' + esc(on.length ? 'включено: ' + on.map(function(k){ return pmOptTitle(p, k).toLowerCase(); }).join(', ') : 'ничего не включено') + '</span><span class="sc-x" aria-hidden="true"></span></button>' +
       (open ? '<div class="pm-xm-b">' + ks.map(function(k){
         var is = pmOptOn(i, p, k);
         return '<div class="pm-opt' + (is ? ' on' : '') + '"><div class="pm-opt-h"><div><span class="pm-opt-t">' + esc(pmOptTitle(p, k)) + '</span>' +
@@ -6116,6 +6148,7 @@ var PF = (function(){
     else if(f === 'standingCapacity' || f === 'seatedCapacity') p[f] = pmInt(raw);
     else if(f === 'dayPct') p.fullDayDiscountPct = pmInt(raw);
     else if(f === 'minM') p.minBookingMin = pmInt(raw);
+    else if(f === 'minHrs'){ var mh = pmNum(raw); p.minBookingMin = mh > 0 ? Math.round(mh * 60) : null; }
     else if(f === 'packM') p.bufferMin = pmInt(raw);
     else if(f === 'prepM') p.prepMin = pmInt(raw);
     else if(/^tp\d+$/.test(f)) g.tiers[+f.slice(2)].price = pmNum(raw);
@@ -6156,6 +6189,17 @@ var PF = (function(){
       var id = sg.parentNode.dataset.pmSeg, v = sg.dataset.v;
       if(id === 'xunit' || id === 'gunit') p.guestPricing.unit = v;
       else if(id === 'minH') p.minBookingMin = v === 'inherit' ? null : +v;
+      else if(id === 'minQ'){
+        if(v === 'other'){
+          PM.minOther = true;
+          var mv = Number.isInteger(p.minBookingMin) ? p.minBookingMin : pmStudioMin();
+          if([60, 120, 180].indexOf(mv) >= 0) p.minBookingMin = 240;
+          pmRerender(i);
+          var mi = document.getElementById('pm-f-minHrs'); if(mi){ mi.focus({ preventScroll:true }); try{ mi.select(); }catch(err){} }
+          return;
+        }
+        PM.minOther = false; p.minBookingMin = +v;
+      }
       else if(id === 'pack') p.bufferMin = v === 'inherit' ? null : +v;
       else if(id === 'prep') p.prepMin = v === 'inherit' ? null : +v;
       else if(id === 'confirm') p.autoConfirm = v === 'inherit' ? null : v === 'yes';
@@ -6588,6 +6632,7 @@ var PF = (function(){
       card.innerHTML = paperHallRow(h, i);
       g.appendChild(card);
     });
+    hlSchedMount();
     $('hlCount').textContent = hallsDraft.length ? hallsDraft.length + ' ' + pmPl(hallsDraft.length, 'пространство', 'пространства', 'пространств') : '';
     $('hlNew').onclick = nhOpen;
 
@@ -6656,6 +6701,7 @@ var PF = (function(){
     return Object.assign(cur, snap);
   }
   function saveHallsNow(){
+    if(HSB){ var d = {}, dp = new Promise(function(a, b){ d.ok = a; d.no = b; }); HSB.push(d); return dp; }
     for(var i=0;i<hallsDraft.length;i++){ var h=hallsDraft[i];
       if(!h.name||!h.name.trim()){ return Promise.reject(new Error('У каждого пространства должно быть название')); }
       if(!Number.isInteger(h.capacity)||h.capacity<1){ return Promise.reject(new Error('Вместимость — целое от 1')); }
@@ -10101,6 +10147,205 @@ var PF = (function(){
       skip:function(h){ return h.rentalMode === 'nightly'; },   // у посуточного — заезд и выезд
       own:function(h){ return Array.isArray(h.hours) || h.slotStepMin != null || h.durationStepMin != null; }},
   ];
+  // ---------- Карточки страницы пространства ----------
+  // Разделы выше остались прежними: по ним считается готовность, и у каждого свой
+  // рендер и своя сохранялка. На странице они собраны в карточки: главное — сразу,
+  // остальное — в «Ещё» внутри той же карточки (раскрывается на месте). Карточки
+  // с pm:true — части формы цели (цена, что входит, для чего сдаётся).
+  //   main / more — разделы, чьи поля идут сразу / под «Ещё»;
+  //   moveIds — поля главного раздела, которые переносим под «Ещё» (строкой целиком);
+  //   morePm — часть формы цели под «Ещё» (подтверждение, сборы, перерыв).
+  var HALL_CARDS = [
+    {key:'cAbout', title:'О пространстве', main:['basics'], more:['describe'], moreT:'Ещё о пространстве', moveIds:['wzCeiling', 'wzFloor']},
+    {key:'cMedia', title:'Фото и видео', main:['media'], more:[], moreT:'Видео и 3D-тур', moveIds:['wzVideoTourUrl', 'wzTour3dUrl']},
+    {key:'pricing', pm:true},
+    {key:'eq', pm:true},
+    {key:'cWay', title:'Как добраться и правила', main:['access', 'rules'], more:['hallLocation'], moreT:'Адрес, доступ и Wi-Fi', moveIds:['wzWifiSsid'], moveSel:['.fr-chips']},
+    {key:'cTime', title:'Часы и бронь', main:['rental', 'hours'], more:[], morePm:'book', moreT:'Ещё о брони', moveIds:['wzFine']},
+    {key:'purpose', pm:true} ];
+  var HC = { more:false, pm:null };   // раскрыто ли «Ещё» в открытой карточке; открытая карточка цели
+  var HC_OF = {};
+  HALL_CARDS.forEach(function(c){
+    HC_OF[c.key] = c.key;
+    (c.main || []).concat(c.more || [], c.morePm ? [c.morePm] : []).forEach(function(k){ HC_OF[k] = c.key; });
+  });
+  var HC_SHORT = { cAbout:'основное', cMedia:'фото', pricing:'цена', eq:'в аренду', cWay:'как попасть', cTime:'часы', purpose:'цель' };
+  function secByKey(k){ return HALL_SECTIONS.filter(function(s){ return s.key === k; })[0]; }
+  function secLive(k, h){ var s = secByKey(k); return !!s && !(s.skip && s.skip(h)); }
+  function hcByKey(k){ return HALL_CARDS.filter(function(c){ return c.key === k; })[0]; }
+  function hcLive(c, h, which){ return (c[which] || []).filter(function(k){ return secLive(k, h); }); }
+  function hcVisible(c, h){ return c.pm ? secLive(c.key, h) : hcLive(c, h, 'main').length > 0; }
+  function hcTitle(c, h){
+    if(c.key === 'pricing') return pmSingle(h) ? 'Цена' : 'Цели и цены';
+    if(c.key === 'cTime' && h.rentalMode === 'nightly') return 'Как сдаётся';
+    return c.title || secByKey(c.key).title;
+  }
+  // Статус карточки: «нужно для публикации», если не хватает обязательного в любом
+  // её разделе; иначе — как у первого раздела (своё, если хоть что-то своё).
+  function hcState(c, h){
+    var keys = c.pm ? [c.key] : hcLive(c, h, 'main').concat(hcLive(c, h, 'more'), c.morePm && secLive(c.morePm, h) ? [c.morePm] : []);
+    var st = keys.map(function(k){ return secState(secByKey(k), h); });
+    if(st.indexOf('req') >= 0) return 'req';
+    if(st[0] === 'inh' && st.indexOf('own') >= 0) return 'own';
+    return st[0];
+  }
+  function hcSegs(h){
+    return HALL_CARDS.filter(function(c){ return hcVisible(c, h); }).map(function(c){
+      var st = hcState(c, h);
+      return { c:c, cls: st === 'req' ? 'req' : st === 'rec' ? 'rec' : 'ok' };
+    });
+  }
+  // Свёрнутая карточка цели: одна-две строки того, что задано.
+  function hcPmSum(key, h){
+    var i = WZ.hallIndex, p = hallPurposes(h)[0];
+    if(key === 'purpose') return p ? esc(purposeLabel(p.code)) : emptyLine('Не выбрано — от этого зависят подсказки и подпись у клиентов');
+    if(!p) return emptyLine('Сначала выберите, для чего сдаётся пространство');
+    if(key === 'pricing'){
+      var s = pmShortPrice(p), m = Number.isInteger(p.minBookingMin) ? p.minBookingMin : pmStudioMin();
+      var on = pmOptKeys(p).filter(function(k){ return pmOptOn(i, p, k); }).map(function(k){ return pmOptTitle(p, k).toLowerCase(); });
+      return (s ? esc(s) : emptyLine('Цена не указана')) + ' · минимум ' + esc(pmMinTxt(m)) + (on.length ? ' · ещё: ' + esc(on.join(', ')) : '');
+    }
+    if(key === 'eq'){
+      var l = pmEqList(p);
+      return l.length ? esc(l.slice(0, 8).map(function(x){ return x.label + (x.q && Number.isInteger(x.v) && x.v > 1 ? ' · ' + x.v : ''); }).join(', ')) + (l.length > 8 ? ' и ещё ' + (l.length - 8) : '')
+        : emptyLine('Ничего не отмечено — отметьте, что входит в аренду');
+    }
+    return '';
+  }
+  function hcBookSum(h){
+    var p = hallPurposes(h)[0]; if(!p) return '';
+    var conf = typeof p.autoConfirm === 'boolean' ? p.autoConfirm : !!settingsDraft.autoConfirm;
+    var b = Number.isInteger(p.bufferMin) ? p.bufferMin : settingsDraft.bufferMin, pr = Number.isInteger(p.prepMin) ? p.prepMin : settingsDraft.prepMin;
+    return 'Подтверждение ' + (conf ? 'сразу' : 'вручную') + ' · сборы ' + (b ? durLabel(b) : 'нет') + ' · перерыв после брони ' + (pr ? durLabel(pr) : 'нет');
+  }
+  function hcSummary(c, h){
+    if(c.pm) return hcPmSum(c.key, h);
+    // разделы карточки — каждый своей строкой (список «ключ — значение» сводится в строку сам)
+    var html = hcLive(c, h, 'main').map(function(k){ var x = hallSummary(k, h); return /^<dl/.test(x) ? x : '<div>' + x + '</div>'; }).join('');
+    if(c.key === 'cTime' && secLive('book', h)) html += '<div>' + esc(hcBookSum(h)) + '</div>';
+    if(c.key === 'cWay' && secLive('hallLocation', h)) html += '<div>' + hallSummary('hallLocation', h) + '</div>';
+    return html;
+  }
+  // Подпись «Ещё»: что там сейчас включено.
+  function hcMoreHint(c, h){
+    if(c.key === 'cAbout'){
+      var am = hallAmenityLabels(h).length;
+      return [am ? 'удобств отмечено: ' + am : '', h.ceilingCm ? 'потолки ' + String(h.ceilingCm / 100).replace('.', ',') + ' м' : ''].filter(Boolean).join(' · ') || 'потолки, этаж, удобства и техника, свет, звук, электрика';
+    }
+    if(c.key === 'cMedia') return [h.videoTourUrl ? 'видео-тур' : '', h.tour3dUrl ? '3D-тур' : ''].filter(Boolean).join(', ') || 'ссылки на ролик и 3D-тур';
+    if(c.key === 'cWay') return [h.lat != null ? 'свой адрес' : 'адрес площадки', hallAccessLabels(h).length ? 'доступ: ' + hallAccessLabels(h).length : '', (h.wifiSsid || '').trim() ? 'свой Wi-Fi' : 'Wi-Fi площадки'].filter(Boolean).join(' · ');
+    if(c.key === 'cTime'){
+      var p = hallPurposes(h)[0], own = (h.durationStepMin != null || h.slotStepMin != null ? 1 : 0) +
+        (p ? (typeof p.autoConfirm === 'boolean' ? 1 : 0) + (Number.isInteger(p.bufferMin) ? 1 : 0) + (Number.isInteger(p.prepMin) ? 1 : 0) : 0);
+      return own ? 'своё: ' + own : 'шаг брони, подтверждение, сборы, перерыв — сейчас как у площадки';
+    }
+    return '';
+  }
+  // Редактор карточки: разделы рисуются своими рендерами по очереди. На время
+  // рендера #wzBody — временный блок внутри настоящего, поэтому рендер видит
+  // только свои поля, а все поля всё время в документе (сохранялки читают по id).
+  function hcRender(c){
+    var h = wzHall(), real = $('wzBody');
+    real.innerHTML = '';
+    var main = document.createElement('div'), more = document.createElement('div');
+    main.className = 'hc-main'; more.className = 'hc-more-b';
+    real.appendChild(main);
+    function run(k, to){
+      var tmp = document.createElement('div');
+      real.appendChild(tmp);
+      real.id = ''; tmp.id = 'wzBody';
+      try{ WZ_RENDERERS[k](); }
+      finally{ tmp.id = ''; real.id = 'wzBody'; }
+      while(tmp.firstChild) to.appendChild(tmp.firstChild);
+      tmp.remove();
+    }
+    hcLive(c, h, 'main').forEach(function(k){ run(k, main); });
+    (c.moveSel || []).forEach(function(sel){
+      main.querySelectorAll(sel).forEach(function(el){ var row = el.closest('.fr') || el; if(main.contains(row)) more.appendChild(row); });
+    });
+    (c.moveIds || []).forEach(function(id){
+      var el = document.getElementById(id); if(!el || !main.contains(el)) return;
+      more.appendChild(el.closest('.fr') || el);
+    });
+    hcLive(c, h, 'more').forEach(function(k){ run(k, more); });
+    var pm = c.morePm && secLive(c.morePm, h);
+    if(pm) more.insertAdjacentHTML('beforeend', '<div class="hall-purposes" data-i="' + WZ.hallIndex + '" data-part="' + c.morePm + '"></div>');
+    if(!more.childNodes.length) return;
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'hc-more-t' + (HC.more ? ' on' : ''); btn.dataset.hcMore = '1';
+    btn.setAttribute('aria-expanded', String(!!HC.more));
+    btn.innerHTML = '<span class="t">' + esc(c.moreT) + '</span><span class="s">' + esc(hcMoreHint(c, h)) + '</span><span class="sc-x" aria-hidden="true"></span>';
+    more.hidden = !HC.more;
+    real.appendChild(btn); real.appendChild(more);
+    if(pm) renderHallPurposes(WZ.hallIndex);
+  }
+  // Сохранение карточки: сохранялки всех её разделов читают поля сразу, а запрос
+  // за пространство уходит один (saveHallsNow откладывается до конца пачки).
+  var HSB = null;
+  function hcSave(c){
+    var h = wzHall(), keys = hcLive(c, h, 'main').concat(hcLive(c, h, 'more')), rs, q;
+    HSB = [];
+    try{ rs = keys.map(function(k){ var f = WZ_SAVERS[k]; return f ? f() : null; }); }
+    finally{ q = HSB; HSB = null; }
+    if(q.length){ var real = saveHallsNow(); q.forEach(function(d){ real.then(d.ok, d.no); }); }
+    return Promise.all(rs);
+  }
+  HALL_CARDS.forEach(function(c){
+    if(c.pm) return;
+    WZ_RENDERERS[c.key] = function(){ hcRender(c); };
+    WZ_SAVERS[c.key] = function(){ return hcSave(c); };
+  });
+  // «Ещё» в открытой карточке: раскрывается и сворачивается плавно, поля остаются на месте.
+  function hcMoreToggle(btn){
+    var box = btn.nextElementSibling; if(!box) return;
+    var open = box.hidden;
+    HC.more = open;
+    btn.classList.toggle('on', open); btn.setAttribute('aria-expanded', String(open));
+    var ease = 'cubic-bezier(.2,.7,.2,1)';
+    box.getAnimations().forEach(function(a){ a.cancel(); });
+    if(scReduced()){ box.hidden = !open; return; }
+    box.style.overflow = 'hidden';
+    if(open){
+      box.hidden = false;
+      var hh = box.offsetHeight;
+      box.animate([{ height:'0px', opacity:0 }, { height:hh + 'px', opacity:1 }], { duration:380, easing:ease }).onfinish = function(){ box.style.overflow = ''; };
+    } else {
+      box.animate([{ height:box.offsetHeight + 'px', opacity:1 }, { height:'0px', opacity:0 }], { duration:340, easing:ease }).onfinish = function(){ box.hidden = true; box.style.overflow = ''; };
+    }
+  }
+  // Карточки цели (цена, что входит, для чего сдаётся) — форма цели, у неё своё сохранение.
+  function hcPmOpen(key){
+    if(ED.key) paperLeave();
+    if(HC.pm === key) return;
+    paperFlush();
+    scAnimate(key, function(){ HC.pm = key; renderHallPage(); });
+    var card = document.querySelector('#hpSecs .sc[data-sec="' + key + '"]');
+    if(card){
+      var r = card.getBoundingClientRect(), pad = innerWidth <= 760 ? 80 : 12;
+      if(r.top < pad) window.scrollBy({ top: r.top - pad, behavior: scReduced() ? 'auto' : 'smooth' });
+    }
+  }
+  function hcPmClose(){
+    var key = HC.pm; if(!key) return;
+    paperFlush();
+    PM.minOther = false;
+    scAnimate(key, function(){ HC.pm = null; renderHallPage(); });
+  }
+  function hcCardHtml(c, h, single){
+    var st = hcState(c, h), title = hcTitle(c, h);
+    if(c.pm && !single)   // несколько целей — плитки целей, как раньше
+      return '<div class="sc sc-purp" data-sec="' + c.key + '"><div class="sc-h"><span class="sc-t">' + esc(title) + '</span>' + (SC_CHIP[st] || '') +
+        '</div><div class="sc-sum"><div class="hall-purposes" data-i="' + WZ.hallIndex + '"></div></div></div>';
+    if(c.pm){
+      var open = HC.pm === c.key;
+      return '<div class="sc' + (open ? ' open' : '') + '" data-sec="' + c.key + '"' + (open ? '' : ' data-sc-edit="' + c.key + '"') + '>' +
+        '<div class="sc-h"><span class="sc-t">' + esc(title) + '</span>' + (SC_CHIP[st] || '') +
+          (open ? '<button class="sc-x" type="button" data-pm-close aria-label="Свернуть">+</button>' : '<button class="sc-x" type="button" data-sc-edit="' + c.key + '" aria-label="Изменить">+</button>') + '</div>' +
+        '<div class="sc-sum">' + hcSummary(c, h) + '</div>' +
+        (open ? '<div class="sc-edit"><div class="hall-purposes" data-i="' + WZ.hallIndex + '" data-part="' + c.key + '"></div></div>' : '') + '</div>';
+    }
+    return secCardHtml({ key:c.key, title:title }, st, hcSummary(c, h), ED.scope === 'hall' && ED.key === c.key, st === 'inh' ? ' inh' : '');
+  }
   var STUDIO_SECTIONS = [
     {key:'brand', title:'Название и подзаголовок', need:'req',
       done:function(){ return (profileDraft.name || '').trim().length >= 2; }},
@@ -10277,6 +10522,15 @@ var PF = (function(){
   }
   function parkEditor(){ $('edPark').appendChild($('edSlot')); }
   function edOpen(scope, key){
+    if(scope === 'hall'){
+      var want = key, hc = hcByKey(HC_OF[key] || key);
+      if(hc){
+        key = hc.key;
+        if(hc.pm){ hcPmOpen(key); return; }
+        if(ED.key !== key) HC.more = (hc.more || []).concat(hc.morePm ? [hc.morePm] : []).indexOf(want) >= 0 || want === 'cAbout-more';
+        if(HC.pm){ paperFlush(); HC.pm = null; }
+      }
+    }
     if(ED.key) paperLeave();
     ED = { key:key, scope:scope, snap:{
       hall: scope === 'hall' ? clone(wzHall()) : null,
@@ -10494,14 +10748,15 @@ var PF = (function(){
     rules:['Напишите правила', 'Клиент видит их до брони'],
     access:['Расскажите, как попасть', 'Вход, код, Wi-Fi — клиент увидит после подтверждения брони'] };
   function paperReadyHtml(h, r){
-    var segs = [], next = null, nextRec = null;
+    var segs = hcSegs(h).map(function(x){
+      return '<button type="button" class="prd-seg ' + x.cls + '" data-ready-go="' + x.c.key + '"><i></i><span>' +
+        esc(x.c.key === 'pricing' && !pmSingle(h) ? 'цены' : HC_SHORT[x.c.key]) + '</span></button>';
+    }), next = null, nextRec = null;
     HALL_SECTIONS.forEach(function(s){
       if(s.skip && s.skip(h)) return;
       var need = secNeed(s, h);
       if(need === 'inh') return;
       var done = s.done(h), gap = r.gaps.filter(function(g){ return g.key === s.key; })[0];
-      segs.push('<button type="button" class="prd-seg ' + (done ? 'ok' : need === 'req' ? 'req' : 'rec') + '" data-ready-go="' + s.key + '">' +
-        '<i></i><span>' + esc(PAPER_SHORT[s.key] || s.title.toLowerCase()) + '</span></button>');
       if(!done && need === 'req' && !next) next = { s:s, items: gap ? gap.items : [] };
       if(!done && need !== 'req' && !nextRec) nextRec = { s:s, items:[] };
     });
@@ -10531,7 +10786,8 @@ var PF = (function(){
         if(dd.querySelector('.sc-empty')){ if(!empt) empt = dd.textContent; return; }
         parts.push(dd.textContent);
       });
-      var card = dl.closest('.sc'), gap = card && r.gaps.filter(function(g){ return g.key === card.dataset.sec; })[0];
+      var card = dl.closest('.sc'), gs = card ? r.gaps.filter(function(g){ return (HC_OF[g.key] || g.key) === card.dataset.sec; }) : [];
+      var gap = gs.length ? { items:[].concat.apply([], gs.map(function(g){ return g.items; })) } : null;
       var html = parts.map(esc).join(' · ');
       if(gap) html = '<span class="sc-miss">не хватает: ' + esc(gap.items.join(', ')) + '</span>' + (html ? ' · ' + html : '');
       else if(!html) html = '<span class="sc-empty">' + esc(empt) + '</span>';
@@ -10546,7 +10802,7 @@ var PF = (function(){
   function paperPreview(){
     var h = wzHall(), box = $('hpPrev');
     if(!h || !box) return;
-    if(ED.scope === 'hall' && ED.key === 'basics' && $('wzTitle')){
+    if(ED.scope === 'hall' && (ED.key === 'basics' || ED.key === 'cAbout') && $('wzTitle')){
       h = Object.assign({}, h);
       var t = $('wzTitle').value.trim(), cap = parseInt($('wzCap').value, 10), area = parseInt($('wzArea').value, 10), typ = $('wzHallType').value.trim();
       if(t) h.title = t;
@@ -10926,16 +11182,7 @@ var PF = (function(){
 
   // Список пространств — строки: миниатюра, название, мета, статус; справа
   // готовность (процент + сегменты по разделам); тумблер публикации и «⋯» — в конце строки.
-  function paperSegList(h){
-    var out = [];
-    HALL_SECTIONS.forEach(function(s){
-      if(s.skip && s.skip(h)) return;
-      var need = secNeed(s, h);
-      if(need === 'inh') return;
-      out.push(s.done(h) ? 'ok' : need === 'req' ? 'req' : 'rec');
-    });
-    return out;
-  }
+  function paperSegList(h){ return hcSegs(h).map(function(x){ return x.cls; }); }
   function paperHallRow(h, i){
     var r = hallReadiness(h), st = hallStatus(h), ph = Array.isArray(h.photos) ? h.photos : [];
     var meta = [hallTypeLabel(h.hallType), h.capacity ? 'до ' + h.capacity + ' чел.' : '', hallPriceText(h) || 'цена не указана'].filter(Boolean).join(' · ');
@@ -10968,14 +11215,14 @@ var PF = (function(){
     try{ var c = (typeof profileDraft !== 'undefined' && profileDraft && profileDraft.city) || ''; return c ? ' · ' + c : ''; }catch(e){ return ''; }
   }
   // ---------- Тепловая карта загрузки (GET /admin/halls/:id/load) ----------
-  // Карточка под «Ценой» на странице пространства: «день недели × час», сколько
-  // процентов времени было занято за 4/8/12 недель, и подсказки по цене. Цену меняет
-  // только нажатие «Применить» — дальше, как всё в кабинете, она сохраняется сама;
-  // рядом остаётся «Вернуть как было».
-  var HL = { hallId:null, weeks:8, data:null, loading:false, err:'', undo:null };
+  // Карточка в «Расписании»: «день недели × час», сколько процентов времени было
+  // занято за 4/8/12 недель, и подсказки по цене. Пространство — переключателем
+  // сверху. Цену меняет только нажатие «Применить» — дальше, как всё в кабинете,
+  // она сохраняется сама; рядом остаётся «Вернуть как было».
+  var HL = { i:-1, hallId:null, weeks:8, data:null, loading:false, err:'', undo:null };
   function hlLoad(i, weeks){
     var h = hallsDraft[i]; if(!h || !h.id) return;
-    HL = { hallId:h.id, weeks:weeks || HL.weeks || 8, data:null, loading:true, err:'', undo:HL.hallId === h.id ? HL.undo : null };
+    HL = { i:i, hallId:h.id, weeks:weeks || HL.weeks || 8, data:null, loading:true, err:'', undo:HL.hallId === h.id ? HL.undo : null };
     var want = HL;
     api('GET', '/admin/halls/' + encodeURIComponent(h.id) + '/load?weeks=' + HL.weeks).then(function(d){
       if(HL !== want) return;
@@ -11005,7 +11252,7 @@ var PF = (function(){
     return '<div class="hl-hints">' + d.hints.map(function(x, k){
       if(x.kind === 'raise'){
         return '<div class="hl-hint"><div><b>' + esc(hlDows(x.dows)) + ' ' + hhmm(x.from) + '–' + hhmm(x.to) + '</b> заняты на ' + x.pct + '%. ' +
-          'Можно поднять цену' + (d.purpose && !pmSingle(hallsDraft[WZ.hallIndex]) ? ' цели «' + esc(d.purpose.label) + '»' : '') +
+          'Можно поднять цену' + (d.purpose && !pmSingle(hallsDraft[HL.i]) ? ' цели «' + esc(d.purpose.label) + '»' : '') +
           ' с ' + esc(gpMoney(x.rate)) + ' до <b>' + esc(gpMoney(x.suggestedRate)) + ' ' + CUR + '/ч</b>.</div>' +
           '<button type="button" class="btn small" data-hl-apply="' + k + '">Применить</button></div>';
       }
@@ -11018,8 +11265,8 @@ var PF = (function(){
     }).join('') + '</div>';
   }
   function hlRender(i){
-    var card = document.getElementById('hlCard'); if(!card) return;
-    var body = card.querySelector('.hl-body'), d = HL.data;
+    var card = document.getElementById('sec-load'); if(!card || i !== HL.i) return;
+    var body = card.querySelector('.hl-out'), d = HL.data;
     card.querySelectorAll('#hlWeeks button').forEach(function(b){ b.classList.toggle('on', Number(b.dataset.v) === HL.weeks); });
     if(HL.loading){ body.innerHTML = '<div class="hl-note">Считаем загрузку…</div>'; return; }
     if(HL.err){ body.innerHTML = '<div class="hl-note">' + esc(HL.err) + '</div>'; return; }
@@ -11046,29 +11293,45 @@ var PF = (function(){
       hlHintsHtml(d);
   }
   function dateRu(k){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k || ''); return m ? m[3] + '.' + m[2] : k; }
-  // Карточка встаёт сразу после «Цены» при каждой перерисовке страницы пространства.
-  function hlMount(i){
-    var h = hallsDraft[i], price = document.querySelector('#hpSecs .sc[data-sec="pricing"]');
-    if(!h || !h.id || h.rentalMode === 'nightly' || !price) return;
-    var card = document.createElement('div');
-    card.className = 'sc hl-card'; card.id = 'hlCard';
-    card.innerHTML = '<div class="sc-h"><span class="sc-t">Загрузка по дням и часам</span>' +
-      frSeg('hlWeeks', [[4, '4 нед'], [8, '8 нед'], [12, '12 нед']], HL.weeks) + '</div><div class="sc-sum hl-body"></div>';
-    price.parentNode.insertBefore(card, price.nextSibling);
-    card.querySelector('#hlWeeks').addEventListener('click', function(e){
-      var b = e.target.closest('button[data-v]'); if(!b) return;
-      hlLoad(i, Number(b.dataset.v)); hlRender(i);
-    });
-    card.addEventListener('click', function(e){
-      var a = e.target.closest('[data-hl-apply]');
-      if(a){ hlApply(i, HL.data.hints[Number(a.dataset.hlApply)]); return; }
-      if(e.target.closest('[data-hl-undo]')){ hlUndo(); return; }
-      if(e.target.closest('[data-hl-lastminute]')){
-        goFolder('booking'); BKE = { s:clone(settingsDraft), pol:clone(policyDraft), remTpl:null }; edOpen('booking', 'bkLastminute');
-      }
-    });
-    if(HL.hallId !== h.id) hlLoad(i);
-    hlRender(i);
+  // Пространства, для которых считаем загрузку: сохранённые и почасовые.
+  function hlHalls(){ return hallsDraft.map(function(h, i){ return { h:h, i:i }; }).filter(function(x){ return x.h.id && x.h.rentalMode !== 'nightly'; }); }
+  var HL_SEEN = false;
+  function hlSchedMount(){
+    var card = $('sec-load'); if(!card) return;
+    var list = hlHalls();
+    if(!list.some(function(x){ return x.i === HL.i; })) HL.i = list.length ? list[0].i : -1;
+    $('hlHalls').innerHTML = list.length > 1 ? frSeg('hlHallSeg', list.map(function(x){ return [x.i, x.h.title || x.h.name || 'Без названия']; }), HL.i) : '';
+    $('hlWeeksBox').innerHTML = list.length ? frSeg('hlWeeks', [[4, '4 нед'], [8, '8 нед'], [12, '12 нед']], HL.weeks) : '';
+    var body = card.querySelector('.hl-out');
+    if(!list.length){ body.innerHTML = '<div class="hl-note">Появится, когда будет хотя бы одно пространство с почасовой арендой.</div>'; return; }
+    if(!card.dataset.wired){
+      card.dataset.wired = '1';
+      card.addEventListener('click', function(e){
+        var hb = e.target.closest('#hlHallSeg button[data-v]');
+        if(hb){ HL.i = Number(hb.dataset.v); hlSchedMount(); return; }
+        var b = e.target.closest('#hlWeeks button[data-v]');
+        if(b){ hlLoad(HL.i, Number(b.dataset.v)); hlRender(HL.i); return; }
+        var a = e.target.closest('[data-hl-apply]');
+        if(a){ hlApply(HL.i, HL.data.hints[Number(a.dataset.hlApply)]); return; }
+        if(e.target.closest('[data-hl-undo]')){ hlUndo(); return; }
+        if(e.target.closest('[data-hl-lastminute]')){
+          goFolder('booking'); BKE = { s:clone(settingsDraft), pol:clone(policyDraft), remTpl:null }; edOpen('booking', 'bkLastminute');
+        }
+      });
+      // считаем, только когда карточку видно: открыли «Расписание» и долистали
+      if('IntersectionObserver' in window){
+        new IntersectionObserver(function(es){
+          if(es.some(function(x){ return x.isIntersecting; })){ HL_SEEN = true; hlSchedMount(); }
+        }).observe(card);
+      } else HL_SEEN = true;
+    }
+    if(!HL_SEEN) return;
+    if(HL.hallId !== hallsDraft[HL.i].id) hlLoad(HL.i);
+    hlRender(HL.i);
+  }
+  function hlRefreshPage(i){
+    var hp = $('hpSecs');
+    if(hp && hp.offsetParent && WZ.hallIndex === i) renderHallPage();
   }
   // «Применить»: часы подсказки в сетке цен главной цели получают новую ставку.
   function hlApply(i, x){
@@ -11084,12 +11347,10 @@ var PF = (function(){
       for(var m = x.from; m < x.to; m += 60){ var hr = m / 60; if(pgOpen(d, hr)) PG.price[pgKey(d, hr)] = x.suggestedRate; }
     });
     var err = pmApplyGrid(i);
-    if(err){ flash($('hpNote'), err, false); return; }
+    if(err){ flash($('hlNote'), err, false); return; }
     pmMemo(i, code).rulesOn = true;
-    if(!pmSingle(h)){ PM.i = i; PM.code = code; }
-    renderHallPage();
-    var card = document.getElementById('hlCard');
-    if(card && card.scrollIntoView) card.scrollIntoView({ block:'start', behavior: scReduced() ? 'auto' : 'smooth' });
+    hlRefreshPage(i);
+    hlRender(i);
   }
   function hlUndo(){
     var u = HL.undo, i = u ? pmIdx(u.hallId) : -1;
@@ -11101,7 +11362,8 @@ var PF = (function(){
     if(HL.data && u.hint) HL.data.hints.unshift(u.hint);
     if(PG.i === i) pgLoad(i, PG.code);
     pmChanged(i);
-    renderHallPage();
+    hlRefreshPage(i);
+    hlRender(i);
   }
 
   function renderHallPage(){
@@ -11115,35 +11377,32 @@ var PF = (function(){
     $('hpReady').querySelectorAll('[data-ready-go]').forEach(function(b){
       b.onclick = function(){
         var key = b.dataset.readyGo;
-        if(HALL_SECTIONS.some(function(s){ return s.key === key && s.card === 'pm'; })){ hpGoPurposes(key); return; }
+        if(!pmSingle(h) && HC_OF[key] === 'pricing'){ hpGoPurposes('pricing'); return; }
         edOpen('hall', key);
       };
     });
     if(ED.scope === 'hall') parkEditor();          // карточки перерисуются — редактор вынесем и вернём
-    var groups = [], single = pmSingle(h);
-    var visible = HALL_SECTIONS.filter(function(s){ return !(s.skip && s.skip(h)); });
-    visible.forEach(function(s){ if(groups.indexOf(s.grp) < 0) groups.push(s.grp); });
-    $('hpSecs').innerHTML = groups.map(function(g){
-      return '<div class="sc-group">' + esc(g) + (g === 'Адрес и часы' ? ' <span>· общие для площадки, для пространства можно задать свои</span>'
-          : g === 'Брони в этом пространстве' ? ' <span>· как у площадки, если не менять</span>' : '') + '</div>' +
-        visible.filter(function(s){ return s.grp === g && s.card !== false; }).map(function(s){
-          var st = secState(s, h);
-          // Цена и цели редактируются своей формой прямо в карточке (renderHallPurposes).
-          if(s.card === 'pm') return '<div class="sc sc-purp" data-sec="' + s.key + '"><div class="sc-h"><span class="sc-t">' + esc(s.key === 'pricing' && single ? 'Цена' : s.title) + '</span>' +
-            (SC_CHIP[st] || '') + '</div><div class="sc-sum"><div class="hall-purposes" data-i="' + WZ.hallIndex + '"' + (single ? ' data-part="' + s.key + '"' : '') + '></div></div></div>';
-          return secCardHtml(s, st, hallSummary(s.key, h), ED.scope === 'hall' && ED.key === s.key, secNeed(s, h) === 'inh' ? ' inh' : '');
-        }).join('');
-    }).join('');
+    var single = pmSingle(h);
+    if(HC.pm && !(single && secLive(HC.pm, h))) HC.pm = null;
+    var cards = HALL_CARDS.filter(function(c){ return hcVisible(c, h); });
+    // цель ещё не выбрана — её карточка сразу после фото: без неё не задать цену
+    if(single && !hallPurposes(h).length){
+      var pc = cards.filter(function(c){ return c.key === 'purpose'; })[0];
+      if(pc){ cards.splice(cards.indexOf(pc), 1); cards.splice(cards.indexOf(hcByKey('cMedia')) + 1, 0, pc); }
+    }
+    $('hpSecs').innerHTML = cards.map(function(c){ return hcCardHtml(c, h, single); }).join('');
     paperSumLines(r);
     paperPreview();
     renderHallPurposes(WZ.hallIndex);
     renderHallPriceRules(WZ.hallIndex);
-    hlMount(WZ.hallIndex);
     var host = $('hpSecs').querySelector('[data-ed-host]');
     if(host) host.appendChild($('edSlot'));
   }
   $('hpSecs').addEventListener('click', function(e){
-    var b = e.target.closest && e.target.closest('[data-sc-edit]');
+    if(!e.target.closest) return;
+    var m = e.target.closest('[data-hc-more]'); if(m){ hcMoreToggle(m); return; }
+    if(e.target.closest('[data-pm-close]')){ hcPmClose(); return; }
+    var b = e.target.closest('[data-sc-edit]');
     if(b) edOpen('hall', b.dataset.scEdit);
   });
 
