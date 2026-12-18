@@ -10206,6 +10206,8 @@ var PF = (function(){
       return (s ? esc(s) : emptyLine('Цена не указана')) + ' · минимум ' + esc(pmMinTxt(m)) + (on.length ? ' · ещё: ' + esc(on.join(', ')) : '');
     }
     if(key === 'eq'){
+      // названия вещей — из каталога; пока он не загружен, подгружаем и перерисовываем
+      if(!EQ_CAT && !HC.eqTried){ HC.eqTried = true; loadEqCatalog().then(function(){ if(wzHall() === h && $('hpSecs')) renderHallPage(); }); }
       var l = pmEqList(p);
       return l.length ? esc(l.slice(0, 8).map(function(x){ return x.label + (x.q && Number.isInteger(x.v) && x.v > 1 ? ' · ' + x.v : ''); }).join(', ')) + (l.length > 8 ? ' и ещё ' + (l.length - 8) : '')
         : emptyLine('Ничего не отмечено — отметьте, что входит в аренду');
