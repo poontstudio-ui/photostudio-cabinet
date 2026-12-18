@@ -3681,6 +3681,60 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 }
 @media (prefers-reduced-motion:reduce){#ep,#ep .ep-box{animation:none;}}
 /* EP:END */
+/* ---------- Одни правила для всех элементов настроек пространства ----------
+   Название слева, поле справа, подсказка под полем; одинаковые колонки во всех
+   карточках и внутри «Ещё»; «−/+» одного размера; плашки одной формы. */
+#hpSecs .pm-solo .pm-row{grid-template-columns:170px minmax(0,1fr);gap:8px 28px;padding:22px 0;border-top:1px solid var(--line);align-items:start;}
+#hpSecs .pm-solo .pm-row-l{font-size:13px;color:var(--text-2);padding-top:12px;}
+#hpSecs .pm-solo .pm-hint,#hpSecs .pm-solo .pm-err{font-size:12px;line-height:1.45;margin-top:0;}
+#hpSecs .pm-solo .pm-hint{color:var(--text-3);}
+#hpSecs .fr-c > .fr-note{margin-top:8px;}
+#hpSecs .fr-c > .fr-note + .fr-note{margin-top:4px;}
+/* внутри «Ещё» колонка названий уже на ширину отступа — поля стоят ровно под полями карточки */
+#hpSecs .hc-more-b .fr,#hpSecs .hc-more-b .pm-solo .pm-row{grid-template-columns:152px minmax(0,1fr);}
+/* «Ещё настройки цены» — как остальные «Ещё»: без рамки, с линией слева */
+#hpSecs .pm-xm{margin-top:0;border:0;border-radius:0;background:none;}
+#hpSecs .pm-xm-on{text-align:left;}
+#hpSecs .pm-xm-b{border-top:0;border-left:2px solid var(--line);padding-left:16px;margin:2px 0 6px;}
+#hpSecs .pm-opt-h{padding:16px 0;}
+#hpSecs .pm-opt + .pm-opt{border-top:1px solid var(--line);}
+#hpSecs .pm-opt-t{font-size:14px;font-weight:500;}
+#hpSecs .pm-opt-s{font-size:12px;margin-top:2px;}
+#hpSecs .pm-opt-b{padding:0 0 16px;}
+#hpSecs .pm-opt-b .pm-row{grid-template-columns:134px minmax(0,1fr);padding:12px 0;border-top:0;}
+/* «−/+»: и у гостей с этажом, и у количества вещей — одного размера */
+#hpSecs .stp-b{width:44px;min-height:44px;}
+#hpSecs input.stp-in{min-height:44px !important;width:72px !important;}
+#hpSecs .eq-step{border:0;border-radius:0;overflow:visible;}
+#hpSecs .eq-step button{width:44px;height:44px;border:1px solid var(--line-strong);background:transparent;color:var(--text-2);font:300 20px/1 var(--f);}
+#hpSecs .eq-step button:first-child{border-radius:10px 0 0 10px;}
+#hpSecs .eq-step button:last-child{border-radius:0 10px 10px 0;}
+#hpSecs .eq-step button:hover{background:var(--hover);color:var(--text);}
+#hpSecs .eq-step button:disabled{color:var(--text-3);background:transparent;}
+#hpSecs .eq-step input,#wzBody #hpSecs .eq-step input{width:56px;height:44px;border:1px solid var(--line-strong);border-left:0;border-right:0;border-radius:0;
+  background:transparent;font-family:var(--f-mono);font-size:15px;text-align:center;}
+#hpSecs .eq-step-ph{width:144px;}
+/* плашки «+ добавить» — той же формы, что плашки «отметить», только пунктиром */
+#hpSecs .eq-chip{min-height:38px;padding:0 14px;border-radius:8px;font-size:13px;font-weight:500;background:transparent;color:var(--text-2);}
+#hpSecs .eq-chip::before{color:inherit;}
+#hpSecs .eq-chip:hover{color:var(--text);background:transparent;border-color:var(--text-3);}
+/* длинный переключатель — списком */
+#hpSecs select.seg-sel{width:300px;max-width:100%;}
+@media (max-width:760px){
+  #hpSecs .pm-solo .pm-row,#hpSecs .hc-more-b .fr,#hpSecs .hc-more-b .pm-solo .pm-row,#hpSecs .pm-opt-b .pm-row{grid-template-columns:minmax(0,1fr);gap:6px;padding:18px 0;}
+  #hpSecs .hc-more-t,#hpSecs .pm-xm-h{grid-template-columns:minmax(0,1fr) 32px;}
+  #hpSecs .eq-step input,#wzBody #hpSecs .eq-step input{width:44px;}
+  #hpSecs select.seg-sel{width:100%;}
+  /* на телефоне пометка («нужно для публикации») — строкой под названием, чтобы название не ломалось */
+  #hpSecs .sc-h{flex-wrap:wrap;row-gap:2px;}
+  #hpSecs .sc-h .sc-t{flex:1 1 0;min-width:0;}
+  #hpSecs .sc-h .sc-x{order:2;}
+  #hpSecs .sc-h .sc-chip{order:3;flex-basis:100%;margin:0;padding-left:21px;}
+  #hpSecs .pm-solo .pm-row-l{padding-top:0;}
+  #hpSecs .pm-hint,#hpSecs .pm-err{grid-column:1;}
+  #hpSecs .pm-xm-b{padding-left:10px;}
+  #hpSecs .eq-step-ph{width:0;}
+}
 </style>
 </head>
 <body>
@@ -5618,8 +5672,11 @@ var PF = (function(){
   // ---------- форма ----------
   function pmRow(label, ctl, o){
     o = o || {};
-    return '<div class="pm-row"' + (o.id ? ' id="' + o.id + '"' : '') + '><div class="pm-row-l">' + label + (o.small ? '<small>' + o.small + '</small>' : '') + '</div>' +
-      '<div class="pm-row-c">' + ctl + '</div>' + (o.err ? '<div class="pm-err" role="alert">' + esc(o.err) + '</div>' : o.hint ? '<div class="pm-hint">' + o.hint + '</div>' : '') + '</div>';
+    // пояснение к названию (small) — тоже под полем, как во всех настройках
+    var sm = o.small ? o.small.charAt(0).toUpperCase() + o.small.slice(1) + '.' : '';
+    var hint = [sm, o.hint].filter(Boolean).join(' ');
+    return '<div class="pm-row"' + (o.id ? ' id="' + o.id + '"' : '') + '><div class="pm-row-l">' + label + '</div>' +
+      '<div class="pm-row-c">' + ctl + '</div>' + (o.err ? '<div class="pm-err" role="alert">' + esc(o.err) + '</div>' : hint ? '<div class="pm-hint">' + hint + '</div>' : '') + '</div>';
   }
   function pmIn(f, v, o){
     o = o || {};
@@ -10837,9 +10894,33 @@ var PF = (function(){
     inp.dispatchEvent(new Event('change', { bubbles:true }));
   }
   var PAPER_STEP = { nhMin:15, obMin:15, bkMinDur:15, bkPack:5, bkPrep:5, bkRemMin:15 };
+  // Переключатель с 3+ длинными вариантами не помещается в строку и ломается на
+  // две. На странице пространства такие показываем выпадающим списком; кнопки
+  // остаются в документе (скрытыми), выбор в списке нажимает нужную кнопку —
+  // обработчики и сохранение те же.
+  function paperSegSelect(){
+    var host = document.getElementById('hpSecs'); if(!host) return;
+    host.querySelectorAll('.seg:not([data-sel])').forEach(function(seg){
+      var bs = [].slice.call(seg.children).filter(function(b){ return b.tagName === 'BUTTON'; });
+      var len = bs.reduce(function(a, b){ return a + b.textContent.trim().length; }, 0);
+      if(bs.length < 3 || len <= 30) return;   // короткие (1 ч / 2 ч / 3 ч / Другое) остаются кнопками
+      seg.setAttribute('data-sel', '');
+      var sel = document.createElement('select');
+      sel.className = 'seg-sel';
+      if(seg.id) sel.setAttribute('aria-labelledby', seg.id);
+      bs.forEach(function(b, k){ var o = document.createElement('option'); o.value = k; o.textContent = b.textContent.trim(); sel.appendChild(o); });
+      var sync = function(){ bs.forEach(function(b, k){ if(b.classList.contains('on')) sel.value = String(k); }); };
+      sync();
+      sel.addEventListener('change', function(){ var b = bs[+sel.value]; if(b) b.click(); sync(); });
+      new MutationObserver(sync).observe(seg, { subtree:true, attributes:true, attributeFilter:['class'] });
+      seg.style.display = 'none';
+      seg.parentNode.insertBefore(sel, seg.nextSibling);
+    });
+  }
   function paperSteppers(root){
     root.querySelectorAll('input[type=number]:not([data-stp])').forEach(function(inp){
       if(inp.closest('.pg, .pg-bar, .hours-day, .eq-step, .pm-ex, .qb-bar, .bk-tier-when, .bk-tier-what')) return;
+      if(inp.id === 'wzArea') return;   // площадь — мера, как высота потолков: строка с единицей
       inp.setAttribute('data-stp', '');
       var unit = ((inp.nextElementSibling && inp.nextElementSibling.textContent) || '').trim();
       var st = PAPER_STEP[inp.id] || (inp.step && inp.step !== 'any' && +inp.step > 1 ? parseFloat(inp.step) : /мин|%|м²/.test(unit) ? 5 : 1);
@@ -10863,7 +10944,7 @@ var PF = (function(){
     var q = false;
     new MutationObserver(function(){
       if(q) return; q = true;
-      requestAnimationFrame(function(){ q = false; paperSteppers(app); paperHints(app); paperTypeChips(); });
+      requestAnimationFrame(function(){ q = false; paperSteppers(app); paperHints(app); paperTypeChips(); paperSegSelect(); });
     }).observe(app, { childList:true, subtree:true });
   })();
 
@@ -12849,9 +12930,10 @@ var PF = (function(){
     opts = opts || {};
     return '<div class="fr"' + (opts.id ? ' id="' + opts.id + '"' : '') + (opts.hidden ? ' hidden' : '') + '>' +
       '<div class="fr-l">' + (opts.forId ? '<label for="' + opts.forId + '">' + esc(label) + '</label>' : esc(label)) +
-        (opts.req ? '<span class="fr-req">обязательно</span>' : '') +
-        (opts.hint ? '<span class="fr-hint">' + esc(opts.hint) + '</span>' : '') + '</div>' +
-      '<div class="fr-c">' + control + (opts.note ? '<div class="fr-note">' + opts.note + '</div>' : '') + '</div></div>';
+        (opts.req ? '<span class="fr-req">обязательно</span>' : '') + '</div>' +
+      // подсказка всегда под полем: и короткая (hint), и длинная (note)
+      '<div class="fr-c">' + control + (opts.hint ? '<div class="fr-note">' + esc(opts.hint) + '</div>' : '') +
+        (opts.note ? '<div class="fr-note">' + opts.note + '</div>' : '') + '</div></div>';
   }
   function frInput(id, value, attrs){ return '<input class="fr-in" id="' + id + '" value="' + esc(value == null ? '' : value) + '"' + (attrs || '') + '>'; }
   function frNum(id, value, unit, attrs, cls){
