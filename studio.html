@@ -3998,6 +3998,24 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
   .sp-more-in{padding-left:0;} .sp-more-in > .sp-row{padding-left:12px;}
 }
 @media (prefers-reduced-motion:reduce){ #spView *{transition:none !important;animation:none !important;} }
+.sp-seg2{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--line-strong);border-radius:10px;align-self:flex-start;}
+.sp-seg2 button{height:32px;padding:0 12px;border:0;border-radius:7px;background:none;color:var(--text-2);font:inherit;font-size:13px;cursor:pointer;}
+.sp-seg2 button:hover{color:var(--text);}
+.sp-seg2 button.on{background:var(--surface-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line-strong);}
+.sp-loc{display:flex;flex-direction:column;gap:8px;}
+.sp-loc[hidden]{display:none;}
+.sp-loc .fr-map{height:220px;border-radius:10px;overflow:hidden;}
+.sp-pair2{flex-wrap:nowrap;gap:10px;} .sp-pair2 .sp-in{flex:1 1 0;min-width:0;}
+.sp-combo .addr-suggest{top:44px;}
+@media (max-width:760px){ .sp-pair2{flex-wrap:wrap;} }
+.sp-ln{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--text-2);}
+#spView .sp-sel{width:auto !important;padding:0 28px 0 10px !important;}
+.sp-chk{display:inline-flex;align-items:center;gap:6px;}
+.sp-season{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);}
+.sp-season:first-child{border-top:0;padding-top:0;}
+#spView .sp-season > .sp-in{width:200px !important;}
+.sp-hg[hidden]{display:none;}
+#spView .sp-ln .sp-in.n{width:84px !important;}
 </style>
 </head>
 <body>
@@ -6701,6 +6719,7 @@ var PF = (function(){
   function renderHallPhotos(i){
     document.querySelectorAll('.hall-photos[data-i="'+i+'"]').forEach(function(box){ renderPhotoBox(box, i); });
     nhSideSync();
+    if(SP && SP.i === i && !$('spView').hidden) spRefresh();
   }
   function renderPhotoBox(box, i){
     var h = hallsDraft[i];
@@ -13805,7 +13824,8 @@ var PF = (function(){
       return localStorage.getItem('spV3') === '1';
     }catch(e){ return false; }
   })();
-  var SP = { i:-1, open:null, t:null, busy:false, again:false, err:'', bad:{}, typeText:null,
+  var SP_SEG = {};
+  var SP = { i:-1, ownLoc:false, mapOn:false, open:null, t:null, busy:false, again:false, err:'', bad:{}, typeText:null,
     pv:(function(){ try{ return localStorage.getItem('hpPv') !== '0'; }catch(e){ return true; } })() };
   function spH(){ return hallsDraft[SP.i]; }
   function spEl(sel){ return document.querySelector('#spView ' + sel); }
@@ -13826,7 +13846,7 @@ var PF = (function(){
 
   function spOpen(i){
     if(ED.key) paperLeave();
-    SP.i = i; SP.open = null; SP.err = ''; SP.bad = {}; SP.typeText = null;
+    SP.i = i; SP.open = null; SP.err = ''; SP.bad = {}; SP.typeText = null; SP.ownLoc = false; SP.mapOn = false;
     WZ.hallIndex = i;          // общие сводки и подсказки читают открытое пространство отсюда
     $('hallsListView').hidden = true; $('nhView').hidden = true; $('wzView').hidden = true;
     $('spView').hidden = false;
@@ -13835,6 +13855,7 @@ var PF = (function(){
     loadDict('space_type').then(function(){ if(!$('spView').hidden) spRefresh(); });
   }
   function spClose(){
+    if(SP.rt) spRentSave();
     if(SP.t){ clearTimeout(SP.t); SP.t = null; spSaveNow(); }
     $('spView').hidden = true;
     $('hallsListView').hidden = false;
@@ -13945,7 +13966,7 @@ var PF = (function(){
     var any = function(o){ return Object.keys(o || {}).some(function(k){ return o[k]; }); };
     var badField = Object.keys(SP.bad).some(function(k){ return SP.bad[k]; });
     var st = SP.err || any(PSV.failed) ? ['bad', 'Не сохранилось'] : badField || any(PSV.bad) ? ['bad', 'Проверьте отмеченное поле']
-      : SP.t || SP.busy || any(PSV.t) || any(PSV.busy) ? ['busy', 'Сохраняю…'] : ['ok', 'Всё сохранено'];
+      : SP.t || SP.rt || SP.busy || any(PSV.t) || any(PSV.busy) ? ['busy', 'Сохраняю…'] : ['ok', 'Всё сохранено'];
     el.textContent = st[1]; el.className = 'sp-saved ' + st[0];
   }
   function spSchedule(){ clearTimeout(SP.t); SP.t = setTimeout(spSaveNow, 700); spState(); }
@@ -14060,7 +14081,200 @@ var PF = (function(){
     });
     return main + spMore('about', 'Ещё о пространстве', hcMoreHint(hcByKey('cAbout'), h), more) + spFoot();
   }
-  var SP_BODY = { cAbout:spAboutBody };
+  // ---------- «Фото и видео» ----------
+  // Фото — общий блок загрузки (renderHallPhotos): он сам грузит, сохраняет и обновляет страницу.
+  function spMediaBody(h){
+    return spRow('Фото', '<div class="hall-photos sp-photos" data-i="' + SP.i + '"></div>', { req:true }) +
+      spMore('media', 'Видео и 3D-тур', hcMoreHint(hcByKey('cMedia'), h),
+        spRow('Видео-тур', spIn('videoTourUrl', h.videoTourUrl || '', { ph:'Ссылка на видео (YouTube и т.п.)', max:500 }), { forId:'sp_videoTourUrl', f:'videoTourUrl' }) +
+        spRow('3D-тур', spIn('tour3dUrl', h.tour3dUrl || '', { ph:'Ссылка на 3D-тур (Matterport и т.п.)', max:500 }), { forId:'sp_tour3dUrl', f:'tour3dUrl' })) +
+      spFoot();
+  }
+  SP_F.videoTourUrl = function(h, v){ h.videoTourUrl = v.trim(); return ''; };
+  SP_F.tour3dUrl = function(h, v){ h.tour3dUrl = v.trim(); return ''; };
+  // ---------- «Как добраться и правила» ----------
+  function spSeg(name, opts, cur){
+    return '<div class="sp-seg2" role="radiogroup">' + opts.map(function(o){
+      return '<button type="button" role="radio" aria-checked="' + (String(o[0]) === String(cur)) + '" class="' + (String(o[0]) === String(cur) ? 'on' : '') +
+        '" data-sp="seg" data-n="' + name + '" data-v="' + esc(String(o[0])) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>';
+  }
+  function spWayBody(h){
+    var accItems = HALL_ACCESS_ITEMS.filter(function(a){ return HALL_PROPS[a.f]; });
+    var studioAddr = [profileDraft.city, profileDraft.address].filter(Boolean).join(', ') || 'ещё не указан';
+    var own = h.lat != null || SP.ownLoc;
+    var main =
+      spRow('Как пройти', spArea('aboutAccess', h.aboutAccess, { rows:3, max:1000, ph:'Этаж, куда поворачивать, домофон, кому звонить' }), { forId:'sp_aboutAccess', f:'aboutAccess' }) +
+      spRow('Правила', spArea('aboutRules', h.aboutRules, { rows:3, max:1000, ph:'Сменная обувь, еда только на кухне, без конфетти' }),
+        { forId:'sp_aboutRules', f:'aboutRules', hint:'Животные, дети, 18+ — в разделе «Площадка».' });
+    var more =
+      spRow('Адрес', spSeg('loc', [['studio', 'Как у площадки'], ['own', 'Свой адрес']], own ? 'own' : 'studio') +
+        '<div class="sp-hint">Адрес площадки: ' + esc(studioAddr) + '</div>' +
+        '<div class="sp-loc"' + (own ? '' : ' hidden') + '>' +
+          '<div class="sp-combo">' + spIn('address', h.address || '', { ph:'Улица, дом — начните печатать и выберите из списка', max:200, label:'Улица, дом' }) +
+            '<div id="spAddrSuggest" class="addr-suggest" hidden></div></div>' +
+          '<div id="spMap" class="fr-map" hidden></div>' +
+          '<div class="sp-hint">Метку на карте можно перетащить на вход.</div>' +
+          spIn('city', h.city || '', { ph:'Город', max:100, label:'Город' }) +
+        '</div>', { f:'address' }) +
+      (accItems.length ? spRow('Доступ', spChips(accItems, h)) : '') +
+      spRow('Свой Wi-Fi', '<div class="sp-pair sp-pair2">' + spIn('wifiSsid', h.wifiSsid || '', { max:100, ph:'Название сети', label:'Название сети' }) +
+          spIn('wifiPassword', h.wifiPassword || '', { max:100, ph:'Пароль', label:'Пароль Wi-Fi' }) + '</div>',
+        { hint:'Только если у пространства своя сеть. Пусто — клиент увидит Wi-Fi площадки' +
+          (wifiDraft.wifiSsid ? ' («' + esc(wifiDraft.wifiSsid) + '»)' : ' (у площадки сеть пока не указана — раздел «Площадка»)') + '.' });
+    return main + spMore('way', 'Адрес, доступ и Wi-Fi', hcMoreHint(hcByKey('cWay'), h), more) + spFoot();
+  }
+  ['aboutAccess', 'aboutRules', 'wifiSsid', 'wifiPassword', 'city'].forEach(function(f){ SP_F[f] = function(h, v){ h[f] = v; return ''; }; });
+  // Адрес сохраняем, только когда он выбран из подсказок или стоит метка: иначе клиент не найдёт место на карте.
+  SP_F.address = function(h, v){ h.address = v.trim(); return ''; };
+  function spWayAfter(h){
+    if(!SP.ownLoc && h.lat == null) return;
+    spWayMap(h);
+  }
+  function spWayMap(h){
+    if(SP.mapOn) return; SP.mapOn = true;
+    // Помощник адреса пишет координаты в объект — подменяем его, чтобы каждое изменение сразу сохранялось.
+    var t = {};
+    ['lat', 'lon'].forEach(function(k){
+      Object.defineProperty(t, k, { get:function(){ return h[k]; }, set:function(v){
+        h[k] = v; var a = spEl('#sp_address'); if(a && a.value.trim()) h.address = a.value.trim();
+        spFieldErr('address', ''); spSchedule(); spPreview(); } });
+    });
+    wzAddrHelper({ addr:'sp_address', box:'spAddrSuggest', map:'spMap' }, t);
+  }
+  function spLoc(v){
+    var h = spH(), own = v === 'own';
+    SP.ownLoc = own;
+    spEl('.sp-loc').hidden = !own;
+    if(own) spWayMap(h);
+    else { h.address = null; h.city = null; h.lat = null; h.lon = null; spFieldErr('address', '');
+      var a = spEl('#sp_address'); if(a) a.value = ''; var c = spEl('#sp_city'); if(c) c.value = ''; spSchedule(); }
+  }
+  // ---------- «Часы и бронь» ----------
+  // Как сдаётся (по часам / посуточно) сохраняется отдельным запросом — общей сохранялкой WZ_SAVERS.rental
+  // по черновику ntDraft; часы и шаг брони — вместе с пространством.
+  function spNtIn(f, v, unit, o){
+    o = o || {};
+    return '<span class="sp-num">' + '<input class="sp-in n" data-nt="' + f + '" value="' + esc(v == null ? '' : v) + '" inputmode="' + (o.int ? 'numeric' : 'decimal') + '"' +
+      (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + ' aria-label="' + esc(o.label || f) + '">' + (unit ? '<span class="sp-u">' + esc(unit) + '</span>' : '') + '</span>';
+  }
+  function spNtSel(f, from, to, cur, label){
+    return '<select class="sp-in sp-sel" data-nt="' + f + '" aria-label="' + esc(label) + '">' + ntTimes(from, to, cur) + '</select>';
+  }
+  function spNightHtml(n){
+    var seasons = (n.seasons || []).map(function(z, i){
+      return '<div class="sp-season">' +
+        '<input class="sp-in" data-ns="' + i + '" data-f="name" value="' + esc(z.name || '') + '" maxlength="60" placeholder="Название" aria-label="Название сезона">' +
+        '<span class="sp-ln">с <input class="sp-in n" data-ns="' + i + '" data-f="from" value="' + esc(ntMd(z.from)) + '" placeholder="дд.мм" aria-label="Начало"> по ' +
+          '<input class="sp-in n" data-ns="' + i + '" data-f="to" value="' + esc(ntMd(z.to)) + '" placeholder="дд.мм" aria-label="Конец"></span>' +
+        '<span class="sp-ln">будни <input class="sp-in n" data-ns="' + i + '" data-f="wd" value="' + esc(z.wd == null ? '' : z.wd) + '" inputmode="decimal" aria-label="Цена в будни"> ' +
+          'пт–сб <input class="sp-in n" data-ns="' + i + '" data-f="we" value="' + esc(z.we == null ? '' : z.we) + '" inputmode="decimal" placeholder="как будни" aria-label="Цена пт–сб"> ' + esc(CUR) + '</span>' +
+        '<span class="sp-ln">от <input class="sp-in n" data-ns="' + i + '" data-f="min" value="' + esc(z.min || '') + '" inputmode="numeric" placeholder="—" aria-label="Минимум ночей"> ноч.</span>' +
+        '<button type="button" class="sp-stp" data-sp="sdel" data-s="' + i + '" aria-label="Удалить сезон">×</button></div>';
+    }).join('');
+    return '<div class="sp-night">' +
+      spRow('Заезд и выезд', '<div class="sp-ln">заезд с ' + spNtSel('checkIn', 600, 1080, n.checkIn, 'Заезд') + ' выезд до ' + spNtSel('checkOut', 480, 840, n.checkOut, 'Выезд') + '</div>',
+        { hint:'Обычно заезд в 14:00, выезд в 12:00 — между гостями время на уборку.' }) +
+      spRow('Цена за ночь', '<div class="sp-ln">будни ' + spNtIn('priceWd', n.priceWd, CUR, { label:'Цена в будни' }) + ' пт–сб ' + spNtIn('priceWe', n.priceWe, CUR, { ph:'как в будни', label:'Цена пт–сб' }) + '</div>',
+        { req:true, hint:'«Пт–сб» — ночи с пятницы на субботу и с субботы на воскресенье.' }) +
+      spRow('Минимум ночей', '<div class="sp-ln">' + spNtIn('minNights', n.minNights, 'ноч.', { int:true, label:'Минимум ночей' }) + ' если в выбор попали выходные — ' +
+        spNtIn('minNightsWe', n.minNightsWe, 'ноч.', { int:true, label:'Минимум ночей с выходными' }) + '</div>') +
+      spRow('Гости', '<div class="sp-ln">в цене до ' + spNtIn('guestsIncluded', n.guestsIncluded, 'чел.', { int:true, ph:'все', label:'Гостей в цене' }) + ' каждый следующий + ' +
+        spNtIn('extraGuest', n.extraGuest, CUR + ' за ночь', { label:'Доплата за гостя' }) + '</div>',
+        { hint:'Пусто в «в цене до» — цена не зависит от числа гостей.' }) +
+      spRow('Ранний заезд', '<div class="sp-ln"><label class="sp-chk"><input type="checkbox" data-nt="earlyOn"' + (n.early ? ' checked' : '') + '> с</label> ' +
+        spNtSel('earlyFrom', 360, 1020, n.early ? n.early.from : 600, 'Ранний заезд с') + ' за ' + spNtIn('earlyP', n.early ? n.early.price : '', CUR, { label:'Цена раннего заезда' }) + '</div>',
+        { hint:'Клиент увидит эту опцию, только если накануне в пространстве никто не живёт.' }) +
+      spRow('Поздний выезд', '<div class="sp-ln"><label class="sp-chk"><input type="checkbox" data-nt="lateOn"' + (n.late ? ' checked' : '') + '> до</label> ' +
+        spNtSel('lateTo', 540, 1320, n.late ? n.late.to : 960, 'Поздний выезд до') + ' за ' + spNtIn('lateP', n.late ? n.late.price : '', CUR, { label:'Цена позднего выезда' }) + '</div>',
+        { hint:'Только если в день выезда никто не заезжает.' }) +
+      spRow('Сезоны и праздники', '<div class="sp-seasons">' + seasons + '</div><button type="button" class="sp-btn sm" data-sp="sadd" style="align-self:flex-start">+ Сезон</button>',
+        { hint:'Повторяются каждый год и могут переходить через Новый год (30.12–08.01). Цена сезона заменяет обычную; минимум — если указан.' }) +
+      '</div>';
+  }
+  function spTimeBody(h){
+    if(!ntDraft || ntDraft.hallId !== h.id) ntDraft = { hallId:h.id, mode:h.rentalMode || 'hourly', n:Object.assign({}, NT_DEF, clone(h.nightly) || {}) };
+    var nightly = ntDraft.mode === 'nightly', html = '';
+    if(secLive('rental', h) || nightly)
+      html += spRow('Как сдаётся', spSeg('rent', [['hourly', 'По часам'], ['nightly', 'Посуточно']], ntDraft.mode),
+        { f:'rental', req:nightly, hint: nightly ? 'Клиент выбирает даты заезда и выезда, цена — за ночь. Цели, часы работы и шаг сетки для этого пространства не используются.'
+          : 'Клиент выбирает время на сетке, цена — за час.' });
+    if(nightly) return html + spNightHtml(ntDraft.n) + spFoot();
+    var own = Array.isArray(h.hours);
+    var stD = settingsDraft.durationStep || settingsDraft.slotStep || 60, stS = settingsDraft.slotStep || 60;
+    var inhDur = DUR_OPTS.filter(function(o){ return o[0] === stD; })[0], inhSt = START_OPTS.filter(function(o){ return o[0] === stS; })[0];
+    html += spRow('Режим работы', spSeg('hours', [['studio', 'Как у площадки'], ['own', 'Свои часы']], own ? 'own' : 'studio') +
+        '<div class="sp-hint">Часы площадки: ' + esc(fmtWeek(hoursDraft)) + '</div>' +
+        '<div class="hg-wrap sp-hg"' + (own ? '' : ' hidden') + '></div>', { f:'hours' });
+    var stepsOwn = h.durationStepMin != null || h.slotStepMin != null;
+    var more =
+      spRow('Удлинять бронь', spSeg('durStep', [['studio', 'Как у площадки · ' + (inhDur ? inhDur[1] : durLabel(stD))]].concat(DUR_OPTS), h.durationStepMin != null ? h.durationStepMin : 'studio'),
+        { hint:'Сверх минимальной брони — на это время за раз.' }) +
+      spRow('Начало брони', spSeg('slotStep', [['studio', 'Как у площадки · ' + (inhSt ? inhSt[1] : durLabel(stS))]].concat(START_OPTS), h.slotStepMin != null ? h.slotStepMin : 'studio'),
+        { hint:'В какие минуты часа можно начать бронь в этом пространстве.' });
+    return html + spMore('time', 'Ещё о брони', stepsOwn ? stepsPhrase(h.durationStepMin != null ? h.durationStepMin : stD, h.slotStepMin != null ? h.slotStepMin : stS) : 'как у площадки', more) + spFoot();
+  }
+  function spTimeAfter(h){
+    var wrap = spEl('.sp-hg');
+    if(wrap && Array.isArray(h.hours)) hgRender(wrap, h.hours, function(){ spHoursChanged(); });
+  }
+  function spHoursChanged(){
+    var h = spH();
+    var bad = Array.isArray(h.hours) && !h.hours.some(function(d){ return d.end > d.start; });
+    spFieldErr('hours', bad ? 'Отметьте хотя бы один рабочий час' : '');
+    spSchedule(); spPreview();
+  }
+  SP_SEG.hours = function(v){
+    var h = spH(), on = v === 'own';
+    h.hours = on ? (Array.isArray(h.hours) ? h.hours : hoursDraft.map(hgCopyDay)) : null;
+    spEl('.sp-hg').hidden = !on;
+    if(on) spTimeAfter(h);
+    spHoursChanged();
+  };
+  SP_SEG.durStep = function(v){ spH().durationStepMin = v === 'studio' ? null : Number(v); spSchedule(); };
+  SP_SEG.slotStep = function(v){ spH().slotStepMin = v === 'studio' ? null : Number(v); spSchedule(); };
+  SP_SEG.rent = function(v){ ntDraft.mode = v; spReBody('cTime'); spRentSave(); };
+  // Перерисовать тело открытой карточки (смена режима) — без анимации.
+  function spReBody(k){
+    var card = spEl('.sp-card[data-k="' + k + '"]'), h = spH();
+    var body = card.querySelector(':scope > .sp-body-w > .sp-body');
+    var keepMore = spAll('.sp-card[data-k="' + k + '"] .sp-more.open').map(function(m){ return m.dataset.more; });
+    body.innerHTML = SP_BODY[k](h);
+    keepMore.forEach(function(id){ var m = body.querySelector('.sp-more[data-more="' + id + '"]'); if(m){ m.classList.add('open'); m.querySelector('.sp-more-t').setAttribute('aria-expanded', true); } });
+    if(SP_AFTER[k]) SP_AFTER[k](h);
+  }
+  // Посуточные поля → ntDraft.n (проверяет ntPayload при сохранении).
+  function spNtInput(el){
+    var n = ntDraft.n, f = el.dataset.nt;
+    var num = function(x, int){ var v = String(x.value || '').replace(',', '.').trim(); if(v === '') return null; var y = Number(v); return isFinite(y) ? (int ? Math.round(y) : y) : NaN; };
+    var q = function(k){ return spEl('[data-nt="' + k + '"]'); };
+    if(f === 'checkIn' || f === 'checkOut') n[f] = +el.value;
+    else if(f === 'minNights' || f === 'minNightsWe' || f === 'guestsIncluded') n[f] = num(el, true);
+    else if(f === 'priceWd' || f === 'priceWe' || f === 'extraGuest') n[f] = num(el);
+    n.early = q('earlyOn').checked ? { from:+q('earlyFrom').value, price:num(q('earlyP')) } : null;
+    n.late = q('lateOn').checked ? { to:+q('lateTo').value, price:num(q('lateP')) } : null;
+    spRentSchedule();
+  }
+  function spNsInput(el){
+    var z = ntDraft.n.seasons[+el.dataset.ns], f = el.dataset.f; if(!z) return;
+    var v = String(el.value || '').replace(',', '.').trim();
+    if(f === 'name') z.name = el.value.trim();
+    else if(f === 'from' || f === 'to') z[f] = ntMdIn(el.value) || el.value.trim();
+    else z[f] = v === '' ? null : (f === 'min' ? Math.round(Number(v)) : Number(v));
+    spRentSchedule();
+  }
+  function spRentSchedule(){ clearTimeout(SP.rt); SP.rt = setTimeout(spRentSave, 800); spState(); }
+  function spRentSave(){
+    clearTimeout(SP.rt); SP.rt = null;
+    var err;
+    try{ var r = WZ_SAVERS.rental(); }catch(e){ err = e; }
+    if(err){ spFieldErr('rental', err.message); return; }
+    spFieldErr('rental', ''); SP.busy = true; spState();
+    r.then(function(){ SP.busy = false; spRefresh(); renderHalls(); }, function(e){
+      SP.busy = false; spFieldErr('rental', (e && e.message) || 'Не сохранилось — нет связи');
+    });
+  }
+  var SP_AFTER = { cMedia:function(){ renderHallPhotos(SP.i); }, cWay:spWayAfter, cTime:spTimeAfter };
+  var SP_BODY = { cAbout:spAboutBody, cMedia:spMediaBody, cWay:spWayBody, cTime:spTimeBody };
 
   // ---------- открыть и закрыть карточку ----------
   // Заголовок нажатой карточки остаётся на месте: пока карточки выше сворачиваются,
@@ -14085,7 +14299,9 @@ var PF = (function(){
     spAll('.sp-card.open').forEach(function(c){ if(c !== card) spSetOpen(c, false); });
     if(open){
       var body = card.querySelector(':scope > .sp-body-w > .sp-body'), fn = SP_BODY[k];
+      if(k === 'cTime') ntDraft = null;
       body.innerHTML = fn ? fn(h) : '<div class="sp-todo">Эта карточка ещё переносится на новую страницу. Пока её можно настроить на старой странице.</div>' + spFoot();
+      if(SP_AFTER[k]) SP_AFTER[k](h);
       spSetOpen(card, true);
       SP.open = k;
     } else { spSetOpen(card, false); SP.open = null; }
@@ -14095,11 +14311,13 @@ var PF = (function(){
     card.querySelector('.sp-card-h').setAttribute('aria-expanded', on);
     if(!on){
       // ушли из карточки: несохранённое — сейчас; поля с ошибкой — откатываются к сохранённому
+      if(SP.rt) spRentSave();
       if(SP.t) spSaveNow();
       var hadBad = card.querySelector('.sp-row.bad');
       if(hadBad){ SP.bad = {}; spState(); }
+      var hh = spH(); if(hh && hh.lat == null){ hh.address = null; hh.city = null; }   // адрес без метки не сохраняем
       var body = card.querySelector(':scope > .sp-body-w > .sp-body');
-      setTimeout(function(){ if(!card.classList.contains('open')) body.innerHTML = ''; }, 420);
+      setTimeout(function(){ if(!card.classList.contains('open')){ body.innerHTML = ''; if(card.dataset.k === 'cWay') SP.mapOn = false; } }, 420);
       spRefresh();
     }
   }
@@ -14111,6 +14329,7 @@ var PF = (function(){
   // ---------- события ----------
   function spFieldErr(f, err){
     var row = spEl('.sp-row[data-row="' + f + '"]'); SP.bad[f] = !!err;
+    spState();
     if(!row) return;
     row.classList.toggle('bad', !!err);
     var e = row.querySelector('.sp-err'); e.textContent = err || ''; e.hidden = !err;
@@ -14119,6 +14338,7 @@ var PF = (function(){
     var f = el.dataset.f, fn = SP_F[f], h = spH(); if(!fn || !h) return;
     var err = fn(h, el.value);
     spFieldErr(f, err);
+    if(f === 'address' && h.lat == null) return;   // ждём выбора из подсказок
     if(f === 'hallType') spTypeSuggest(el);
     if(f === 'hallType') spAll('.sp-types .sp-chip').forEach(function(b){ b.classList.toggle('on', b.dataset.t.toLowerCase() === el.value.trim().toLowerCase()); });
     if(f === 'title') spEl('.sp-title').textContent = el.value.trim() || 'Новое пространство';
@@ -14141,13 +14361,22 @@ var PF = (function(){
   }
   function spWire(){
     var v = $('spView');
-    v.addEventListener('input', function(e){ if(e.target.dataset && e.target.dataset.f) spInput(e.target); });
+    v.addEventListener('input', function(e){
+      var d = e.target.dataset || {};
+      if(d.nt) return spNtInput(e.target);
+      if(d.ns) return spNsInput(e.target);
+      if(d.f) spInput(e.target);
+    });
+    v.addEventListener('change', function(e){ var d = e.target.dataset || {}; if(d.nt && (e.target.tagName === 'SELECT' || e.target.type === 'checkbox')) spNtInput(e.target); });
     v.addEventListener('keydown', function(e){
       var hd = e.target.closest && e.target.closest('.sp-card-h');
       if(hd && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); spToggle(hd.closest('.sp-card').dataset.k); }
     });
     v.addEventListener('focusout', function(e){
       if(e.target.id === 'sp_hallType') setTimeout(function(){ var b = spEl('.sp-sugg'); if(b) b.hidden = true; }, 150);
+      if(e.target.id === 'sp_address') setTimeout(function(){
+        var h = spH(); if(h && SP.ownLoc && h.lat == null && e.target.value.trim()) spFieldErr('address', 'Выберите адрес из подсказок или поставьте метку на карте');
+      }, 400);
     });
     v.addEventListener('click', function(e){
       var a = e.target.closest('[data-sp]');
@@ -14159,6 +14388,14 @@ var PF = (function(){
       if(act === 'fold') return spToggle(a.closest('.sp-card').dataset.k, false);
       if(act === 'go'){ var k = a.dataset.k; if(!pmSingle(h) && k === 'pricing'){ k = 'pricing'; } return spToggle(k, true); }
       if(act === 'more') return spMoreToggle(a);
+      if(act === 'sadd'){ (ntDraft.n.seasons = ntDraft.n.seasons || []).push({ name:'', from:'', to:'', wd:null, we:null, min:0 }); spReBody('cTime'); return; }
+      if(act === 'sdel'){ ntDraft.n.seasons.splice(+a.dataset.s, 1); spReBody('cTime'); spRentSchedule(); return; }
+      if(act === 'seg'){
+        a.parentNode.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === a); x.setAttribute('aria-checked', x === a); });
+        if(a.dataset.n === 'loc') spLoc(a.dataset.v);
+        if(SP_SEG[a.dataset.n]) SP_SEG[a.dataset.n](a.dataset.v, a);
+        return;
+      }
       if(act === 'type') return spSetType((DICT_CACHE.space_type || []).filter(function(d){ return (d.labelRu || '').trim().toLowerCase() === a.dataset.t.toLowerCase(); }).map(function(d){ return d.code; })[0] || null, a.dataset.t);
       if(act === 'sugg') return spSetType(a.dataset.code, a.textContent);
       if(act === 'bool'){ var f = a.dataset.b; h[f] = !h[f]; a.classList.toggle('on', !!h[f]); a.setAttribute('aria-pressed', !!h[f]); spSchedule(); spPreview(); return; }
