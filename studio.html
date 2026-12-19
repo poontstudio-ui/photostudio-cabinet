@@ -4157,11 +4157,11 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 #spView .sp-card .sp-st{display:none !important;}
 /* внутренней тенью, а не обрезкой: внутри открытой карточки бывают выпадающие списки */
 #spView .sp-card[data-st="req"]{box-shadow:inset 3px 0 0 var(--red);}
-#spView .sp-card[data-st="req"].open{box-shadow:inset 3px 0 0 var(--red),0 0 0 4px var(--halo);}
+#spView .sp-card[data-st="req"].open{box-shadow:0 0 0 4px var(--halo);}
 /* «Площадка»: статус карточки — красная полоска слева, как у пространства; надписи в шапке убраны. */
 #stSecs .sc-h .sc-chip{display:none !important;}
 #stSecs .sc:has(.sc-chip.req){box-shadow:inset 3px 0 0 var(--red);}
-#stSecs .sc.open:has(.sc-chip.req){box-shadow:inset 3px 0 0 var(--red),0 0 0 3px var(--halo);}
+#stSecs .sc.open:has(.sc-chip.req){box-shadow:0 0 0 3px var(--halo);}
 </style>
 </head>
 <body>
