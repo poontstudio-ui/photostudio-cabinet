@@ -4083,6 +4083,16 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 #spView .sp-pm > .pm-solo:first-child{margin-top:0;}
 #spView .sp-next{margin-top:22px;}
 #spView .sp-next-b{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600;}
+/* У боковой панели кабинета есть свои .sp-body/.sp-foot/.sp-hint/.sp-l/.sp-sum —
+   на новой странице их правила гасим: иначе тело карточки становится полем прокрутки
+   и над ним перестаёт листаться страница. */
+#spView .sp-body{flex:none;min-height:0;overflow:hidden;overscroll-behavior:auto;padding:0 22px;}
+#spView .sp-more .sp-body{padding:0;}
+#spView .sp-l{display:block;margin-bottom:0;}
+#spView .sp-hint{margin-top:0;}
+#spView .sp-foot{flex:none;padding:14px 0 0;}
+#spView .sp-sum{font-family:inherit;margin-bottom:0;}
+@media (max-width:760px){ #spView .sp-body{padding:0 12px;} #spView .sp-more .sp-body{padding:0;} }
 </style>
 </head>
 <body>
