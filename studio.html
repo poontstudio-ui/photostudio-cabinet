@@ -12091,7 +12091,9 @@ var PF = (function(){
   }
   $('stSecs').addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('[data-sc-edit]');
-    if(b) edOpen('studio', b.dataset.scEdit);
+    // карточка не перерисовывается, а шапка сразу становится «закрывашкой» —
+    // этот же клик не должен дойти до общего обработчика закрытия
+    if(b){ edOpen('studio', b.dataset.scEdit); e.stopPropagation(); }
   });
 
   // ---------- Запуск площадки: пошаговый мастер ----------
