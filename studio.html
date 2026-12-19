@@ -4153,10 +4153,11 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
   :is(#stSecs,#bkSecs) .sc-h .sc-chip{grid-column:1;grid-row:2;margin:0 0 0 30px;justify-self:start;}
   :is(#stSecs,#bkSecs) .sc-h .sc-x{grid-column:2;grid-row:1 / span 2;}
 }
-/* Пробно: статус карточки — значок «!» в кружке сразу после названия вместо надписи в шапке. */
+/* Статус карточки — красная полоска по левому краю у того, без чего нельзя опубликовать (вместо надписи в шапке). */
 #spView .sp-card .sp-st{display:none !important;}
-#spView .sp-card[data-st="req"] .sp-card-t::after{content:'';flex:none;width:16px;height:16px;margin-left:-4px;background:var(--red);
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6.75'/%3E%3Cpath d='M8 4.6v4.2'/%3E%3Cpath d='M8 11.3v.1' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6.75'/%3E%3Cpath d='M8 4.6v4.2'/%3E%3Cpath d='M8 11.3v.1' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat;}
+/* внутренней тенью, а не обрезкой: внутри открытой карточки бывают выпадающие списки */
+#spView .sp-card[data-st="req"]{box-shadow:inset 3px 0 0 var(--red);}
+#spView .sp-card[data-st="req"].open{box-shadow:inset 3px 0 0 var(--red),0 0 0 4px var(--halo);}
 </style>
 </head>
 <body>
