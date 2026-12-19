@@ -4016,6 +4016,71 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 #spView .sp-season > .sp-in{width:200px !important;}
 .sp-hg[hidden]{display:none;}
 #spView .sp-ln .sp-in.n{width:84px !important;}
+/* формы целей на новой странице — те же правила, что у старой (#hpSecs) */
+#spView .sp-pm .fr-req{display:none;}   /* чего не хватает, видно по красной метке раздела */
+#spView .sp-pm .pm-solo .pm-row{grid-template-columns:170px minmax(0,1fr);gap:8px 28px;padding:22px 0;border-top:1px solid var(--line);align-items:start;}
+#spView .sp-pm .pm-solo .pm-row-l{font-size:13px;color:var(--text-2);padding-top:12px;}
+#spView .sp-pm .pm-solo .pm-hint,#spView .sp-pm .pm-solo .pm-err{font-size:12px;line-height:1.45;margin-top:0;}
+#spView .sp-pm .pm-solo .pm-hint{color:var(--text-3);}
+#spView .sp-pm .fr-c > .fr-note{margin-top:8px;}
+#spView .sp-pm .fr-c > .fr-note + .fr-note{margin-top:4px;}
+#spView .sp-pm .hc-more-b .fr,#spView .sp-pm .hc-more-b .pm-solo .pm-row{grid-template-columns:152px minmax(0,1fr);}
+#spView .sp-pm .pm-xm{margin-top:0;border:0;border-radius:0;background:none;}
+#spView .sp-pm .pm-xm-on{text-align:left;}
+#spView .sp-pm .pm-xm-b{border-top:0;border-left:2px solid var(--line);padding-left:16px;margin:2px 0 6px;}
+#spView .sp-pm .pm-opt-h{padding:16px 0;}
+#spView .sp-pm .pm-opt + .pm-opt{border-top:1px solid var(--line);}
+#spView .sp-pm .pm-opt-t{font-size:14px;font-weight:500;}
+#spView .sp-pm .pm-opt-s{font-size:12px;margin-top:2px;}
+#spView .sp-pm .pm-opt-b{padding:0 0 16px;}
+#spView .sp-pm .pm-opt-b .pm-row{grid-template-columns:134px minmax(0,1fr);padding:12px 0;border-top:0;}
+#spView .sp-pm .stp-b{width:44px;min-height:44px;}
+#spView .sp-pm input.stp-in{min-height:44px !important;width:72px !important;}
+#spView .sp-pm .eq-step{border:0;border-radius:0;overflow:visible;}
+#spView .sp-pm .eq-step button{width:44px;height:44px;border:1px solid var(--line-strong);background:transparent;color:var(--text-2);font:300 20px/1 var(--f);}
+#spView .sp-pm .eq-step button:first-child{border-radius:10px 0 0 10px;}
+#spView .sp-pm .eq-step button:last-child{border-radius:0 10px 10px 0;}
+#spView .sp-pm .eq-step button:hover{background:var(--hover);color:var(--text);}
+#spView .sp-pm .eq-step button:disabled{color:var(--text-3);background:transparent;}
+#spView .sp-pm .eq-step input,#spView#spView .sp-pm .eq-step input{width:56px;height:44px;border:1px solid var(--line-strong);border-left:0;border-right:0;border-radius:0; background:transparent;font-family:var(--f-mono);font-size:15px;text-align:center;}
+#spView .sp-pm .eq-step-ph{width:144px;}
+#spView .sp-pm .eq-chip{min-height:38px;padding:0 14px;border-radius:8px;font-size:13px;font-weight:500;background:transparent;color:var(--text-2);}
+#spView .sp-pm .eq-chip::before{color:inherit;}
+#spView .sp-pm .eq-chip:hover{color:var(--text);background:transparent;border-color:var(--text-3);}
+#spView .sp-pm select.seg-sel{width:300px;max-width:100%;}
+#spView#spView .sp-pm :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),textarea,select):not(:where(.eq-step *,.pg-bar *,.hours-day *,.pm-ex *,.pg *,.hg-wrap *)){ border:1px solid var(--line-strong) !important;border-radius:10px !important;background-color:var(--bg,transparent) !important; min-height:42px;padding:0 12px;font-size:15px;}
+#spView#spView .sp-pm textarea:not(:where(.pg *)){padding:10px 12px;line-height:1.5;}
+#spView#spView .sp-pm select:not(:where(.pg-bar *,.hours-day *,.pm-ex *,.pg *,.hg-wrap *)){padding-right:30px;background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%;}
+#spView#spView .sp-pm :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not(:where(.eq-step *,.pg-bar *,.hours-day *,.pm-ex *,.pg *,.hg-wrap *)):focus{border-color:var(--text) !important;}
+#spView#spView .sp-pm :is(input,textarea,select):is(.invalid,.bad,[aria-invalid="true"]):not([type=checkbox]){border-color:var(--red) !important;}
+#spView .sp-pm .fr-l{font-size:14px;color:var(--text);}
+#spView .sp-pm .fr-l:has(.fr-req) > label::after{content:'*';color:var(--red);margin-left:3px;}
+#spView .sp-pm .pm-row .pm-l > b,#spView .sp-pm .pm-l{color:var(--text);}
+#spView .sp-pm .fr{align-items:start;}
+#spView .sp-pm .fr-l{padding-top:11px;}
+#spView .sp-pm .seg button.on{background:var(--surface-2,var(--surface)) !important;color:var(--text) !important;box-shadow:0 0 0 1px var(--line-strong) !important;font-weight:500;}
+#spView .sp-pm .pm-row-l{color:var(--text);font-size:14px;}
+@media (max-width:760px){
+#spView .sp-pm .pm-solo .pm-row,#spView .sp-pm .hc-more-b .fr,#spView .sp-pm .hc-more-b .pm-solo .pm-row,#spView .sp-pm .pm-opt-b .pm-row{grid-template-columns:minmax(0,1fr);gap:6px;padding:18px 0;}
+#spView .sp-pm .hc-more-t,#spView .sp-pm .pm-xm-h{grid-template-columns:minmax(0,1fr) 32px;}
+#spView .sp-pm .eq-step input,#spView#spView .sp-pm .eq-step input{width:44px;}
+#spView .sp-pm select.seg-sel{width:100%;}
+#spView .sp-pm .pm-solo .pm-row-l{padding-top:0;}
+#spView .sp-pm .pm-hint,#spView .sp-pm .pm-err{grid-column:1;}
+#spView .sp-pm .pm-xm-b{padding-left:10px;}
+#spView .sp-pm .eq-step-ph{width:0;}
+}
+.sp-pm .pm-solo{padding:0;border:0;background:none;}
+.sp-pm .pm-solo > .pm-row:first-child{border-top:0;}
+#spView .sp-pm .pm-solo .pm-row{padding-left:19px;}
+@media (max-width:760px){ #spView .sp-pm .pm-solo .pm-row{padding-left:0;} }
+#spView .pm-work{grid-template-columns:minmax(0,1fr);}
+#spView .pm-pv{display:none !important;}
+#spView .sp-pm > .pm-head,#spView .sp-pm > .pm-tiles,#spView .sp-pm > .pm-work{margin-left:19px;}
+#spView .sp-pm .pm-xm{padding-left:19px;}
+@media (max-width:760px){ #spView .sp-pm > .pm-head,#spView .sp-pm > .pm-tiles,#spView .sp-pm > .pm-work,#spView .sp-pm .pm-xm{margin-left:0;padding-left:0;} }
+#spView .sp-body > .sp-row:first-child,#spView .sp-pm .pm-solo > .pm-row:first-child{padding-top:4px;}
+#spView .sp-pm > .pm-solo:first-child{margin-top:0;}
 </style>
 </head>
 <body>
@@ -5854,7 +5919,7 @@ var PF = (function(){
     el.textContent = msg; el.classList.add('on');
     clearTimeout(pmToast.t); pmToast.t = setTimeout(function(){ el.classList.remove('on'); }, 2400);
   }
-  function pmChanged(i){ var h = hallsDraft[i]; if(h && h.id){ pmEnsure(h); svCheck(pmKey(h)); } }
+  function pmChanged(i){ var h = hallsDraft[i]; if(h && h.id){ pmEnsure(h); svCheck(pmKey(h)); } if(SP && SP.i === i) spSoon(); }
 
   // ---------- проверки (те же правила, что на сервере) ----------
   function pmErrors(h, p){
@@ -11506,6 +11571,7 @@ var PF = (function(){
   function paperSchedule(ms){ clearTimeout(PS.t); PS.t = setTimeout(paperSaveNow, ms); paperState(); }
   // «Всё сохранено» справа от заголовка настроек: одно состояние на весь кабинет.
   function paperState(){
+    if(SP && SP.i >= 0) spState();
     var any = function(o){ return Object.keys(o).some(function(k){ return o[k]; }); };
     var st = any(PSV.failed) || (PS.err && !PS.bad) ? ['bad', 'Не сохранилось'] : PS.err || any(PSV.bad) ? ['bad', 'Проверьте отмеченное поле']
       : PS.t || PS.busy || any(PSV.t) || any(PSV.busy) ? ['busy', 'Сохраняю…'] : ['ok', 'Всё сохранено'];
@@ -11600,6 +11666,7 @@ var PF = (function(){
       // («Не сохранено… Сохранить») — только если не дошло до сервера/сервер отказал.
       PSV.busy[key] = false; PSV.bad[key] = !ok && !!err && err.message === 'validation'; PSV.failed[key] = !ok && !PSV.bad[key];
       svSyncBar();
+      if(SP && SP.i >= 0) spSoon();
       if(PSV.again[key]){ PSV.again[key] = false; svCheck(key); }
     };
     paperState();
@@ -13825,7 +13892,7 @@ var PF = (function(){
     }catch(e){ return false; }
   })();
   var SP_SEG = {};
-  var SP = { i:-1, ownLoc:false, mapOn:false, open:null, t:null, busy:false, again:false, err:'', bad:{}, typeText:null,
+  var SP = { i:-1, ownLoc:false, mapOn:false, soon:0, open:null, t:null, busy:false, again:false, err:'', bad:{}, typeText:null,
     pv:(function(){ try{ return localStorage.getItem('hpPv') !== '0'; }catch(e){ return true; } })() };
   function spH(){ return hallsDraft[SP.i]; }
   function spEl(sel){ return document.querySelector('#spView ' + sel); }
@@ -14210,7 +14277,8 @@ var PF = (function(){
       spRow('Удлинять бронь', spSeg('durStep', [['studio', 'Как у площадки · ' + (inhDur ? inhDur[1] : durLabel(stD))]].concat(DUR_OPTS), h.durationStepMin != null ? h.durationStepMin : 'studio'),
         { hint:'Сверх минимальной брони — на это время за раз.' }) +
       spRow('Начало брони', spSeg('slotStep', [['studio', 'Как у площадки · ' + (inhSt ? inhSt[1] : durLabel(stS))]].concat(START_OPTS), h.slotStepMin != null ? h.slotStepMin : 'studio'),
-        { hint:'В какие минуты часа можно начать бронь в этом пространстве.' });
+        { hint:'В какие минуты часа можно начать бронь в этом пространстве.' }) +
+      (secLive('book', h) ? '<div class="hall-purposes sp-pm" data-i="' + SP.i + '" data-part="book"></div>' : '');
     return html + spMore('time', 'Ещё о брони', stepsOwn ? stepsPhrase(h.durationStepMin != null ? h.durationStepMin : stD, h.slotStepMin != null ? h.slotStepMin : stS) : 'как у площадки', more) + spFoot();
   }
   function spTimeAfter(h){
@@ -14273,8 +14341,19 @@ var PF = (function(){
       SP.busy = false; spFieldErr('rental', (e && e.message) || 'Не сохранилось — нет связи');
     });
   }
-  var SP_AFTER = { cMedia:function(){ renderHallPhotos(SP.i); }, cWay:spWayAfter, cTime:spTimeAfter };
-  var SP_BODY = { cAbout:spAboutBody, cMedia:spMediaBody, cWay:spWayBody, cTime:spTimeBody };
+  // ---------- Цена, что входит в аренду, для чего сдаётся ----------
+  // Формы целей — общие (pmRenderParts): каждая карточка получает свою часть формы,
+  // клики и ввод ловит общий обработчик раздела, сохраняет общая система (SV, ключ цели).
+  function spPmBody(k){ return function(h){
+    if(k === 'pricing' && !pmSingle(h)) return '<div class="hall-purposes sp-pm" data-i="' + SP.i + '"></div>' + spFoot();
+    return '<div class="hall-purposes sp-pm" data-i="' + SP.i + '" data-part="' + k + '"></div>' + spFoot();
+  }; }
+  function spPmAfter(){ renderHallPurposes(SP.i); }
+  // Обновить шапку и сводки чуть позже — после того как общая форма цели перерисуется.
+  function spSoon(){ if(SP.soon) return; SP.soon = requestAnimationFrame(function(){ SP.soon = 0; spRefresh(); }); }
+  var SP_AFTER = { cMedia:function(){ renderHallPhotos(SP.i); }, cWay:spWayAfter, cTime:function(h){ spTimeAfter(h); if(spEl('.sp-card[data-k="cTime"] .hall-purposes')) renderHallPurposes(SP.i); },
+    pricing:spPmAfter, eq:spPmAfter, purpose:spPmAfter };
+  var SP_BODY = { cAbout:spAboutBody, cMedia:spMediaBody, cWay:spWayBody, cTime:spTimeBody, pricing:spPmBody('pricing'), eq:spPmBody('eq'), purpose:spPmBody('purpose') };
 
   // ---------- открыть и закрыть карточку ----------
   // Заголовок нажатой карточки остаётся на месте: пока карточки выше сворачиваются,
