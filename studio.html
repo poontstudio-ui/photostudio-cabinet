@@ -4093,6 +4093,9 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 #spView .sp-foot{flex:none;padding:14px 0 0;}
 #spView .sp-sum{font-family:inherit;margin-bottom:0;}
 @media (max-width:760px){ #spView .sp-body{padding:0 12px;} #spView .sp-more .sp-body{padding:0;} }
+#spView .sp-pv-card{background:var(--surface);}
+#spView .pv-photo{overflow:hidden;}
+#spView .pv-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
 </style>
 </head>
 <body>
@@ -13904,7 +13907,7 @@ var PF = (function(){
     }catch(e){ return false; }
   })();
   var SP_SEG = {};
-  var SP = { i:-1, ownLoc:false, mapOn:false, soon:0, open:null, t:null, busy:false, again:false, err:'', bad:{}, typeText:null,
+  var SP = { i:-1, ownLoc:false, mapOn:false, soon:0, pin:0, open:null, t:null, busy:false, again:false, err:'', bad:{}, typeText:null,
     pv:(function(){ try{ return localStorage.getItem('hpPv') !== '0'; }catch(e){ return true; } })() };
   function spH(){ return hallsDraft[SP.i]; }
   function spEl(sel){ return document.querySelector('#spView ' + sel); }
@@ -14038,7 +14041,7 @@ var PF = (function(){
   function spPreview(){
     var box = spEl('.sp-pv'); if(!box) return;
     var html = '<div class="sp-pv-in"><div class="sp-pv-t"><span>Так видит клиент</span><button type="button" class="sp-pv-x" data-sp="pvx" aria-label="Закрыть">×</button></div>' +
-      '<div class="sp-pv-card">' + hallPreviewHtml(spH()) + '</div></div>';
+      '<div class="sp-pv-card pv-card">' + hallPreviewHtml(spH()) + '</div></div>';
     if(box._html !== html){ box._html = html; box.innerHTML = html; }
   }
   function spWide(){ return innerWidth > 1180; }
@@ -14383,13 +14386,17 @@ var PF = (function(){
     if(!el) return;
     var pad = innerWidth <= 760 ? 72 : 16, t0 = el.getBoundingClientRect().top;
     var want = t0 < pad ? pad : t0 > innerHeight - 64 ? Math.max(pad, Math.round(innerHeight * .3)) : t0;
-    var end = performance.now() + 520;
+    var end = performance.now() + 520, my = ++SP.pin;
+    // Человек сам начал листать — сразу отпускаем страницу, иначе удержание дёргает прокрутку.
+    var stop = function(){ if(SP.pin === my) SP.pin++; off(); };
+    var off = function(){ ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function(t){ removeEventListener(t, stop, true); }); };
+    setTimeout(function(){ ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function(t){ addEventListener(t, stop, { capture:true, passive:true }); }); }, 0);
+    var hold = function(){ if(SP.pin !== my) return; var dy = el.getBoundingClientRect().top - want; if(Math.abs(dy) > .5) window.scrollTo({ top:window.scrollY + dy, behavior:'instant' }); };
     (function loop(){
-      var dy = el.getBoundingClientRect().top - want;
-      if(Math.abs(dy) > .5) window.scrollTo({ top:window.scrollY + dy, behavior:'instant' });
-      if(performance.now() < end) requestAnimationFrame(loop);
+      hold();
+      if(SP.pin === my && performance.now() < end) requestAnimationFrame(loop);
     })();
-    setTimeout(function(){ var dy = el.getBoundingClientRect().top - want; if(Math.abs(dy) > .5) window.scrollTo({ top:window.scrollY + dy, behavior:'instant' }); }, 560);
+    setTimeout(function(){ hold(); off(); }, 560);
   }
   function spToggle(k, force){
     var card = spEl('.sp-card[data-k="' + k + '"]'); if(!card) return;
