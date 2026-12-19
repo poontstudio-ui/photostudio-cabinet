@@ -4142,6 +4142,17 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
   #spView .sp-sum .sc-kv dt:nth-of-type(-n+2){grid-row:1;} #spView .sp-sum .sc-kv dd:nth-of-type(-n+2){grid-row:2;}
   #spView .sp-sum .sc-kv dt:nth-of-type(n+3){grid-row:3;margin-top:10px;} #spView .sp-sum .sc-kv dd:nth-of-type(n+3){grid-row:4;}
 }
+/* Телефон: пометка («нужно для публикации» и т. п.) — строкой под заголовком, чтобы название не переносилось. */
+@media (max-width:760px){
+  #spView .sp-card-h{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center;}
+  #spView .sp-card-t{grid-column:1;grid-row:1;}
+  #spView .sp-card-h .sp-st{grid-column:1;grid-row:2;margin:0 0 0 var(--spn,25px);text-align:left;}
+  #spView .sp-card-h .sp-x{grid-column:2;grid-row:1 / span 2;}
+  :is(#stSecs,#bkSecs) .sc-h{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center;}
+  :is(#stSecs,#bkSecs) .sc-h .sc-t{grid-column:1;grid-row:1;}
+  :is(#stSecs,#bkSecs) .sc-h .sc-chip{grid-column:1;grid-row:2;margin:0 0 0 30px;justify-self:start;}
+  :is(#stSecs,#bkSecs) .sc-h .sc-x{grid-column:2;grid-row:1 / span 2;}
+}
 </style>
 </head>
 <body>
