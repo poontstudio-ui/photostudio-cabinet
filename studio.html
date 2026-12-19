@@ -3822,6 +3822,182 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 /* раскрытие: поля появляются сразу вместе с ростом карточки, без пустой паузы */
 #hpSecs .sc-edit{animation:paperIn .18s ease-out backwards;}
+/* =====================================================================
+   Страница пространства v3 (#spView) — свои классы sp-*, по песочнице.
+   Старые правила полей кабинета сюда не доходят: у полей свои стили с !important.
+   ===================================================================== */
+#spView{--sp-r:12px;overflow-anchor:none;font-family:var(--f);}
+#spView *{overflow-anchor:none;}
+#spView[hidden]{display:none;}
+.sp-back{background:none;border:0;padding:0;color:var(--text-2);font-size:13px;margin:4px 0 14px;cursor:pointer;}
+.sp-back:hover{color:var(--text);}
+.sp-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:48px;align-items:start;}
+.sp-grid.pv-on{grid-template-columns:minmax(0,1fr) 300px;}
+.sp-grid:not(.pv-on) .sp-pv{display:none;}
+.sp-hd{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;}
+.sp-title{flex:1 1 300px;margin:0;font-size:34px;line-height:1.1;font-weight:500;letter-spacing:-.01em;}
+.sp-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.sp-pub{display:flex;align-items:center;gap:12px;padding:6px 8px 6px 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);cursor:pointer;}
+.sp-pub[hidden]{display:none;}
+.sp-pub-t b{display:block;font-size:13px;font-weight:500;line-height:1.25;}
+.sp-pub-t small{display:block;font-size:11px;color:var(--text-3);line-height:1.2;}
+.sp-sw input{-webkit-appearance:none;appearance:none;margin:0;width:40px;height:24px;border-radius:12px;background:var(--line-strong);position:relative;cursor:pointer;transition:background .15s;flex:none;display:block;}
+.sp-sw input::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--surface);transition:transform .15s;}
+.sp-sw input:checked{background:var(--accent);}
+.sp-sw input:checked::after{transform:translateX(16px);background:var(--on-accent);}
+.sp-sw input:disabled{opacity:.4;cursor:not-allowed;}
+.sp-btn{height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--text);font:inherit;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer;}
+.sp-btn:hover{border-color:var(--text-3);}
+.sp-btn.sm{height:32px;padding:0 12px;font-size:12px;}
+.sp-dots{width:38px;padding:0;justify-content:center;font-size:18px;}
+.sp-mn{position:relative;display:inline-flex;}
+.sp-menu{position:absolute;right:0;top:44px;background:var(--surface);border:1px solid var(--line-strong);border-radius:12px;padding:6px;min-width:210px;z-index:30;display:flex;flex-direction:column;box-shadow:0 12px 32px rgba(0,0,0,.18);}
+.sp-menu[hidden]{display:none;}
+.sp-menu button{background:none;border:0;text-align:left;padding:9px 10px;border-radius:8px;font:inherit;font-size:13px;color:var(--text);cursor:pointer;}
+.sp-menu button:hover{background:var(--surface-2);}
+.sp-menu button.danger{color:var(--red);}
+.sp-meta{margin:10px 0 0;font-size:13px;}
+.sp-saved{display:inline-flex;align-items:center;gap:6px;color:var(--text-3);}
+.sp-saved::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);}
+.sp-saved.busy::before{background:var(--text-3);animation:spPulse 1s infinite;}
+.sp-saved.bad{color:var(--red);} .sp-saved.bad::before{background:var(--red);}
+@keyframes spPulse{50%{opacity:.3}}
+
+/* полоса заполненности */
+.sp-ready{margin:22px 0 6px;}
+.sp-prd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;}
+.sp-cap{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);}
+.sp-prd b{font-family:var(--f-mono);font-size:13px;font-weight:500;}
+.sp-segs{display:flex;gap:6px;}
+.sp-seg{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:9px;padding:0 0 4px;border:0;background:none;text-align:left;color:var(--text-3);cursor:pointer;font:inherit;}
+.sp-seg i{display:block;height:2px;background:var(--line-strong);transition:background .2s;}
+.sp-seg span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sp-seg.ok i{background:var(--green);} .sp-seg.ok span{color:var(--text-2);}
+.sp-seg.req i{background:var(--red);} .sp-seg.req span{color:var(--red);}
+.sp-seg:hover span{color:var(--text);}
+.sp-need{margin:18px 0 0;font-size:14px;color:var(--text-2);}
+.sp-link{font:inherit;background:none;border:0;padding:0;color:var(--red);cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+
+/* карточки */
+.sp-cards{margin-top:26px;}
+.sp-card{border:1px solid transparent;border-radius:var(--sp-r);box-shadow:inset 0 -1px 0 var(--line);
+  transition:background .2s,border-color .25s,box-shadow .25s,margin .32s cubic-bezier(.2,.7,.2,1);}
+.sp-card[hidden]{display:none;}
+.sp-card:hover{background:var(--surface);}
+.sp-card.open{background:var(--surface);border-color:var(--accent);box-shadow:0 0 0 4px var(--halo);margin:10px 0;}
+.sp-card-h{display:grid;grid-template-columns:auto minmax(0,1fr) auto 32px;align-items:center;gap:12px;padding:20px 22px 6px;cursor:pointer;outline-offset:-2px;transition:padding .32s cubic-bezier(.2,.7,.2,1);}
+.sp-card.open .sp-card-h{padding-bottom:14px;}
+.sp-dot{width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--text-3);}
+.sp-card[data-st="ok"] .sp-dot,.sp-card[data-st="own"] .sp-dot{background:var(--green);box-shadow:none;}
+.sp-card[data-st="req"] .sp-dot{background:var(--red);box-shadow:none;}
+.sp-card-t{font-size:15px;font-weight:500;}
+.sp-st{font-size:12px;color:var(--text-3);white-space:nowrap;}
+.sp-card[data-st="req"] .sp-st{color:var(--red);}
+.sp-card[data-st="own"] .sp-st{color:var(--text);}
+.sp-x{width:32px;height:32px;border-radius:8px;border:1px solid var(--line-strong);position:relative;color:var(--text-2);transition:color .2s,border-color .2s;display:block;}
+.sp-x::before,.sp-x::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:1.5px;margin:-.75px 0 0 -6px;background:currentColor;border-radius:1px;transition:transform .3s cubic-bezier(.2,.7,.2,1);}
+.sp-x::after{transform:rotate(90deg);}
+.sp-card-h:hover .sp-x{color:var(--text);border-color:var(--text-3);}
+.sp-card.open > .sp-card-h .sp-x{color:var(--accent);border-color:var(--accent);}
+.sp-card.open > .sp-card-h .sp-x::before{transform:rotate(45deg);}
+.sp-card.open > .sp-card-h .sp-x::after{transform:rotate(135deg);}
+
+/* сводка и тело — высота анимируется сеткой 0fr ↔ 1fr, без перерисовки */
+.sp-sum-w,.sp-body-w{display:grid;transition:grid-template-rows .34s cubic-bezier(.2,.7,.2,1),opacity .24s ease;}
+.sp-sum-w > *,.sp-body-w > *{overflow:hidden;min-height:0;}
+.sp-sum-w{grid-template-rows:1fr;}
+.sp-card.open > .sp-sum-w{grid-template-rows:0fr;opacity:0;}
+.sp-body-w{grid-template-rows:0fr;opacity:0;}
+.sp-card.open > .sp-body-w{grid-template-rows:1fr;opacity:1;transition:grid-template-rows .34s cubic-bezier(.2,.7,.2,1),opacity .2s ease .06s;}
+.sp-sum{padding:0 22px 0 41px;font-size:13px;color:var(--text-2);line-height:1.5;}
+.sp-sum::after,.sp-body::after{content:'';display:block;height:20px;}
+.sp-sum,.sp-sum *{font-family:inherit;}
+.sp-sum .sp-mute,.sp-mute{color:var(--text-3);}
+.sp-thumbs{display:flex;gap:6px;margin:2px 0 6px;}
+.sp-thumbs img{width:48px;height:36px;border-radius:6px;object-fit:cover;display:block;background:var(--surface-2);}
+.sp-body{padding:0 22px;}
+.sp-todo{padding:6px 0 12px 19px;color:var(--text-2);font-size:13px;}
+
+/* строки полей */
+.sp-row{display:grid;grid-template-columns:180px minmax(0,1fr);gap:8px 24px;padding:16px 0 16px 19px;border-top:1px solid var(--line);align-items:start;}
+.sp-row:first-child{border-top:0;}
+.sp-l{padding-top:10px;font-size:14px;color:var(--text);}
+.sp-req{color:var(--red);font-style:normal;margin-left:3px;}
+.sp-c{display:flex;flex-direction:column;gap:8px;min-width:0;}
+.sp-hint{font-size:12px;color:var(--text-3);line-height:1.45;}
+.sp-err{font-size:12px;color:var(--red);line-height:1.45;}
+.sp-err[hidden]{display:none;}
+#spView .sp-in{display:block;width:100% !important;height:40px !important;min-height:0 !important;padding:0 12px !important;border:1px solid var(--line-strong) !important;border-radius:10px !important;
+  background:var(--bg,transparent) !important;color:var(--text) !important;font:inherit !important;font-size:14px !important;box-shadow:none !important;outline:none;transition:border-color .15s;}
+#spView textarea.sp-in{height:auto !important;padding:9px 12px !important;line-height:1.5 !important;resize:vertical;}
+#spView .sp-in:focus{border-color:var(--text) !important;}
+#spView .sp-row.bad .sp-in{border-color:var(--red) !important;}
+#spView .sp-in::placeholder{color:var(--text-3);}
+#spView .sp-in.n{width:64px !important;font-family:var(--f-mono) !important;text-align:center;}
+.sp-num{display:inline-flex;align-items:center;gap:6px;}
+.sp-stp{width:36px;height:40px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--text-2);font-size:16px;cursor:pointer;flex:none;}
+.sp-stp:hover{color:var(--text);border-color:var(--text-3);}
+.sp-u{font-family:var(--f-mono);font-size:12px;color:var(--text-3);margin-left:4px;white-space:nowrap;}
+.sp-pair{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px;}
+.sp-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.sp-chip{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);font:inherit;font-size:13px;color:var(--text-2);cursor:pointer;}
+.sp-chip:hover{color:var(--text);}
+.sp-chip.on{background:var(--surface-2);border-color:var(--text-2);color:var(--text);}
+.sp-sub{margin-top:4px;}
+.sp-combo{position:relative;}
+.sp-sugg{position:absolute;left:0;right:0;top:44px;z-index:20;background:var(--surface);border:1px solid var(--line-strong);border-radius:10px;padding:4px;display:flex;flex-direction:column;box-shadow:0 12px 32px rgba(0,0,0,.18);}
+.sp-sugg[hidden]{display:none;}
+.sp-sugg button{background:none;border:0;text-align:left;padding:8px 10px;border-radius:7px;font:inherit;font-size:13px;color:var(--text);cursor:pointer;}
+.sp-sugg button:hover{background:var(--surface-2);}
+
+/* «Ещё …» внутри карточки */
+.sp-more{border-top:1px solid var(--line);margin-left:19px;}
+.sp-more-t{display:grid;grid-template-columns:auto minmax(0,1fr) 32px;align-items:center;gap:12px;width:100%;padding:12px 0;background:none;border:0;text-align:left;color:var(--text);font:inherit;font-size:14px;font-weight:500;cursor:pointer;}
+.sp-more-t small{font-size:12px;font-weight:400;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sp-more-t:hover .sp-x{color:var(--text);border-color:var(--text-3);}
+.sp-more.open > .sp-more-t .sp-x{color:var(--accent);border-color:var(--accent);}
+.sp-more.open > .sp-more-t .sp-x::before{transform:rotate(45deg);} .sp-more.open > .sp-more-t .sp-x::after{transform:rotate(135deg);}
+.sp-more.open > .sp-body-w{grid-template-rows:1fr;opacity:1;}
+.sp-more .sp-body{padding:0;}
+.sp-more-in{border-left:2px solid var(--line);margin:0 0 8px;}
+.sp-more-in > .sp-row{padding-left:16px;}
+.sp-foot{display:flex;align-items:center;gap:12px;margin:4px 0 0 19px;padding-top:14px;border-top:1px solid var(--line);}
+.sp-auto{font-size:12px;color:var(--text-3);}
+.sp-note{font-size:12px;color:var(--red);margin-right:auto;}
+
+/* превью */
+.sp-pv{position:sticky;top:24px;}
+.sp-pv-t{display:flex;align-items:center;justify-content:space-between;font-family:var(--f-mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);margin:2px 2px 10px;}
+.sp-pv-x{display:none;width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--text-2);font-size:22px;line-height:1;cursor:pointer;}
+#spView.pv-sheet .sp-pv{display:flex !important;position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.42);align-items:flex-end;justify-content:center;}
+#spView.pv-sheet .sp-pv-in{background:var(--bg);width:100%;max-width:420px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px 24px;animation:spSheet .26s cubic-bezier(.2,.7,.2,1);}
+#spView.pv-sheet .sp-pv-x{display:inline-flex;align-items:center;justify-content:center;}
+@keyframes spSheet{from{transform:translateY(40px);opacity:0}}
+
+@media (max-width:1180px){ .sp-grid.pv-on{grid-template-columns:minmax(0,1fr);} .sp-grid .sp-pv{display:none;} }
+@media (max-width:760px){
+  .sp-title{font-size:28px;flex-basis:100%;}
+  .sp-acts{width:100%;flex-wrap:nowrap;gap:6px;}
+  .sp-pub{flex:1 1 auto;border:0;background:none;padding:0;gap:10px;}
+  .sp-pub .sp-sw{order:-1;}
+  .sp-pub-t small{display:none;}
+  .sp-pub-t b{font-size:14px;font-weight:400;color:var(--text-2);}
+  .sp-btn{height:34px;font-size:13px;padding:0 12px;}
+  .sp-dots{width:34px;padding:0;}
+  .sp-seg span{font-size:11px;}
+  .sp-card-h{grid-template-columns:auto minmax(0,1fr) 32px;padding:16px 12px 4px;}
+  .sp-card-h .sp-st{grid-column:2;grid-row:2;margin-top:-8px;font-size:11px;}
+  .sp-card.open .sp-card-h{padding-bottom:6px;}
+  .sp-card-h .sp-x{grid-column:3;grid-row:1;}
+  .sp-sum{padding:0 12px 16px 31px;}
+  .sp-body{padding:0 12px;}
+  .sp-row{grid-template-columns:minmax(0,1fr);gap:6px;padding:14px 0;}
+  .sp-l{padding-top:0;}
+  .sp-more,.sp-foot{margin-left:0;}
+  .sp-more-t small{display:none;}
+  .sp-more-in{padding-left:0;} .sp-more-in > .sp-row{padding-left:12px;}
+}
+@media (prefers-reduced-motion:reduce){ #spView *{transition:none !important;animation:none !important;} }
 </style>
 </head>
 <body>
@@ -3998,6 +4174,8 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
         <div class="note" id="hpNote"></div>
         </div><aside class="hp-prev pv" id="hpPrev"></aside></div>
       </div>
+      <!-- Страница пространства v3 (по флажку ?sp=3): рисует spRender. -->
+      <div id="spView" hidden></div>
 
       <!-- Редактор раздела — один на весь кабинет; edOpen переносит его в
            открытую карточку, edClose возвращает сюда. -->
@@ -6827,6 +7005,7 @@ var PF = (function(){
     // Данные перезагрузились (load() после действий на дашборде) — открытую
     // страницу зала и «Студию» тоже освежаем, если там ничего не правят.
     if(WZ.open && !ED.key) renderHallPage();
+    if(SP && SP.i >= 0 && !$('spView').hidden) spRefresh();
     if(!ED.key){ renderStudioPage(); }
     renderLaunch();
   }
@@ -10824,6 +11003,7 @@ var PF = (function(){
   // ---------- страница пространства ----------
   function wzOpen(hallIndex, opts){
     opts = opts || {};
+    if(SPV3){ spOpen(hallIndex); if(opts.section) spToggle(HC_OF[opts.section] || opts.section, true); return; }
     if(ED.key) paperLeave();
     WZ.hallIndex = hallIndex;
     WZ.open = true;
@@ -13608,6 +13788,414 @@ var PF = (function(){
     }
     return saveHallsNow();
   };
+
+
+  // =====================================================================
+  // Страница пространства v3 — написана заново по песочнице (2026-12-19).
+  // Открывается вместо старой, когда включён флажок: ссылка с ?sp=3 (выключить — ?sp=0).
+  // Вид — свой (классы sp-*), данные и сохранение — общие с кабинетом:
+  // hallsDraft, saveHallsNow, hallReadiness, setHallVisible, цели через SV/PSV.
+  // Карточки не перерисовываются при открытии и закрытии: тело раскрывается
+  // CSS-переходом высоты, поэтому ничего не мигает и не прыгает.
+  // =====================================================================
+  var SPV3 = (function(){
+    try{
+      var m = /[?&]sp=(\d)/.exec(location.search);
+      if(m) localStorage.setItem('spV3', m[1] === '3' ? '1' : '0');
+      return localStorage.getItem('spV3') === '1';
+    }catch(e){ return false; }
+  })();
+  var SP = { i:-1, open:null, t:null, busy:false, again:false, err:'', bad:{}, typeText:null,
+    pv:(function(){ try{ return localStorage.getItem('hpPv') !== '0'; }catch(e){ return true; } })() };
+  function spH(){ return hallsDraft[SP.i]; }
+  function spEl(sel){ return document.querySelector('#spView ' + sel); }
+  function spAll(sel){ return [].slice.call(document.querySelectorAll('#spView ' + sel)); }
+  function spReduced(){ return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+  // ---------- карточки ----------
+  // Ключи совпадают с HALL_CARDS: статус и полоса заполненности считаются общими функциями.
+  var SP_CARDS = [
+    { key:'cAbout', title:'О пространстве', body:'spAboutBody' },
+    { key:'cMedia', title:'Фото и видео', body:null },
+    { key:'pricing', title:'Цена', body:null },
+    { key:'eq', title:'Что входит в аренду', body:null },
+    { key:'cWay', title:'Как добраться и правила', body:null },
+    { key:'cTime', title:'Часы и бронь', body:null },
+    { key:'purpose', title:'Для чего сдаётся', body:null } ];
+  var SP_ST = { ok:'заполнено', req:'нужно для публикации', rec:'рекомендуем', inh:'как у площадки', own:'своё' };
+
+  function spOpen(i){
+    if(ED.key) paperLeave();
+    SP.i = i; SP.open = null; SP.err = ''; SP.bad = {}; SP.typeText = null;
+    WZ.hallIndex = i;          // общие сводки и подсказки читают открытое пространство отсюда
+    $('hallsListView').hidden = true; $('nhView').hidden = true; $('wzView').hidden = true;
+    $('spView').hidden = false;
+    window.scrollTo(0, 0);
+    spRender();
+    loadDict('space_type').then(function(){ if(!$('spView').hidden) spRefresh(); });
+  }
+  function spClose(){
+    if(SP.t){ clearTimeout(SP.t); SP.t = null; spSaveNow(); }
+    $('spView').hidden = true;
+    $('hallsListView').hidden = false;
+    SP.i = -1;
+    renderHalls();
+  }
+
+  function spRender(){
+    var h = spH(); if(!h){ spClose(); return; }
+    var v = $('spView');
+    v.innerHTML =
+      '<button type="button" class="sp-back" data-sp="back">← Пространства</button>' +
+      '<div class="sp-grid' + (SP.pv ? ' pv-on' : '') + '"><div class="sp-col">' +
+        '<div class="sp-hd"><h1 class="sp-title"></h1><div class="sp-acts"></div></div>' +
+        '<div class="sp-meta"><span class="sp-saved" role="status"></span></div>' +
+        '<div class="sp-ready"></div>' +
+        '<div class="sp-cards">' + SP_CARDS.map(spCardHtml).join('') + '</div>' +
+      '</div><aside class="sp-pv" aria-label="Как видит клиент"></aside></div>';
+    spRefresh();
+  }
+  function spCardHtml(c){
+    return '<section class="sp-card" data-k="' + c.key + '">' +
+      '<div class="sp-card-h" role="button" tabindex="0" aria-expanded="false" data-sp="toggle">' +
+        '<i class="sp-dot"></i><span class="sp-card-t">' + esc(c.title) + '</span><span class="sp-st"></span><span class="sp-x" aria-hidden="true"></span></div>' +
+      '<div class="sp-sum-w"><div class="sp-sum"></div></div>' +
+      '<div class="sp-body-w"><div class="sp-body"></div></div></section>';
+  }
+
+  // Всё, что зависит от данных, но не трогает открытые поля: шапка, полоса, статусы, сводки.
+  function spRefresh(){
+    var h = spH(); if(!h || $('spView').hidden) return;
+    var r = hallReadiness(h), hst = hallStatus(h), pub = hst === 'pub';
+    spEl('.sp-title').textContent = h.title || h.name || 'Новое пространство';
+    var acts = spEl('.sp-acts');
+    if(!acts.firstChild){
+      acts.innerHTML = '<label class="sp-pub" hidden><span class="sp-pub-t"><b></b><small></small></span><span class="sp-sw"><input type="checkbox" role="switch" aria-label="Опубликовано" data-sp="pub"></span></label>' +
+        '<button type="button" class="sp-btn" data-sp="pv"></button>' +
+        '<span class="sp-mn"><button type="button" class="sp-btn sp-dots" data-sp="menu" aria-label="Ещё" aria-haspopup="menu">⋯</button>' +
+          '<span class="sp-menu" role="menu" hidden><button type="button" role="menuitem" class="danger" data-sp="del">Удалить пространство</button></span></span>';
+    }
+    var pl = spEl('.sp-pub'), sw = spEl('.sp-pub input');
+    pl.hidden = !hst;
+    pl.querySelector('b').textContent = pub ? 'Опубликовано' : 'Не опубликовано';
+    pl.querySelector('small').textContent = pub ? 'клиенты видят и бронируют' : r.missing.length ? 'заполните, что отмечено' : 'клиенты пока не видят';
+    sw.checked = pub; sw.disabled = !pub && r.missing.length > 0;
+    spPvBtn();
+    // полоса заполненности
+    var segs = hcSegs(h);
+    spEl('.sp-ready').innerHTML =
+      '<div class="sp-prd"><span class="sp-cap">Карточка пространства</span><b>' + r.pct + '%</b></div>' +
+      '<div class="sp-segs">' + segs.map(function(x){
+        return '<button type="button" class="sp-seg ' + x.cls + '" data-sp="go" data-k="' + x.c.key + '"><i></i><span>' +
+          esc(x.c.key === 'pricing' && !pmSingle(h) ? 'цены' : HC_SHORT[x.c.key]) + '</span></button>'; }).join('') + '</div>' +
+      (r.missing.length ? '<div class="sp-need">Для публикации нужно: ' + r.gaps.map(function(g){
+          return '<button type="button" class="sp-link" data-sp="go" data-k="' + (HC_OF[g.key] || g.key) + '">' + esc(g.items.join(', ')) + '</button>'; }).join(', ') + '</div>'
+        : '<div class="sp-need ok">Всё нужное для публикации есть.</div>');
+    // карточки
+    var single = pmSingle(h);
+    spAll('.sp-card').forEach(function(card){
+      var k = card.dataset.k, c = hcByKey(k);
+      var vis = c && hcVisible(c, h);
+      card.hidden = !vis;
+      if(!vis) return;
+      var st = hcState(c, h);
+      card.dataset.st = st;
+      card.querySelector('.sp-card-t').textContent = hcTitle(c, h) || SP_CARDS.filter(function(x){ return x.key === k; })[0].title;
+      card.querySelector('.sp-st').textContent = SP_ST[st] || '';
+      card.querySelector('.sp-sum').innerHTML = spSumHtml(c, h);
+    });
+    spPreview();
+    spState();
+  }
+  // Сводка свёрнутой карточки — общей функцией, списки «ключ — значение» сводим в строки.
+  function spSumHtml(c, h){
+    var tmp = document.createElement('div');
+    tmp.innerHTML = hcSummary(c, h);
+    tmp.querySelectorAll('dl').forEach(function(dl){
+      var parts = [], empt = '';
+      dl.querySelectorAll('dt').forEach(function(dt){
+        var dd = dt.nextElementSibling; if(!dd) return;
+        if(dd.querySelector('.sc-empty')){ if(!empt) empt = dd.textContent; return; }
+        parts.push(dd.textContent);
+      });
+      var d = document.createElement('div');
+      d.innerHTML = parts.length ? esc(parts.join(' · ')) : '<span class="sp-mute">' + esc(empt) + '</span>';
+      dl.replaceWith(d);
+    });
+    tmp.querySelectorAll('.sc-empty').forEach(function(e){ e.className = 'sp-mute'; });
+    tmp.querySelectorAll('.sc-thumbs').forEach(function(e){ e.className = 'sp-thumbs'; });
+    return tmp.innerHTML;
+  }
+  function spPreview(){
+    var box = spEl('.sp-pv'); if(!box) return;
+    var html = '<div class="sp-pv-in"><div class="sp-pv-t"><span>Так видит клиент</span><button type="button" class="sp-pv-x" data-sp="pvx" aria-label="Закрыть">×</button></div>' +
+      '<div class="sp-pv-card">' + hallPreviewHtml(spH()) + '</div></div>';
+    if(box._html !== html){ box._html = html; box.innerHTML = html; }
+  }
+  function spWide(){ return innerWidth > 1180; }
+  function spPvBtn(){
+    var b = spEl('[data-sp="pv"]'); if(!b) return;
+    b.textContent = SP.pv && spWide() ? 'Скрыть превью' : 'Как видит клиент';
+    spEl('.sp-grid').classList.toggle('pv-on', SP.pv && spWide());
+  }
+
+  // ---------- состояние сохранения ----------
+  function spState(){
+    var el = spEl('.sp-saved'); if(!el) return;
+    var any = function(o){ return Object.keys(o || {}).some(function(k){ return o[k]; }); };
+    var badField = Object.keys(SP.bad).some(function(k){ return SP.bad[k]; });
+    var st = SP.err || any(PSV.failed) ? ['bad', 'Не сохранилось'] : badField || any(PSV.bad) ? ['bad', 'Проверьте отмеченное поле']
+      : SP.t || SP.busy || any(PSV.t) || any(PSV.busy) ? ['busy', 'Сохраняю…'] : ['ok', 'Всё сохранено'];
+    el.textContent = st[1]; el.className = 'sp-saved ' + st[0];
+  }
+  function spSchedule(){ clearTimeout(SP.t); SP.t = setTimeout(spSaveNow, 700); spState(); }
+  function spSaveNow(){
+    clearTimeout(SP.t); SP.t = null;
+    if(Object.keys(SP.bad).some(function(k){ return SP.bad[k]; })){ spState(); return Promise.resolve(); }
+    if(SP.busy){ SP.again = true; return Promise.resolve(); }
+    var h = spH(); if(!h) return Promise.resolve();
+    SP.busy = true; SP.err = ''; spState();
+    return spResolveType(h).then(function(){ return saveHallsNow(); }).then(function(){
+      SP.busy = false;
+      if(SP.again){ SP.again = false; return spSaveNow(); }
+      spRefresh();
+    }, function(e){
+      SP.busy = false; SP.again = false;
+      SP.err = (e && e.message) || 'нет связи';
+      spState();
+      var n = spEl('.sp-note'); if(n) flash(n, 'Не сохранилось: ' + SP.err);
+    });
+  }
+  // Тип вписали своими словами и не выбрали подсказку — берём вариант из справочника или заводим новый.
+  function spResolveType(h){
+    var text = (SP.typeText || '').trim();
+    if(h.hallType || SP.typeText == null) return Promise.resolve();
+    if(!text){ h.hallType = null; return Promise.resolve(); }
+    var same = (DICT_CACHE.space_type || []).find(function(d){ return (d.labelRu || '').trim().toLowerCase() === text.toLowerCase(); });
+    if(same){ h.hallType = same.code; return Promise.resolve(); }
+    return registerDictEntry('space_type', text).then(function(entry){ h.hallType = entry.code; SP.typeText = null; });
+  }
+
+  // ---------- поля ----------
+  // Строка: подпись слева (звёздочка — обязательное), поле, подсказка и ошибка под полем.
+  function spRow(label, ctl, o){
+    o = o || {};
+    return '<div class="sp-row"' + (o.f ? ' data-row="' + o.f + '"' : '') + '><div class="sp-l">' + (o.forId ? '<label for="' + o.forId + '">' + esc(label) + '</label>' : esc(label)) +
+      (o.req ? '<i class="sp-req">*</i>' : '') + '</div>' +
+      '<div class="sp-c">' + ctl + (o.hint ? '<div class="sp-hint">' + o.hint + '</div>' : '') + '<div class="sp-err" role="alert" hidden></div></div></div>';
+  }
+  function spIn(f, v, o){
+    o = o || {};
+    return '<input class="sp-in' + (o.cls ? ' ' + o.cls : '') + '" id="sp_' + f + '" data-f="' + f + '" value="' + esc(v == null ? '' : v) + '"' +
+      (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + (o.num ? ' inputmode="' + (o.dec ? 'decimal' : 'numeric') + '"' : '') +
+      (o.max ? ' maxlength="' + o.max + '"' : '') + (o.label ? ' aria-label="' + esc(o.label) + '"' : '') + ' autocomplete="off">';
+  }
+  function spNum(f, v, unit, o){
+    o = o || {};
+    return '<span class="sp-num">' + (o.step ? '<button type="button" class="sp-stp" data-sp="step" data-f="' + f + '" data-d="-1" aria-label="Меньше">−</button>' : '') +
+      spIn(f, v, Object.assign({ num:true, cls:'n' }, o)) +
+      (o.step ? '<button type="button" class="sp-stp" data-sp="step" data-f="' + f + '" data-d="1" aria-label="Больше">+</button>' : '') +
+      (unit ? '<span class="sp-u">' + esc(unit) + '</span>' : '') + '</span>';
+  }
+  function spArea(f, v, o){
+    o = o || {};
+    return '<textarea class="sp-in" id="sp_' + f + '" data-f="' + f + '" rows="' + (o.rows || 3) + '"' + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') +
+      (o.max ? ' maxlength="' + o.max + '"' : '') + (o.label ? ' aria-label="' + esc(o.label) + '"' : '') + '>' + esc(v || '') + '</textarea>';
+  }
+  function spChips(items, h){
+    return '<div class="sp-chips">' + items.map(function(a){
+      return '<button type="button" class="sp-chip' + (h[a.f] ? ' on' : '') + '" data-sp="bool" data-b="' + a.f + '" aria-pressed="' + !!h[a.f] + '">' + esc(a.label) + '</button>'; }).join('') + '</div>';
+  }
+  // «Ещё …» внутри карточки: строка с подписью того, что там сейчас, раскрывается как карточка.
+  function spMore(id, title, hint, inner){
+    return '<div class="sp-more" data-more="' + id + '"><button type="button" class="sp-more-t" data-sp="more" aria-expanded="false">' +
+      '<span>' + esc(title) + '</span><small>' + esc(hint || '') + '</small><span class="sp-x" aria-hidden="true"></span></button>' +
+      '<div class="sp-body-w"><div class="sp-body"><div class="sp-more-in">' + inner + '</div></div></div></div>';
+  }
+  function spFoot(){ return '<div class="sp-foot"><span class="sp-auto">Сохраняется само</span><span class="sp-note"></span><button type="button" class="sp-btn sm" data-sp="fold">Свернуть</button></div>'; }
+
+  // Поле → значение в пространстве. Возвращает текст ошибки или ''. Пустая строка — «очистить».
+  var SP_F = {
+    title:function(h, v){ v = v.trim(); if(!v) return 'Введите название пространства'; h.title = v; h.name = v; return ''; },
+    hallType:function(h, v){ h.hallType = null; SP.typeText = v; return ''; },
+    capacity:function(h, v){ var n = parseInt(v, 10); if(!(n >= 1 && n <= 1000) || !/^\s*\d+\s*$/.test(v)) return 'Гостей — от 1 до 1000'; h.capacity = n; return ''; },
+    areaM2:function(h, v){ if(!v.trim()){ h.areaM2 = null; return ''; } var n = parseInt(v, 10); if(!(n > 0) || !/^\s*\d+\s*$/.test(v)) return 'Площадь — целое число метров'; h.areaM2 = n; return ''; },
+    ceiling:function(h, v){ if(!v.trim()){ h.ceilingCm = null; return ''; } var cm = Math.round(parseFloat(v.replace(',', '.')) * 100);
+      if(!(cm >= 150 && cm <= 2000)) return 'Высота потолков — от 1,5 до 20 м'; h.ceilingCm = cm; return ''; },
+    floor:function(h, v){ if(!v.trim()){ h.floor = null; return ''; } var n = parseInt(v, 10); if(!(n >= -10 && n <= 300) || !/^\s*-?\d+\s*$/.test(v.replace('−', '-'))) return 'Этаж — от −10 до 300'; h.floor = n; return ''; },
+    description:function(h, v){ h.description = v; return ''; } };
+  ['aboutLighting', 'aboutSound', 'aboutElectrical'].forEach(function(f){ SP_F[f] = function(h, v){ h[f] = v; return ''; }; });
+
+  // ---------- «О пространстве» ----------
+  function spAboutBody(h){
+    var codes = hallPurposes(h).map(function(p){ return p.code; }), types = [];
+    OB_PURPOSES.forEach(function(op){
+      if(codes.length && codes.indexOf(op.v) < 0) return;
+      (codes.length ? op.types : op.types.slice(0, 1)).forEach(function(t){ if(types.indexOf(t) < 0) types.push(t); });
+    });
+    var typeLabel = SP.typeText != null ? SP.typeText : hallTypeLabel(h.hallType) || '';
+    var main =
+      spRow('Название', spIn('title', h.title || h.name || '', { max:120, ph:'Например, Белая циклорама' }), { req:true, forId:'sp_title', f:'title', hint:'Так пространство подписано в каталоге и в сетке броней.' }) +
+      spRow('Тип', '<div class="sp-chips sp-types">' + types.slice(0, 5).map(function(t){
+          return '<button type="button" class="sp-chip' + (t.toLowerCase() === typeLabel.toLowerCase() ? ' on' : '') + '" data-sp="type" data-t="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
+        '<div class="sp-combo">' + spIn('hallType', typeLabel, { ph:'Другой тип — начните печатать…', max:80 }) + '<div class="sp-sugg" hidden></div></div>',
+        { req:true, forId:'sp_hallType', f:'hallType', hint:'По нему находят в поиске.' }) +
+      spRow('Гостей и площадь', '<div class="sp-pair">' + spNum('capacity', h.capacity || '', 'чел. максимум', { step:true, label:'Гостей максимум' }) +
+        spNum('areaM2', h.areaM2 != null ? h.areaM2 : '', 'м²', { label:'Площадь, м²' }) + '</div>', { req:true, forId:'sp_capacity', f:'capacity' }) +
+      spRow('Описание', spArea('description', h.description, { rows:4, max:2000, ph:'Пара абзацев: чем пространство хорошо и для чего подходит' }), { forId:'sp_description', f:'description' });
+    var more = '';
+    if(HALL_PROPS.ceilingCm) more += spRow('Высота потолков', spNum('ceiling', h.ceilingCm != null ? String(h.ceilingCm / 100).replace('.', ',') : '', 'м', { dec:true, ph:'3,5' }), { forId:'sp_ceiling', f:'ceiling' });
+    if(HALL_PROPS.floor) more += spRow('Этаж', spNum('floor', h.floor != null ? h.floor : '', 'этаж', { step:true }), { forId:'sp_floor', f:'floor', hint:'0 — цокольный.' });
+    var ABOUT_BY_GROUP = { 'Свет и окна':'aboutLighting', 'Свет':'aboutLighting' }, used = {};
+    HALL_AMENITY_GROUPS.forEach(function(g){
+      var items = g.items.filter(function(a){ return HALL_PROPS[a.f]; });
+      if(!items.length) return;
+      var af = ABOUT_BY_GROUP[g.title], x = af && HALL_ABOUT_FIELDS.filter(function(y){ return y.f === af; })[0];
+      if(x) used[x.f] = true;
+      more += spRow(g.title, spChips(items, h) + (x ? '<div class="sp-sub">' + spArea(x.f, h[x.f], { rows:2, max:1000, ph:x.ph, label:x.label + ', подробности' }) + '</div>' : ''), { f:x ? x.f : '' });
+    });
+    ['aboutLighting', 'aboutSound', 'aboutElectrical'].forEach(function(f){
+      var x = HALL_ABOUT_FIELDS.filter(function(y){ return y.f === f; })[0];
+      if(x && !used[f]) more += spRow(x.label, spArea(f, h[f], { rows:2, max:1000, ph:x.ph }), { forId:'sp_' + f, f:f });
+    });
+    return main + spMore('about', 'Ещё о пространстве', hcMoreHint(hcByKey('cAbout'), h), more) + spFoot();
+  }
+  var SP_BODY = { cAbout:spAboutBody };
+
+  // ---------- открыть и закрыть карточку ----------
+  // Заголовок нажатой карточки остаётся на месте: пока карточки выше сворачиваются,
+  // страница каждый кадр подстраивает прокрутку под него.
+  function spPin(el){
+    if(!el) return;
+    var pad = innerWidth <= 760 ? 72 : 16, t0 = el.getBoundingClientRect().top;
+    var want = t0 < pad ? pad : t0 > innerHeight - 64 ? Math.max(pad, Math.round(innerHeight * .3)) : t0;
+    var end = performance.now() + 520;
+    (function loop(){
+      var dy = el.getBoundingClientRect().top - want;
+      if(Math.abs(dy) > .5) window.scrollTo({ top:window.scrollY + dy, behavior:'instant' });
+      if(performance.now() < end) requestAnimationFrame(loop);
+    })();
+    setTimeout(function(){ var dy = el.getBoundingClientRect().top - want; if(Math.abs(dy) > .5) window.scrollTo({ top:window.scrollY + dy, behavior:'instant' }); }, 560);
+  }
+  function spToggle(k, force){
+    var card = spEl('.sp-card[data-k="' + k + '"]'); if(!card) return;
+    var open = force != null ? force : !card.classList.contains('open');
+    var h = spH();
+    spPin(card.querySelector('.sp-card-h'));
+    spAll('.sp-card.open').forEach(function(c){ if(c !== card) spSetOpen(c, false); });
+    if(open){
+      var body = card.querySelector(':scope > .sp-body-w > .sp-body'), fn = SP_BODY[k];
+      body.innerHTML = fn ? fn(h) : '<div class="sp-todo">Эта карточка ещё переносится на новую страницу. Пока её можно настроить на старой странице.</div>' + spFoot();
+      spSetOpen(card, true);
+      SP.open = k;
+    } else { spSetOpen(card, false); SP.open = null; }
+  }
+  function spSetOpen(card, on){
+    card.classList.toggle('open', on);
+    card.querySelector('.sp-card-h').setAttribute('aria-expanded', on);
+    if(!on){
+      // ушли из карточки: несохранённое — сейчас; поля с ошибкой — откатываются к сохранённому
+      if(SP.t) spSaveNow();
+      var hadBad = card.querySelector('.sp-row.bad');
+      if(hadBad){ SP.bad = {}; spState(); }
+      var body = card.querySelector(':scope > .sp-body-w > .sp-body');
+      setTimeout(function(){ if(!card.classList.contains('open')) body.innerHTML = ''; }, 420);
+      spRefresh();
+    }
+  }
+  function spMoreToggle(btn){
+    var box = btn.closest('.sp-more'), on = !box.classList.contains('open');
+    box.classList.toggle('open', on); btn.setAttribute('aria-expanded', on);
+  }
+
+  // ---------- события ----------
+  function spFieldErr(f, err){
+    var row = spEl('.sp-row[data-row="' + f + '"]'); SP.bad[f] = !!err;
+    if(!row) return;
+    row.classList.toggle('bad', !!err);
+    var e = row.querySelector('.sp-err'); e.textContent = err || ''; e.hidden = !err;
+  }
+  function spInput(el){
+    var f = el.dataset.f, fn = SP_F[f], h = spH(); if(!fn || !h) return;
+    var err = fn(h, el.value);
+    spFieldErr(f, err);
+    if(f === 'hallType') spTypeSuggest(el);
+    if(f === 'hallType') spAll('.sp-types .sp-chip').forEach(function(b){ b.classList.toggle('on', b.dataset.t.toLowerCase() === el.value.trim().toLowerCase()); });
+    if(f === 'title') spEl('.sp-title').textContent = el.value.trim() || 'Новое пространство';
+    spSchedule();
+    spPreview();
+  }
+  function spTypeSuggest(el){
+    var box = el.parentNode.querySelector('.sp-sugg'), q = el.value.trim().toLowerCase();
+    var list = q.length < 2 ? [] : (DICT_CACHE.space_type || []).filter(function(d){ return d.labelRu.toLowerCase().indexOf(q) !== -1; }).slice(0, 8);
+    box.hidden = !list.length;
+    box.innerHTML = list.map(function(d){ return '<button type="button" data-sp="sugg" data-code="' + esc(d.code) + '">' + esc(d.labelRu) + '</button>'; }).join('');
+  }
+  function spSetType(code, label){
+    var h = spH(); h.hallType = code; SP.typeText = code ? null : label;
+    var inp = spEl('#sp_hallType'); if(inp) inp.value = label;
+    var box = spEl('.sp-sugg'); if(box){ box.hidden = true; box.innerHTML = ''; }
+    spAll('.sp-types .sp-chip').forEach(function(b){ b.classList.toggle('on', b.dataset.t.toLowerCase() === label.toLowerCase()); });
+    spFieldErr('hallType', '');
+    spSchedule(); spPreview();
+  }
+  function spWire(){
+    var v = $('spView');
+    v.addEventListener('input', function(e){ if(e.target.dataset && e.target.dataset.f) spInput(e.target); });
+    v.addEventListener('keydown', function(e){
+      var hd = e.target.closest && e.target.closest('.sp-card-h');
+      if(hd && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); spToggle(hd.closest('.sp-card').dataset.k); }
+    });
+    v.addEventListener('focusout', function(e){
+      if(e.target.id === 'sp_hallType') setTimeout(function(){ var b = spEl('.sp-sugg'); if(b) b.hidden = true; }, 150);
+    });
+    v.addEventListener('click', function(e){
+      var a = e.target.closest('[data-sp]');
+      var m = spEl('.sp-menu'); if(m && !m.hidden && !(a && a.dataset.sp === 'menu')) m.hidden = true;
+      if(!a){ if(e.target.classList && e.target.classList.contains('sp-pv') && v.classList.contains('pv-sheet')) v.classList.remove('pv-sheet'); return; }
+      var act = a.dataset.sp, h = spH();
+      if(act === 'back') return spClose();
+      if(act === 'toggle') return spToggle(a.closest('.sp-card').dataset.k);
+      if(act === 'fold') return spToggle(a.closest('.sp-card').dataset.k, false);
+      if(act === 'go'){ var k = a.dataset.k; if(!pmSingle(h) && k === 'pricing'){ k = 'pricing'; } return spToggle(k, true); }
+      if(act === 'more') return spMoreToggle(a);
+      if(act === 'type') return spSetType((DICT_CACHE.space_type || []).filter(function(d){ return (d.labelRu || '').trim().toLowerCase() === a.dataset.t.toLowerCase(); }).map(function(d){ return d.code; })[0] || null, a.dataset.t);
+      if(act === 'sugg') return spSetType(a.dataset.code, a.textContent);
+      if(act === 'bool'){ var f = a.dataset.b; h[f] = !h[f]; a.classList.toggle('on', !!h[f]); a.setAttribute('aria-pressed', !!h[f]); spSchedule(); spPreview(); return; }
+      if(act === 'step'){
+        var inp = spEl('#sp_' + a.dataset.f), cur = parseInt(inp.value, 10) || 0, nv = cur + (+a.dataset.d);
+        if(a.dataset.f === 'capacity' && nv < 1) nv = 1;
+        inp.value = nv; spInput(inp); return;
+      }
+      if(act === 'pv'){
+        if(spWide()){ SP.pv = !SP.pv; try{ localStorage.setItem('hpPv', SP.pv ? '1' : '0'); }catch(e2){} spPvBtn(); }
+        else { spPreview(); v.classList.add('pv-sheet'); }
+        return;
+      }
+      if(act === 'pvx'){ v.classList.remove('pv-sheet'); return; }
+      if(act === 'menu'){ e.stopPropagation(); m.hidden = !m.hidden; return; }
+      if(act === 'del'){
+        if(hallsDraft.length <= 1){ flash(spEl('.sp-ready'), 'Должно остаться хотя бы одно пространство'); return; }
+        if(!confirm('Удалить «' + (h.title || h.name || 'пространство') + '»? Прошлые брони сохранятся, пространство перестанет быть доступно для новых.')) return;
+        clearTimeout(SP.t); SP.t = null;
+        hallsDraft.splice(SP.i, 1);
+        $('spView').hidden = true; $('hallsListView').hidden = false; SP.i = -1;
+        saveHallsSilently().then(function(){ hallFlash('Пространство удалено', true); renderHalls(); });
+        return;
+      }
+    });
+    v.addEventListener('change', function(e){
+      if(e.target.dataset.sp !== 'pub') return;
+      var sw = e.target, want = sw.checked, h = spH(), nm = h.title || h.name || 'Пространство';
+      sw.disabled = true;
+      setHallVisible(SP.i, want).then(function(done){
+        spRefresh(); renderHalls();
+        if(done) hallFlash('«' + nm + '» ' + (want ? 'опубликовано' : 'снято с публикации'), true);
+      }, function(err){ spRefresh(); alert((err && err.message) || 'Не получилось — попробуйте ещё раз'); });
+    });
+    addEventListener('resize', function(){ if(!$('spView').hidden){ spPvBtn(); if(spWide()) v.classList.remove('pv-sheet'); } });
+  }
+  spWire();
 
   function boot(){
     if(!token){ location.href = './cabinet.html'; return; }
