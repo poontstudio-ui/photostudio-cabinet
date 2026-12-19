@@ -3814,6 +3814,10 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
   .hp-dots{width:34px;}
   .hp-menu{top:40px;}
 }
+/* закрытие карточки без мигания рамки */
+.sc.sc-still,.sc.sc-still .sc-x,.sc.sc-still .sc-x::before,.sc.sc-still .sc-x::after{transition:none !important;}
+.sc.sc-anim{position:relative;}
+#hpSecs .sc.sc-closing > .sc-sum{border-bottom:0;margin-bottom:0;}
 </style>
 </head>
 <body>
@@ -10719,6 +10723,9 @@ var PF = (function(){
         if(a[i].type === 'checkbox' || a[i].type === 'radio') b[i].checked = a[i].checked; else b[i].value = a[i].value;
       }
       g.classList.add('sc-ghost'); g.setAttribute('aria-hidden', 'true'); g.inert = true;
+      // призрак встанет ровно туда, где был редактор, — без скачка вниз под сводку
+      var cr = c.getBoundingClientRect(), er = ed.getBoundingClientRect(), cs = getComputedStyle(c);
+      g.style.cssText = 'position:absolute;top:' + (er.top - cr.top - (parseFloat(cs.borderTopWidth) || 0)) + 'px;left:' + (er.left - cr.left - (parseFloat(cs.borderLeftWidth) || 0)) + 'px;width:' + er.width + 'px;margin:0;';
       gh[k] = g;
     });
     fn();
@@ -10738,9 +10745,14 @@ var PF = (function(){
       var dur = 360;
       card.classList.add('sc-anim');
       if(g){
-        card.classList.add('sc-closing', 'sc-chrome'); card.appendChild(g);
+        // рамка открытой карточки — сразу, без перехода (иначе она мигает), и плавно гаснет
+        card.classList.add('sc-closing', 'sc-chrome', 'sc-still'); card.appendChild(g);
         g.animate([{ opacity:1 }, { opacity:0 }], { duration:dur * 0.6, easing:'ease-out', fill:'forwards' });
-        requestAnimationFrame(function(){ card.classList.remove('sc-chrome'); });
+        var sum = card.querySelector(':scope > .sc-sum');
+        if(sum) sum.animate([{ opacity:0 }, { opacity:0, offset:.35 }, { opacity:1 }], { duration:dur, easing:'ease-out' });
+        void card.offsetWidth;
+        card.classList.remove('sc-still');
+        requestAnimationFrame(function(){ requestAnimationFrame(function(){ card.classList.remove('sc-chrome'); }); });
       }
       var f0 = { height:h0 + 'px' }, f1 = { height:h1 + 'px' };
       if(ms[k] !== m1){ f0.marginTop = f0.marginBottom = ms[k] + 'px'; f1.marginTop = f1.marginBottom = m1 + 'px'; }
