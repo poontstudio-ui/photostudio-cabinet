@@ -4098,6 +4098,7 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 #spView .pv-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
 #spView .sp-hg{margin:0 0 16px 19px;}
 @media (max-width:760px){ #spView .sp-hg{margin-left:0;} }
+#spView .sp-card:not(.open){cursor:pointer;}
 </style>
 </head>
 <body>
@@ -14491,7 +14492,13 @@ var PF = (function(){
     v.addEventListener('click', function(e){
       var a = e.target.closest('[data-sp]');
       var m = spEl('.sp-menu'); if(m && !m.hidden && !(a && a.dataset.sp === 'menu')) m.hidden = true;
-      if(!a){ if(e.target.classList && e.target.classList.contains('sp-pv') && v.classList.contains('pv-sheet')) v.classList.remove('pv-sheet'); return; }
+      if(!a){
+        if(e.target.classList && e.target.classList.contains('sp-pv') && v.classList.contains('pv-sheet')) v.classList.remove('pv-sheet');
+        // закрытая карточка открывается кликом в любое её место (открытая закрывается шапкой и крестиком)
+        var sc = e.target.closest && e.target.closest('.sp-card');
+        if(sc && !sc.classList.contains('open')) spToggle(sc.dataset.k, true);
+        return;
+      }
       var act = a.dataset.sp, h = spH();
       if(act === 'back') return spClose();
       if(act === 'toggle') return spToggle(a.closest('.sp-card').dataset.k);
