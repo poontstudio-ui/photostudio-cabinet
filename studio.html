@@ -4162,6 +4162,18 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 #stSecs .sc-h .sc-chip{display:none !important;}
 #stSecs .sc:has(.sc-chip.req){box-shadow:inset 3px 0 0 var(--red);}
 #stSecs .sc.open:has(.sc-chip.req){box-shadow:0 0 0 3px var(--halo);}
+/* «Площадка»: раскрытие как на странице пространства — обёртки сводки и редактора меняют высоту. */
+#stSecs .st-sum-w,#stSecs .st-body-w{display:grid;transition:grid-template-rows .34s cubic-bezier(.2,.7,.2,1),opacity .24s ease;}
+#stSecs .st-sum-w > *,#stSecs .st-body-w > *{overflow:hidden;min-height:0;}
+#stSecs .st-sum-w{grid-template-rows:1fr;}
+#stSecs .st-c.open > .st-sum-w{grid-template-rows:0fr;opacity:0;}
+#stSecs .st-body-w{grid-template-rows:0fr;opacity:0;}
+#stSecs .st-c.open > .st-body-w{grid-template-rows:1fr;opacity:1;transition:grid-template-rows .34s cubic-bezier(.2,.7,.2,1),opacity .2s ease .06s;}
+#stSecs .st-c.open > .st-sum-w > .sc-sum{display:block;border:0;margin:0;}
+#stSecs .st-c > .st-body-w > .sc-edit{display:block;}
+#stSecs .st-c.open{animation:none;}
+#stSecs .st-c:not(.open){cursor:pointer;}
+#stSecs .st-chip{display:contents;}
 </style>
 </head>
 <body>
@@ -11045,6 +11057,8 @@ var PF = (function(){
   // Аккордеон: анимируются все карточки, у которых изменилась высота; у закрывающейся
   // остаётся «призрак» — копия редактора, которая гаснет, пока высота уходит.
   function scAnimate(key, fn){
+    var stc = key && document.querySelector('#stSecs .st-c[data-sec="' + key + '"]');
+    if(stc){ stPin(stc.querySelector('.sc-h')); fn(); paperEnhance(); return; }
     function ck(c){ return (c.parentNode.id || '') + '/' + c.dataset.sec; }
     var hs = {}, ms = {}, gh = {};
     // Заголовок карточки, которую открывают или закрывают, не должен уезжать:
@@ -12005,13 +12019,62 @@ var PF = (function(){
   });
 
   // ---------- раздел «Студия» ----------
+  // Карточки «Площадки» живут в документе постоянно (как на странице пространства):
+  // раскрытие — плавной сменой высоты обёрток, без перерисовки списка, поэтому
+  // соседние карточки не мерцают. Перерисовка обновляет только сводки и пометки.
+  function stCardHtml(s){
+    return '<div class="sc st-c" data-sec="' + s.key + '">' +
+      '<div class="sc-h"><span class="sc-t">' + esc(s.title) + '</span><span class="st-chip"></span>' +
+        '<button class="sc-x" type="button" aria-label="Изменить">+</button></div>' +
+      '<div class="st-sum-w"><div class="sc-sum"></div></div>' +
+      '<div class="st-body-w"><div class="sc-edit"></div></div></div>';
+  }
   function renderStudioPage(){
-    if(ED.scope === 'studio') parkEditor();
-    $('stSecs').innerHTML = STUDIO_SECTIONS.map(function(s){
-      return secCardHtml(s, secState(s, null), studioSummary(s.key), ED.scope === 'studio' && ED.key === s.key);
-    }).join('');
-    var host = $('stSecs').querySelector('[data-ed-host]');
-    if(host) host.appendChild($('edSlot'));
+    var box = $('stSecs');
+    var keys = STUDIO_SECTIONS.map(function(s){ return s.key; }).join(',');
+    if(box.dataset.keys !== keys){
+      if(ED.scope === 'studio') parkEditor();
+      box.innerHTML = STUDIO_SECTIONS.map(stCardHtml).join('');
+      box.dataset.keys = keys;
+    }
+    STUDIO_SECTIONS.forEach(function(s){
+      var c = box.querySelector('.st-c[data-sec="' + s.key + '"]'); if(!c) return;
+      var open = ED.scope === 'studio' && ED.key === s.key;
+      var chip = SC_CHIP[secState(s, null)] || '', sum = studioSummary(s.key);
+      var ch = c.querySelector('.st-chip'), sm = c.querySelector('.sc-sum');
+      if(ch._v !== chip){ ch._v = chip; ch.innerHTML = chip; }
+      if(sm._v !== sum){ sm._v = sum; sm.innerHTML = sum; }
+      var was = c.classList.contains('open');
+      c.classList.toggle('open', open);
+      var h = c.querySelector('.sc-h'), x = c.querySelector('.sc-x'), ed = c.querySelector('.sc-edit');
+      if(open){ c.removeAttribute('data-sc-edit'); x.removeAttribute('data-sc-edit'); h.setAttribute('data-sc-close', ''); x.setAttribute('data-sc-close', ''); x.setAttribute('aria-label', 'Свернуть'); ed.setAttribute('data-ed-host', ''); }
+      else { c.setAttribute('data-sc-edit', s.key); x.setAttribute('data-sc-edit', s.key); h.removeAttribute('data-sc-close'); x.removeAttribute('data-sc-close'); x.setAttribute('aria-label', 'Изменить'); ed.removeAttribute('data-ed-host'); }
+      if(was && !open && ed.contains($('edSlot'))){
+        // закрывается: редактор уходит, а на время сворачивания остаётся его копия
+        var g = $('edSlot').cloneNode(true);
+        g.removeAttribute('id'); g.querySelectorAll('#wzCancel,#wzNext').forEach(function(x){ x.remove(); });
+        g.querySelectorAll('[id]').forEach(function(x){ x.removeAttribute('id'); });
+        g.querySelectorAll('input,textarea,select').forEach(function(x){ x.removeAttribute('name'); });
+        g.inert = true; g.setAttribute('aria-hidden', 'true');
+        parkEditor(); ed.innerHTML = ''; ed.appendChild(g);
+        setTimeout(function(){ if(!c.classList.contains('open') && g.parentNode) g.remove(); }, 420);
+      }
+      if(open && !ed.contains($('edSlot'))){ ed.innerHTML = ''; ed.appendChild($('edSlot')); }
+    });
+  }
+  // Удержание шапки открываемой/закрываемой карточки «Площадки» на месте (как spPin).
+  var ST_PIN = 0;
+  function stPin(el){
+    if(!el) return;
+    var pad = innerWidth <= 760 ? 72 : 16, t0 = el.getBoundingClientRect().top;
+    var want = t0 < pad ? pad : t0 > innerHeight - 64 ? Math.max(pad, Math.round(innerHeight * .3)) : t0;
+    var end = performance.now() + 520, my = ++ST_PIN;
+    var stop = function(){ if(ST_PIN === my) ST_PIN++; off(); };
+    var off = function(){ ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function(t){ removeEventListener(t, stop, true); }); };
+    setTimeout(function(){ ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function(t){ addEventListener(t, stop, { capture:true, passive:true }); }); }, 0);
+    var hold = function(){ if(ST_PIN !== my) return; var dy = el.getBoundingClientRect().top - want; if(Math.abs(dy) > .5) window.scrollTo({ top:window.scrollY + dy, behavior:'instant' }); };
+    (function loop(){ hold(); if(ST_PIN === my && performance.now() < end) requestAnimationFrame(loop); })();
+    setTimeout(function(){ hold(); off(); }, 560);
   }
   $('stSecs').addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('[data-sc-edit]');
