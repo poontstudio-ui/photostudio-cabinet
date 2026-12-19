@@ -3739,6 +3739,67 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 .hp-main .pm-pv{display:none !important;}
 #hpSecs .sc.open > .sc-h[data-sc-close],#hpSecs .sc.open > .sc-h[data-pm-close],.sc.open > .sc-h[data-sc-close]{cursor:pointer;}
 #hpSecs{overflow-anchor:none;}
+/* ---------- Шапка пространства как в песочнице ---------- */
+.hp-hd{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin:12px 0 0;}
+.hp-hd .hp-title{flex:1 1 300px;margin:0 !important;}
+.hp-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.hp-pub{display:flex;align-items:center;gap:12px;padding:6px 8px 6px 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);cursor:pointer;}
+.hp-pub-t b{display:block;font-size:13px;font-weight:500;line-height:1.25;}
+.hp-pub-t small{display:block;font-size:11px;color:var(--text-3);line-height:1.2;}
+.hp-pub .pm-sw{display:inline-flex;}
+.hp-pub:has(input:disabled){cursor:default;}
+.hp-pub input:disabled{opacity:.4;}
+.hp-acts .btn{height:40px;}
+.hp-dots{width:40px;padding:0 !important;justify-content:center;font-size:18px;}
+.hp-mn{position:relative;display:inline-flex;}
+.hp-menu{position:absolute;right:0;top:46px;background:var(--surface);border:1px solid var(--line-strong);border-radius:12px;padding:6px;min-width:210px;z-index:30;display:flex;flex-direction:column;box-shadow:0 12px 32px rgba(0,0,0,.18);}
+.hp-menu[hidden]{display:none;}
+.hp-menu button{background:none;border:0;text-align:left;padding:9px 10px;border-radius:8px;font-size:13px;color:var(--text);}
+.hp-menu button:hover{background:var(--hover,var(--surface-2));}
+.hp-menu button.danger{color:var(--red);}
+.hp-meta{margin:10px 0 22px;font-size:13px;}
+.hp-acts .btn.ghost{border:1px solid var(--line-strong);background:var(--surface);}
+.hp-acts .btn.ghost:hover{border-color:var(--text-3);}
+.hp-meta .save-st{float:none;display:inline-flex;align-items:center;gap:6px;margin:0;}
+#wzView .hp-grid{grid-template-columns:minmax(0,1fr);}
+#wzView:not(.hp-pv-on):not(.hp-pv-sheet) #hpPrev{display:none;}
+#wzView.hp-pv-on .hp-grid{grid-template-columns:minmax(0,1fr) 300px;gap:48px;}
+#hpPrev .pv-t{display:flex;align-items:center;justify-content:space-between;}
+#hpPrev .pv-x{display:none;width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--text-2);font-size:22px;line-height:1;cursor:pointer;}
+#wzView.hp-pv-sheet #hpPrev{display:flex !important;position:fixed;inset:0;z-index:80;max-width:none;margin:0;background:rgba(0,0,0,.42);align-items:flex-end;justify-content:center;padding:0;}
+#wzView.hp-pv-sheet #hpPrev .pv-in{background:var(--bg,var(--page));width:100%;max-width:420px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px 24px;animation:hpSheet .26s cubic-bezier(.2,.7,.2,1);}
+#wzView.hp-pv-sheet #hpPrev .pv-x{display:inline-flex;align-items:center;justify-content:center;}
+@keyframes hpSheet{from{transform:translateY(40px);opacity:0}}
+@media (max-width:760px){ .hp-hd .hp-title{flex-basis:100%;} .hp-acts{width:100%;} .hp-pub{flex:1 1 auto;justify-content:space-between;} }
+/* ---------- Поля и карточки пространства как в песочнице ---------- */
+#wzView #hpSecs :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),textarea,select):not(:where(.eq-step *,.pg-bar *,.hours-day *,.pm-ex *,.pg *,.hg-wrap *)){
+  border:1px solid var(--line-strong) !important;border-radius:10px !important;background-color:var(--bg,transparent) !important;
+  min-height:42px;padding:0 12px;font-size:15px;}
+#wzView #hpSecs textarea:not(:where(.pg *)){padding:10px 12px;line-height:1.5;}
+#wzView #hpSecs select:not(:where(.pg-bar *,.hours-day *,.pm-ex *,.pg *,.hg-wrap *)){padding-right:30px;background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%;}
+#wzView #hpSecs :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not(:where(.eq-step *,.pg-bar *,.hours-day *,.pm-ex *,.pg *,.hg-wrap *)):focus{border-color:var(--text) !important;}
+#wzView #hpSecs :is(input,textarea,select):is(.invalid,.bad,[aria-invalid="true"]):not([type=checkbox]){border-color:var(--red) !important;}
+#hpSecs .fr-l{font-size:14px;color:var(--text);}
+#hpSecs .fr-l:has(.fr-req) > label::after{content:'*';color:var(--red);margin-left:3px;}
+#hpSecs .pm-row .pm-l > b,#hpSecs .pm-l{color:var(--text);}
+.fr-pair{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;}
+.fr-pair .fr-unit .fr-num{width:72px !important;}
+#hpSecs .fr{align-items:start;}
+#hpSecs .fr-l{padding-top:11px;}
+#hpSecs .sc-h .sc-chip.ok{display:inline-flex;color:var(--text-3);font-weight:400;}
+#hpSecs .sc.open > .sc-sum{display:none !important;}
+#hpSecs .sc.open > .sc-h{padding-bottom:8px;}
+.sc-thumbs{display:flex;gap:6px;margin:2px 0 8px;}
+.sc-thumbs img{width:48px;height:36px;border-radius:6px;object-fit:cover;display:block;background:var(--surface-2);}
+.wz-auto{font-size:12px;color:var(--text-3);margin-right:auto;}
+.wz-note:not(:empty) + .wz-auto{display:none;}
+.wz-note:empty{display:none;}
+.sc-edit .wz-foot{justify-content:space-between !important;}
+.wz-fold{border:1px solid var(--line-strong) !important;background:var(--surface) !important;}
+.hc-foot{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:14px 0 2px;margin-top:10px;}
+/* спокойный выбор в переключателях и подписи полей цены — как в песочнице */
+#hpSecs .seg button.on{background:var(--surface-2,var(--surface)) !important;color:var(--text) !important;box-shadow:0 0 0 1px var(--line-strong) !important;font-weight:500;}
+#hpSecs .pm-row-l{color:var(--text);font-size:14px;}
 </style>
 </head>
 <body>
@@ -3907,7 +3968,8 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
            колонку на всю ширину страницы. -->
       <div id="wzView" hidden>
         <button class="btn ghost small" id="wzClose" type="button">← Пространства</button>
-        <h2 class="hp-title" id="hpTitle">Пространство</h2>
+        <div class="hp-hd"><h2 class="hp-title" id="hpTitle">Пространство</h2><div class="hp-acts" id="hpActs"></div></div>
+        <div class="hp-meta"><span class="save-st" data-save-st role="status"></span></div>
         <div class="hp-grid"><div class="hp-main">
         <div class="sc-ready" id="hpReady"></div>
         <div id="hpSecs"></div>
@@ -3922,6 +3984,8 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
           <div class="wz-body fld" id="wzBody"></div>
           <div class="wz-foot" id="wzFoot">
             <span class="wz-note" id="wzNote"></span>
+            <span class="wz-auto">Сохраняется само</span>
+            <button class="btn ghost small wz-fold" type="button" data-sc-close>Свернуть</button>
             <button class="btn ghost" id="wzCancel" type="button">Отмена</button>
             <button class="btn primary" id="wzNext" type="button">Сохранить</button>
           </div>
@@ -5444,7 +5508,7 @@ var PF = (function(){
   // плашкой «Сохранить» внизу (svBar), «Отменить» возвращает как было. Справа —
   // живой предпросмотр «как увидит клиент» с посчитанной суммой.
   var PM = { i:-1, code:null, popMore:false, hi:-1, grid:false, pv:{ n:3, h:2, all:false }, tried:{},
-    more:true, pick:false, ex:{ d:6, from:19, h:4, n:null } };   // more — «Ещё настройки цены» раскрыты; ex — пример расчёта
+    more:false, pick:false, ex:{ d:6, from:19, h:4, n:null } };   // more — «Ещё настройки цены» раскрыты; ex — пример расчёта
   var PMEMO = {};    // введённое в другой модели цены — чтобы переключение туда-обратно ничего не теряло
   var PMSNAP = {};   // hallId -> purposes как на сервере (для «Отменить»)
   function pmKey(h){ return 'purp:' + h.id; }
@@ -5748,9 +5812,12 @@ var PF = (function(){
     var mopt = function(v, t, sub, eg){
       return '<button type="button" class="pm-model' + (model === v ? ' on' : '') + '" role="radio" aria-checked="' + (model === v) + '" data-pm-act="model" data-v="' + v + '"><span class="pm-rd"></span><b>' + t + '</b><span>' + sub + '</span><span class="pm-eg">' + eg + '</span></button>';
     };
-    var html = '<div class="pm-q">Как считается цена</div><div class="pm-models" role="radiogroup" aria-label="Как считается цена">' +
-      mopt('hour', 'За час аренды', 'Клиент платит за время. Гости — в цене или с доплатой сверх лимита.', 'фотостудия, переговорная, баня') +
-      mopt('guest', 'За каждого гостя', 'Сумма зависит от числа людей: каждый платит свою цену.', 'квест, мастер-класс, настолки') + '</div>';
+    // «Как считать» — переключателем, как в песочнице; пояснение к выбранному — под ним
+    var mseg = function(v, t){ return '<button type="button"' + (model === v ? ' class="on"' : '') + ' role="radio" aria-checked="' + (model === v) + '" data-pm-act="model" data-v="' + v + '">' + t + '</button>'; };
+    var html = pmRow('Как считать', '<span class="seg pm-seg" role="radiogroup" aria-label="Как считается цена">' + mseg('hour', 'За час аренды') + mseg('guest', 'За каждого гостя') + '</span>',
+      { hint: model === 'hour' ? 'Клиент платит за время. Гости в цене или с доплатой сверх лимита. Подходит фотостудии, переговорной, бане.'
+        : 'Сумма зависит от числа людей: каждый платит свою цену. Подходит квесту, мастер-классу, настолкам.' });
+    void mopt;
     var capRow = pmSingle(h) ? '' : pmRow('Гостей максимум', pmIn('capacity', p.capacity, { int:true, ph:h.capacity, bad:e.capacity }) + '<span class="pm-u">чел.</span>',
       { err:e.capacity, small:p.capacity == null ? 'как у пространства — ' + h.capacity : 'больше выбрать нельзя' });
     // Минимум: 1, 2, 3 часа одним нажатием, остальное — «Другое» и своё число часов.
@@ -10285,6 +10352,8 @@ var PF = (function(){
     if(c.pm) return hcPmSum(c.key, h);
     // разделы карточки — каждый своей строкой (список «ключ — значение» сводится в строку сам)
     var html = hcLive(c, h, 'main').map(function(k){ var x = hallSummary(k, h); return /^<dl/.test(x) ? x : '<div>' + x + '</div>'; }).join('');
+    if(c.key === 'cMedia' && (h.photos || []).length)
+      html = '<div class="sc-thumbs">' + h.photos.slice(0, 6).map(function(ph){ return '<img src="' + esc(photoUrl(ph, 200)) + '" alt="" loading="lazy">'; }).join('') + '</div>' + html;
     if(c.key === 'cTime' && secLive('book', h)) html += '<div>' + esc(hcBookSum(h)) + '</div>';
     if(c.key === 'cWay' && secLive('hallLocation', h)) html += '<div>' + hallSummary('hallLocation', h) + '</div>';
     return html;
@@ -10400,7 +10469,8 @@ var PF = (function(){
         '<div class="sc-h"' + (open ? ' data-pm-close' : '') + '><span class="sc-t">' + esc(title) + '</span>' + (SC_CHIP[st] || '') +
           (open ? '<button class="sc-x" type="button" data-pm-close aria-label="Свернуть">+</button>' : '<button class="sc-x" type="button" data-sc-edit="' + c.key + '" aria-label="Изменить">+</button>') + '</div>' +
         '<div class="sc-sum">' + hcSummary(c, h) + '</div>' +
-        (open ? '<div class="sc-edit"><div class="hall-purposes" data-i="' + WZ.hallIndex + '" data-part="' + c.key + '"></div></div>' : '') + '</div>';
+        (open ? '<div class="sc-edit"><div class="hall-purposes" data-i="' + WZ.hallIndex + '" data-part="' + c.key + '"></div>' +
+          '<div class="wz-foot hc-foot"><span class="wz-auto">Сохраняется само</span><button class="btn ghost small wz-fold" type="button" data-pm-close>Свернуть</button></div></div>' : '') + '</div>';
     }
     return secCardHtml({ key:c.key, title:title }, st, hcSummary(c, h), ED.scope === 'hall' && ED.key === c.key, st === 'inh' ? ' inh' : '');
   }
@@ -10848,8 +10918,57 @@ var PF = (function(){
       '<div class="prd-segs">' + segs.join('') + '</div>' +
       '<div class="prd-need">' + (r.missing.length ? 'Для публикации нужно: ' + readyGapsHtml(r)
         : 'Всё нужное для публикации есть. Остальное помогает клиентам выбрать именно это пространство.') + '</div>' +
-      nx + hallVisHtml(h);
+      nx;
   }
+  // Шапка страницы пространства, как в песочнице: тумблер «Опубликовано»,
+  // «Как видит клиент» (справа или шторкой на узком экране) и «⋯» с удалением.
+  var HP = { pv: (function(){ try{ return localStorage.getItem('hpPv') !== '0'; }catch(e){ return true; } })() };
+  function hpWide(){ return innerWidth > 1180; }
+  function hpPvApply(){
+    var v = $('wzView'); if(!v) return;
+    v.classList.toggle('hp-pv-on', HP.pv && hpWide());
+    var b = $('hpPvBtn'); if(b) b.textContent = HP.pv && hpWide() ? 'Скрыть превью' : 'Как видит клиент';
+  }
+  function hpHeadActs(h, r, hst){
+    var box = $('hpActs'); if(!box) return;
+    var i = WZ.hallIndex, pub = hst === 'pub', miss = r.missing.length;
+    box.innerHTML = (hst ? '<label class="hp-pub"><span class="hp-pub-t"><b>' + (pub ? 'Опубликовано' : 'Не опубликовано') + '</b><small>' +
+          (pub ? 'клиенты видят и бронируют' : miss ? 'заполните, что отмечено' : 'клиенты пока не видят') + '</small></span>' +
+        '<span class="pm-sw"><input type="checkbox" role="switch" id="hpPub" aria-label="Опубликовано"' + (pub ? ' checked' : '') + (!pub && miss ? ' disabled' : '') + '></span></label>' : '') +
+      '<button type="button" class="btn ghost" id="hpPvBtn"></button>' +
+      '<span class="hp-mn"><button type="button" class="btn ghost hp-dots" id="hpMenuBtn" aria-label="Ещё" aria-haspopup="menu">⋯</button>' +
+        '<span class="hp-menu" id="hpMenu" role="menu" hidden><button type="button" role="menuitem" class="danger" id="hpDel">Удалить пространство</button></span></span>';
+    hpPvApply();
+    var sw = $('hpPub');
+    if(sw) sw.onchange = function(){
+      var want = sw.checked, nm = h.title || h.name || 'Пространство';
+      sw.disabled = true;
+      setHallVisible(i, want).then(function(done){
+        renderHallPage(); renderHalls();
+        if(done) flash($('hpNote'), '«' + nm + '» ' + (want ? 'опубликовано' : 'снято с публикации'), true);
+      }, function(e){ renderHallPage(); flash($('hpNote'), (e && e.message) || 'Не получилось — попробуйте ещё раз'); });
+    };
+    $('hpPvBtn').onclick = function(){
+      if(hpWide()){ HP.pv = !HP.pv; try{ localStorage.setItem('hpPv', HP.pv ? '1' : '0'); }catch(e){} hpPvApply(); }
+      else { paperPreview(); $('wzView').classList.add('hp-pv-sheet'); }
+    };
+    $('hpMenuBtn').onclick = function(e){ e.stopPropagation(); $('hpMenu').hidden = !$('hpMenu').hidden; };
+    $('hpDel').onclick = function(){
+      $('hpMenu').hidden = true;
+      if(hallsDraft.length <= 1){ flash($('hpNote'), 'Должно остаться хотя бы одно пространство'); return; }
+      if(!confirm('Удалить «' + (h.title || h.name || 'пространство') + '»? Прошлые брони сохранятся, пространство перестанет быть доступно для новых.')) return;
+      if(ED.key) edCancel();
+      hallsDraft.splice(i, 1);
+      wzClose();
+      saveHallsSilently().then(function(){ hallFlash('Пространство удалено', true); renderHalls(); });
+    };
+    paperState();
+  }
+  document.addEventListener('click', function(e){
+    var m = $('hpMenu'); if(m && !m.hidden && !e.target.closest('.hp-mn')) m.hidden = true;
+    if(e.target.closest && (e.target.closest('[data-pv-close]') || e.target.id === 'hpPrev')) $('wzView').classList.remove('hp-pv-sheet');
+  });
+  addEventListener('resize', function(){ hpPvApply(); if(hpWide() && $('wzView')) $('wzView').classList.remove('hp-pv-sheet'); });
   // Сводка раздела одной строкой: «не хватает: тип пространства · до 10 чел. · 80 м²».
   function paperSumLines(r){
     $('hpSecs').querySelectorAll('.sc-sum > .sc-kv').forEach(function(dl){
@@ -10884,7 +11003,7 @@ var PF = (function(){
       h.areaM2 = area > 0 ? area : null;
       if(typ) h.hallType = typ;
     }
-    box.innerHTML = '<div class="pv-t">Так видит клиент</div><div class="pv-card">' + hallPreviewHtml(h) + '</div>';
+    box.innerHTML = '<div class="pv-in"><div class="pv-t"><span>Так видит клиент</span><button type="button" class="pv-x" data-pv-close aria-label="Закрыть">×</button></div><div class="pv-card">' + hallPreviewHtml(h) + '</div></div>';
   }
   var paperPvQueued = false;
   ['input', 'change', 'click'].forEach(function(ev){
@@ -11469,7 +11588,8 @@ var PF = (function(){
     if(!h){ wzClose(); return; }
     var r = hallReadiness(h);
     var hst = hallStatus(h);
-    $('hpTitle').innerHTML = '<span>' + esc(h.title || h.name || 'Новое пространство') + '</span>' + (hst ? '<span class="hp-st ' + hst + '">' + (hst === 'pub' ? 'Опубликовано' : hst === 'unpub' ? 'Снято с публикации' : 'Черновик') + '</span>' : '');
+    $('hpTitle').innerHTML = '<span>' + esc(h.title || h.name || 'Новое пространство') + '</span>';
+    hpHeadActs(h, r, hst);
     $('hpReady').innerHTML = paperReadyHtml(h, r);
     wireHallVis($('hpReady'), WZ.hallIndex, function(){ renderHallPage(); renderHalls(); flash($('hpNote'), hallsDraft[WZ.hallIndex].draft ? 'Снято с публикации' : 'Опубликовано', true); });
     $('hpReady').querySelectorAll('[data-ready-go]').forEach(function(b){
@@ -13060,8 +13180,8 @@ var PF = (function(){
       frow('Название', frInput('wzTitle', h.title || h.name || '', ' maxlength="120" placeholder="Например, Белая циклорама"'), { forId:'wzTitle', req:true, hint:'Так пространство подписано в каталоге и в сетке броней' }) +
       frow('Тип', '<div style="position:relative">' + frInput('wzHallType', '', ' placeholder="Начните печатать — зал, баня, переговорная…" autocomplete="off"') +
         '<div id="wzHallTypeSuggest" class="addr-suggest" hidden></div></div>', { forId:'wzHallType', req:true }) +
-      frow('Вместимость', frNum('wzCap', h.capacity || '', 'чел.', ' type="number" min="1" max="1000"'), { forId:'wzCap', req:true }) +
-      frow('Площадь', frNum('wzArea', h.areaM2 != null ? h.areaM2 : '', 'м²', ' type="number" min="1"'), { forId:'wzArea' }) +
+      frow('Гостей и площадь', '<div class="fr-pair">' + frNum('wzCap', h.capacity || '', 'чел. максимум', ' type="number" min="1" max="1000" aria-label="Гостей максимум"') +
+        frNum('wzArea', h.areaM2 != null ? h.areaM2 : '', 'м²', ' type="number" min="1" aria-label="Площадь, м²"') + '</div>', { forId:'wzCap', req:true }) +
       (HALL_PROPS.ceilingCm ? frow('Высота потолков', frNum('wzCeiling', h.ceilingCm != null ? String(h.ceilingCm/100).replace('.', ',') : '', 'м', ' type="text" inputmode="decimal" placeholder="3,5"'), { forId:'wzCeiling' }) : '') +
       (HALL_PROPS.floor ? frow('Этаж', frNum('wzFloor', h.floor != null ? h.floor : '', 'этаж', ' type="number" min="-10" max="300"'), { forId:'wzFloor', hint:'0 — цокольный' }) : '') +
       frow('Описание', frArea('wzDescription', h.description, 4, ' maxlength="2000" placeholder="Пара абзацев: чем пространство хорошо и для чего подходит"'), { forId:'wzDescription' });
