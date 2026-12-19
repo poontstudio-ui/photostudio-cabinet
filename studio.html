@@ -4099,6 +4099,49 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 #spView .sp-hg{margin:0 0 16px 19px;}
 @media (max-width:760px){ #spView .sp-hg{margin-left:0;} }
 #spView .sp-card:not(.open){cursor:pointer;}
+/* Закрытые карточки — как на «Площадке»: в рамке, с номером, сводка колонками «подпись — значение». */
+#spView .sp-cards{counter-reset:spc;}
+#spView .sp-card:not([hidden]){counter-increment:spc;}
+#spView .sp-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:none;margin:0 0 10px;}
+#spView .sp-card:hover{background:var(--surface);border-color:var(--line-strong);}
+#spView .sp-card.open{border-color:var(--accent);box-shadow:0 0 0 4px var(--halo);margin:0 0 10px;}
+#spView .sp-card-h{display:flex;align-items:center;gap:16px;padding:20px 24px 8px;}
+#spView .sp-card.open .sp-card-h{padding-bottom:14px;}
+#spView .sp-dot{display:none;}
+#spView .sp-card-t{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:14px;font-size:16px;font-weight:500;letter-spacing:-.005em;}
+#spView .sp-card-t::before{content:counter(spc,decimal-leading-zero);font-family:var(--f-mono);font-size:11px;font-weight:400;letter-spacing:.06em;color:var(--text-3);flex:none;}
+#spView .sp-st{font-size:12px;font-weight:500;color:var(--text-3);}
+#spView .sp-st:empty{display:none;}
+#spView .sp-card[data-st="req"] .sp-st{color:var(--red);}
+#spView .sp-card .sp-x{flex:none;}
+#spView .sp-sum{padding:0 24px 0;font-size:13px;color:var(--text-2);}
+#spView .sp-sum::after{height:20px;}
+#spView .sp-sum .sc-kv{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;grid-template-columns:none;grid-auto-columns:minmax(0,1fr);gap:3px 0;margin:0;align-items:start;}
+#spView .sp-sum .sc-kv :is(dt,dd){padding:0 18px;border-left:1px solid var(--line);margin:0;height:100%;}
+#spView .sp-sum .sc-kv :is(dt,dd):first-of-type{padding-left:0;border-left:0;}
+#spView .sp-sum .sc-kv:has(dt:only-of-type) dd{-webkit-line-clamp:2;}
+#spView .sp-sum .sc-kv dt{font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#spView .sp-sum .sc-kv dd{font-size:13px;color:var(--text);line-height:1.45;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
+#spView .sp-sum .sc-kv dd .sc-empty,#spView .sp-sum .sp-mute,#spView .sp-sum .sc-empty{color:var(--text-3);}
+#spView .sp-sum .sc-kv + *{margin-top:10px;}
+#spView .sp-sum .sp-thumbs{margin:0 0 10px;}
+#spView .sp-body{padding:0 24px;}
+#spView .sp-row{padding-left:0;}
+#spView .sp-more,#spView .sp-foot,#spView .sp-hg,#spView .sp-pm > .pm-head,#spView .sp-pm > .pm-tiles,#spView .sp-pm > .pm-work,#spView .sp-pm .pm-xm{margin-left:0;padding-left:0;}
+#spView .sp-pm .pm-solo .pm-row{padding-left:0;}
+#spView .sp-todo{padding-left:0;}
+@media (max-width:760px){
+  #spView .sp-card-h{display:flex;padding:18px 16px 8px;gap:10px;}
+  #spView .sp-card-t{gap:10px;}
+  #spView .sp-st{font-size:11px;text-align:right;}
+  #spView .sp-sum{padding:0 16px;}
+  #spView .sp-body{padding:0 16px;}
+  #spView .sp-sum .sc-kv{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row;grid-template-rows:none;gap:2px 16px;}
+  #spView .sp-sum .sc-kv :is(dt,dd){height:auto;padding:0;border-left:0;grid-column:1;}
+  #spView .sp-sum .sc-kv :is(dt,dd):nth-of-type(even){grid-column:2;}
+  #spView .sp-sum .sc-kv dt:nth-of-type(-n+2){grid-row:1;} #spView .sp-sum .sc-kv dd:nth-of-type(-n+2){grid-row:2;}
+  #spView .sp-sum .sc-kv dt:nth-of-type(n+3){grid-row:3;margin-top:10px;} #spView .sp-sum .sc-kv dd:nth-of-type(n+3){grid-row:4;}
+}
 </style>
 </head>
 <body>
@@ -13927,7 +13970,7 @@ var PF = (function(){
     { key:'cWay', title:'Как добраться и правила', body:null },
     { key:'cTime', title:'Часы и бронь', body:null },
     { key:'purpose', title:'Для чего сдаётся', body:null } ];
-  var SP_ST = { ok:'заполнено', req:'нужно для публикации', rec:'рекомендуем', inh:'как у площадки', own:'своё' };
+  var SP_ST = { ok:'', req:'нужно для публикации', rec:'рекомендуем', inh:'как у площадки', own:'своё' };
 
   function spOpen(i){
     if(ED.key) paperLeave();
@@ -14023,20 +14066,70 @@ var PF = (function(){
     spState();
   }
   // Сводка свёрнутой карточки — общей функцией, списки «ключ — значение» сводим в строки.
+  // Сводка закрытой карточки — как на «Площадке»: несколько колонок «подпись — значение».
+  function spKvRows(c, h){
+    var k = c.key, p = hallPurposes(h)[0];
+    var conf = p && typeof p.autoConfirm === 'boolean' ? p.autoConfirm : !!settingsDraft.autoConfirm;
+    var dStep = h.durationStepMin != null ? h.durationStepMin : (settingsDraft.durationStep || settingsDraft.slotStep || 60);
+    var sStep = h.slotStepMin != null ? h.slotStepMin : (settingsDraft.slotStep || 60);
+    if(k === 'cAbout') return [
+      ['Название', h.title || h.name],
+      ['Тип', hallTypeLabel(h.hallType), 'не выбран'],
+      ['Вместимость', h.capacity ? 'до ' + h.capacity + ' чел.' : ''],
+      ['Площадь', h.areaM2 ? h.areaM2 + ' м²' : ''] ];
+    if(k === 'cMedia'){
+      var ph = (h.photos || []).length;
+      return [
+        ['Фото', ph ? ph + ' фото' + (ph < PHOTOS_MIN ? ', нужно минимум ' + PHOTOS_MIN : '') : '', 'нет ни одного'],
+        ['Видео и 3D-тур', [h.videoTourUrl ? 'видео-тур' : '', h.tour3dUrl ? '3D-тур' : ''].filter(Boolean).join(', '), 'нет'] ];
+    }
+    if(k === 'pricing'){
+      if(!pmSingle(h)) return null;
+      if(!p) return [['Цена', '', 'сначала выберите, для чего сдаётся']];
+      var m = Number.isInteger(p.minBookingMin) ? p.minBookingMin : pmStudioMin();
+      var on = pmOptKeys(p).filter(function(x){ return pmOptOn(SP.i, p, x); }).map(function(x){ return pmOptTitle(p, x).toLowerCase(); });
+      return [['Цена', pmShortPrice(p), 'не указана'], ['Минимум брони', pmMinTxt(m)], ['Ещё', on.join(', '), 'нет']];
+    }
+    if(k === 'eq'){
+      if(!p) return [['В аренду входит', '', 'сначала выберите, для чего сдаётся']];
+      if(!EQ_CAT && !HC.eqTried){ HC.eqTried = true; loadEqCatalog().then(function(){ if(SP && SP.i >= 0) spRefresh(); }); }
+      var l = pmEqList(p);
+      return [['В аренду входит', l.slice(0, 8).map(function(x){ return x.label + (x.q && Number.isInteger(x.v) && x.v > 1 ? ' · ' + x.v : ''); }).join(', ') + (l.length > 8 ? ' и ещё ' + (l.length - 8) : ''), 'ничего не отмечено']];
+    }
+    if(k === 'cWay'){
+      var ssid = (h.wifiSsid || '').trim();
+      return [
+        ['Как попасть', clip(h.aboutAccess || '', 120).trim(), 'не указано'],
+        ['Wi-Fi', ssid ? '«' + ssid + '»' : wifiDraft.wifiSsid ? 'как у площадки' : '', 'не указан'],
+        ['Правила', clip(h.aboutRules || '', 120).trim(), 'нет'],
+        ['Адрес', h.lat != null ? [h.city, h.address].filter(Boolean).join(', ') || 'своя метка' : 'как у площадки'] ];
+    }
+    if(k === 'cTime'){
+      if(h.rentalMode === 'nightly'){
+        var n = h.nightly || {};
+        return [
+          ['Режим', 'посуточно'],
+          ['Заезд и выезд', n.checkIn != null ? 'с ' + ntHm(n.checkIn) + ', до ' + ntHm(n.checkOut) : ''],
+          ['Цена за ночь', typeof n.priceWd === 'number' ? n.priceWd + ' ' + CUR : '', 'не указана'],
+          ['Подтверждение', conf ? 'сразу' : 'вручную'] ];
+      }
+      return [
+        ['Часы', Array.isArray(h.hours) ? fmtWeek(h.hours) : 'как у площадки'],
+        ['Время брони', h.durationStepMin != null || h.slotStepMin != null ? stepsPhrase(dStep, sStep) : 'как у площадки'],
+        ['Подтверждение', conf ? 'сразу' : 'вручную'] ];
+    }
+    if(k === 'purpose') return [['Сдаётся для', p ? purposeLabel(p.code) : '', 'не выбрано']];
+    return null;
+  }
   function spSumHtml(c, h){
+    var rows = null;
+    try{ rows = spKvRows(c, h); }catch(e){ rows = null; }
+    if(rows){
+      var th = c.key === 'cMedia' ? (h.photos || []).slice(0, 5).map(function(u){ return '<img src="' + esc(photoUrl(u, 400)) + '" alt="" decoding="sync">'; }).join('') : '';
+      return (th ? '<div class="sp-thumbs">' + th + '</div>' : '') + kvHtml(rows);
+    }
     var tmp = document.createElement('div');
     tmp.innerHTML = hcSummary(c, h);
-    tmp.querySelectorAll('dl').forEach(function(dl){
-      var parts = [], empt = '';
-      dl.querySelectorAll('dt').forEach(function(dt){
-        var dd = dt.nextElementSibling; if(!dd) return;
-        if(dd.querySelector('.sc-empty')){ if(!empt) empt = dd.textContent; return; }
-        parts.push(dd.textContent);
-      });
-      var d = document.createElement('div');
-      d.innerHTML = parts.length ? esc(parts.join(' · ')) : '<span class="sp-mute">' + esc(empt) + '</span>';
-      dl.replaceWith(d);
-    });
     tmp.querySelectorAll('.sc-empty').forEach(function(e){ e.className = 'sp-mute'; });
     tmp.querySelectorAll('.sc-thumbs').forEach(function(e){ e.className = 'sp-thumbs'; });
     return tmp.innerHTML;
