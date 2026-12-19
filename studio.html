@@ -3735,6 +3735,10 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
   #hpSecs .pm-xm-b{padding-left:10px;}
   #hpSecs .eq-step-ph{width:0;}
 }
+/* «Так увидит клиент» — только справа: в форме цели второе превью не показываем */
+.hp-main .pm-pv{display:none !important;}
+#hpSecs .sc.open > .sc-h[data-sc-close],#hpSecs .sc.open > .sc-h[data-pm-close],.sc.open > .sc-h[data-sc-close]{cursor:pointer;}
+#hpSecs{overflow-anchor:none;}
 </style>
 </head>
 <body>
@@ -10378,11 +10382,6 @@ var PF = (function(){
     if(HC.pm === key) return;
     paperFlush();
     scAnimate(key, function(){ HC.pm = key; renderHallPage(); });
-    var card = document.querySelector('#hpSecs .sc[data-sec="' + key + '"]');
-    if(card){
-      var r = card.getBoundingClientRect(), pad = innerWidth <= 760 ? 80 : 12;
-      if(r.top < pad) window.scrollBy({ top: r.top - pad, behavior: scReduced() ? 'auto' : 'smooth' });
-    }
   }
   function hcPmClose(){
     var key = HC.pm; if(!key) return;
@@ -10398,7 +10397,7 @@ var PF = (function(){
     if(c.pm){
       var open = HC.pm === c.key;
       return '<div class="sc' + (open ? ' open' : '') + '" data-sec="' + c.key + '"' + (open ? '' : ' data-sc-edit="' + c.key + '"') + '>' +
-        '<div class="sc-h"><span class="sc-t">' + esc(title) + '</span>' + (SC_CHIP[st] || '') +
+        '<div class="sc-h"' + (open ? ' data-pm-close' : '') + '><span class="sc-t">' + esc(title) + '</span>' + (SC_CHIP[st] || '') +
           (open ? '<button class="sc-x" type="button" data-pm-close aria-label="Свернуть">+</button>' : '<button class="sc-x" type="button" data-sc-edit="' + c.key + '" aria-label="Изменить">+</button>') + '</div>' +
         '<div class="sc-sum">' + hcSummary(c, h) + '</div>' +
         (open ? '<div class="sc-edit"><div class="hall-purposes" data-i="' + WZ.hallIndex + '" data-part="' + c.key + '"></div></div>' : '') + '</div>';
@@ -10574,7 +10573,7 @@ var PF = (function(){
   // ---------- карточка раздела и переезжающий редактор ----------
   function secCardHtml(sec, state, summary, open, extraClass){
     return '<div class="sc' + (open ? ' open' : '') + (extraClass || '') + '" data-sec="' + sec.key + '"' + (open ? '' : ' data-sc-edit="' + sec.key + '"') + '>' +
-      '<div class="sc-h"><span class="sc-t">' + esc(sec.title) + '</span>' + (SC_CHIP[state] || state || '') +
+      '<div class="sc-h"' + (open ? ' data-sc-close' : '') + '><span class="sc-t">' + esc(sec.title) + '</span>' + (SC_CHIP[state] || state || '') +
         (open ? '<button class="sc-x" type="button" data-sc-close aria-label="Свернуть">+</button>' : '<button class="sc-x" type="button" data-sc-edit="' + sec.key + '" aria-label="Изменить">+</button>') + '</div>' +
       '<div class="sc-sum">' + summary + '</div>' +
       (open ? '<div class="sc-edit" data-ed-host></div>' : '') + '</div>';
@@ -10603,12 +10602,6 @@ var PF = (function(){
       $('wzNext').disabled = false;
       WZ_RENDERERS[key]();
     });
-    var card = document.querySelector('.sc[data-sec="' + key + '"]');
-    if(card){
-      var r = card.getBoundingClientRect();
-      var pad = innerWidth <= 760 ? 80 : 12;   // на телефоне сверху закреплена панель 64px
-      if(r.top < pad) window.scrollBy({ top: r.top - pad, behavior: scReduced() ? 'auto' : 'smooth' });
-    }
   }
   // Плавное раскрытие/сворачивание карточки: высота карточки переходит от
   // старой к новой (FLIP), содержимое редактора проявляется. При «уменьшении
@@ -10620,6 +10613,15 @@ var PF = (function(){
   function scAnimate(key, fn){
     function ck(c){ return (c.parentNode.id || '') + '/' + c.dataset.sec; }
     var hs = {}, ms = {}, gh = {};
+    // Заголовок карточки, которую открывают или закрывают, не должен уезжать:
+    // пока карточки выше сворачиваются, страница подстраивается под него каждый
+    // кадр. Если он был за краем экрана (открыли по ссылке сверху) — встаёт к верху.
+    var pinSel = key ? '.sc[data-sec="' + key + '"]' : null, pinEl = pinSel && [].filter.call(document.querySelectorAll(pinSel), function(c){ return c.offsetParent; })[0];
+    var pinPad = innerWidth <= 760 ? 80 : 16, pinTop = null;
+    if(pinEl){
+      var pt = pinEl.getBoundingClientRect().top;
+      pinTop = pt < pinPad ? pinPad : pt > innerHeight - 64 ? Math.max(pinPad, Math.round(innerHeight * .3)) : pt;
+    }
     document.querySelectorAll('.sc[data-sec]').forEach(function(c){
       var k = ck(c), h = c.getBoundingClientRect().height;
       hs[k] = h; ms[k] = parseFloat(getComputedStyle(c).marginTop) || 0;
@@ -10637,7 +10639,13 @@ var PF = (function(){
     });
     fn();
     paperEnhance();
-    if(scReduced()) return;
+    var pinNow = function(){
+      if(pinTop == null) return;
+      var el = [].filter.call(document.querySelectorAll(pinSel), function(c){ return c.offsetParent; })[0]; if(!el) return;
+      var dy = el.getBoundingClientRect().top - pinTop;
+      if(Math.abs(dy) > .5) window.scrollTo({ top: window.scrollY + dy, behavior:'instant' });
+    };
+    if(scReduced()){ pinNow(); return; }
     document.querySelectorAll('.sc[data-sec]').forEach(function(card){
       var k = ck(card), h0 = hs[k]; if(!h0) return;
       var h1 = card.getBoundingClientRect().height, d = h1 - h0, m1 = parseFloat(getComputedStyle(card).marginTop) || 0;
@@ -10657,6 +10665,13 @@ var PF = (function(){
       an.onfinish = end; an.oncancel = end;
       setTimeout(end, dur + 400);   // страховка: призрак не должен остаться, даже если кадры остановились
     });
+    // подстройка — после того как высоты пошли от старых значений
+    if(pinTop != null){
+      var pinEnd = performance.now() + 460;
+      pinNow();
+      (function loop(){ pinNow(); if(performance.now() < pinEnd) requestAnimationFrame(loop); })();
+      setTimeout(pinNow, 380); setTimeout(pinNow, 520);   // и после конца анимации — точно на месте
+    }
   }
   function edClose(){
     var scope = ED.scope, key = ED.key;
