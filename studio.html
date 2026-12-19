@@ -4081,6 +4081,8 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 @media (max-width:760px){ #spView .sp-pm > .pm-head,#spView .sp-pm > .pm-tiles,#spView .sp-pm > .pm-work,#spView .sp-pm .pm-xm{margin-left:0;padding-left:0;} }
 #spView .sp-body > .sp-row:first-child,#spView .sp-pm .pm-solo > .pm-row:first-child{padding-top:4px;}
 #spView .sp-pm > .pm-solo:first-child{margin-top:0;}
+#spView .sp-next{margin-top:22px;}
+#spView .sp-next-b{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600;}
 </style>
 </head>
 <body>
@@ -13977,8 +13979,17 @@ var PF = (function(){
         return '<button type="button" class="sp-seg ' + x.cls + '" data-sp="go" data-k="' + x.c.key + '"><i></i><span>' +
           esc(x.c.key === 'pricing' && !pmSingle(h) ? 'цены' : HC_SHORT[x.c.key]) + '</span></button>'; }).join('') + '</div>' +
       (r.missing.length ? '<div class="sp-need">Для публикации нужно: ' + r.gaps.map(function(g){
-          return '<button type="button" class="sp-link" data-sp="go" data-k="' + (HC_OF[g.key] || g.key) + '">' + esc(g.items.join(', ')) + '</button>'; }).join(', ') + '</div>'
+          return '<button type="button" class="sp-link" data-sp="go" data-sub="' + g.key + '" data-k="' + (HC_OF[g.key] || g.key) + '">' + esc(g.items.join(', ')) + '</button>'; }).join(', ') + '</div>'
         : '<div class="sp-need ok">Всё нужное для публикации есть.</div>');
+    // «Следующий шаг» — тот же выбор, что на старой странице (paperReadyHtml)
+    var tmp = document.createElement('div'); tmp.innerHTML = paperReadyHtml(h, r);
+    var nx = tmp.querySelector('.prd-next');
+    if(nx){
+      var b = nx.querySelector('[data-ready-go]'), key = b.getAttribute('data-ready-go');
+      b.removeAttribute('data-ready-go'); b.setAttribute('data-sp', 'go'); b.setAttribute('data-k', HC_OF[key] || key); b.setAttribute('data-sub', key); b.className = 'sp-btn sp-next-b';
+      nx.classList.add('sp-next');
+      spEl('.sp-ready').appendChild(nx);
+    }
     // карточки
     var single = pmSingle(h);
     spAll('.sp-card').forEach(function(card){
@@ -14465,7 +14476,15 @@ var PF = (function(){
       if(act === 'back') return spClose();
       if(act === 'toggle') return spToggle(a.closest('.sp-card').dataset.k);
       if(act === 'fold') return spToggle(a.closest('.sp-card').dataset.k, false);
-      if(act === 'go'){ var k = a.dataset.k; if(!pmSingle(h) && k === 'pricing'){ k = 'pricing'; } return spToggle(k, true); }
+      if(act === 'go'){
+        var k = a.dataset.k, c = hcByKey(k), sub = a.dataset.sub;
+        spToggle(k, true);
+        // раздел лежит в «Ещё …» карточки — сразу раскрываем и его
+        if(c && sub && ((c.more || []).indexOf(sub) >= 0 || c.morePm === sub || (c.moveIds && sub !== k && (c.main || []).indexOf(sub) < 0))){
+          var mb = spEl('.sp-card[data-k="' + k + '"] .sp-more:not(.open) > .sp-more-t'); if(mb) spMoreToggle(mb);
+        }
+        return;
+      }
       if(act === 'more') return spMoreToggle(a);
       if(act === 'sadd'){ (ntDraft.n.seasons = ntDraft.n.seasons || []).push({ name:'', from:'', to:'', wd:null, we:null, min:0 }); spReBody('cTime'); return; }
       if(act === 'sdel'){ ntDraft.n.seasons.splice(+a.dataset.s, 1); spReBody('cTime'); spRentSchedule(); return; }
