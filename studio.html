@@ -4153,6 +4153,11 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
   :is(#stSecs,#bkSecs) .sc-h .sc-chip{grid-column:1;grid-row:2;margin:0 0 0 30px;justify-self:start;}
   :is(#stSecs,#bkSecs) .sc-h .sc-x{grid-column:2;grid-row:1 / span 2;}
 }
+/* Пробно: статус карточки — цветная полоска по левому краю вместо надписи в шапке. */
+#spView .sp-card{position:relative;overflow:hidden;}
+#spView .sp-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:transparent;pointer-events:none;}
+#spView .sp-card[data-st="req"]::before{background:var(--red);}
+#spView .sp-card .sp-st{display:none !important;}
 </style>
 </head>
 <body>
