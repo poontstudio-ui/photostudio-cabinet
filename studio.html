@@ -4174,6 +4174,19 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 #stSecs .st-c.open{animation:none;}
 #stSecs .st-c:not(.open){cursor:pointer;}
 #stSecs .st-chip{display:contents;}
+/* Телефон: кнопка меню — «бургер» из трёх полосок; когда меню открыто — крестик. */
+@media (max-width:760px){
+  .sidebar-toggle{width:44px;height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;}
+  .sidebar-toggle::after,.shell[data-nav="open"] .sidebar-toggle::after{content:'';display:block;width:18px;height:12px;
+    background:linear-gradient(currentColor,currentColor) 0 0/100% 1.5px no-repeat,
+               linear-gradient(currentColor,currentColor) 0 50%/100% 1.5px no-repeat,
+               linear-gradient(currentColor,currentColor) 0 100%/100% 1.5px no-repeat;
+    transition:transform .2s ease;}
+  .shell[data-nav="open"] .sidebar-toggle::after{width:16px;height:16px;
+    background:linear-gradient(currentColor,currentColor) center/100% 1.5px no-repeat,
+               linear-gradient(currentColor,currentColor) center/1.5px 100% no-repeat;
+    transform:rotate(45deg);}
+}
 </style>
 </head>
 <body>
