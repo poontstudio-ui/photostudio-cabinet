@@ -13895,7 +13895,7 @@ var PF = (function(){
 
   // =====================================================================
   // Страница пространства v3 — написана заново по песочнице (2026-12-19).
-  // Открывается вместо старой, когда включён флажок: ссылка с ?sp=3 (выключить — ?sp=0).
+  // Основная с 2026-12-19. Старую временно можно вернуть ссылкой с ?sp=0 (обратно — ?sp=3).
   // Вид — свой (классы sp-*), данные и сохранение — общие с кабинетом:
   // hallsDraft, saveHallsNow, hallReadiness, setHallVisible, цели через SV/PSV.
   // Карточки не перерисовываются при открытии и закрытии: тело раскрывается
@@ -13904,9 +13904,9 @@ var PF = (function(){
   var SPV3 = (function(){
     try{
       var m = /[?&]sp=(\d)/.exec(location.search);
-      if(m) localStorage.setItem('spV3', m[1] === '3' ? '1' : '0');
-      return localStorage.getItem('spV3') === '1';
-    }catch(e){ return false; }
+      if(m) localStorage.setItem('spV3', m[1] === '0' ? '0' : '1');
+      return localStorage.getItem('spV3') !== '0';   // новая — по умолчанию; ?sp=0 временно возвращает старую
+    }catch(e){ return true; }
   })();
   var SP_SEG = {};
   var SP = { i:-1, ownLoc:false, mapOn:false, soon:0, pin:0, open:null, t:null, busy:false, again:false, err:'', bad:{}, typeText:null,
