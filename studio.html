@@ -14563,27 +14563,33 @@ var PF = (function(){
   // ---------- открыть и закрыть карточку ----------
   // Заголовок нажатой карточки остаётся на месте: пока карточки выше сворачиваются,
   // страница каждый кадр подстраивает прокрутку под него.
-  function spPin(el){
+  // toTop — плавно подвести шапку к верху экрана (переход по ссылке «Для публикации нужно»).
+  function spPin(el, toTop){
     if(!el) return;
     var pad = innerWidth <= 760 ? 72 : 16, t0 = el.getBoundingClientRect().top;
     var want = t0 < pad ? pad : t0 > innerHeight - 64 ? Math.max(pad, Math.round(innerHeight * .3)) : t0;
-    var end = performance.now() + 520, my = ++SP.pin;
+    var start = performance.now(), dur = toTop ? 460 : 0, from = t0, to = toTop ? pad : want;
+    var end = start + Math.max(520, dur + 120), my = ++SP.pin;
     // Человек сам начал листать — сразу отпускаем страницу, иначе удержание дёргает прокрутку.
     var stop = function(){ if(SP.pin === my) SP.pin++; off(); };
     var off = function(){ ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function(t){ removeEventListener(t, stop, true); }); };
     setTimeout(function(){ ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function(t){ addEventListener(t, stop, { capture:true, passive:true }); }); }, 0);
-    var hold = function(){ if(SP.pin !== my) return; var dy = el.getBoundingClientRect().top - want; if(Math.abs(dy) > .5) window.scrollTo({ top:window.scrollY + dy, behavior:'instant' }); };
+    var hold = function(){
+      if(SP.pin !== my) return;
+      if(dur){ var p = Math.min(1, (performance.now() - start) / dur); p = 1 - Math.pow(1 - p, 3); want = from + (to - from) * p; }
+      var dy = el.getBoundingClientRect().top - want; if(Math.abs(dy) > .5) window.scrollTo({ top:window.scrollY + dy, behavior:'instant' });
+    };
     (function loop(){
       hold();
       if(SP.pin === my && performance.now() < end) requestAnimationFrame(loop);
     })();
-    setTimeout(function(){ hold(); off(); }, 560);
+    setTimeout(function(){ hold(); off(); }, end - start + 40);
   }
-  function spToggle(k, force){
+  function spToggle(k, force, toTop){
     var card = spEl('.sp-card[data-k="' + k + '"]'); if(!card) return;
     var open = force != null ? force : !card.classList.contains('open');
     var h = spH();
-    spPin(card.querySelector('.sp-card-h'));
+    spPin(card.querySelector('.sp-card-h'), toTop && open);
     spAll('.sp-card.open').forEach(function(c){ if(c !== card) spSetOpen(c, false); });
     if(open){
       var body = card.querySelector(':scope > .sp-body-w > .sp-body'), fn = SP_BODY[k];
@@ -14682,7 +14688,7 @@ var PF = (function(){
       if(act === 'fold') return spToggle(a.closest('.sp-card').dataset.k, false);
       if(act === 'go'){
         var k = a.dataset.k, c = hcByKey(k), sub = a.dataset.sub;
-        spToggle(k, true);
+        spToggle(k, true, true);
         // раздел лежит в «Ещё …» карточки — сразу раскрываем и его
         if(c && sub && ((c.more || []).indexOf(sub) >= 0 || c.morePm === sub || (c.moveIds && sub !== k && (c.main || []).indexOf(sub) < 0))){
           var mb = spEl('.sp-card[data-k="' + k + '"] .sp-more:not(.open) > .sp-more-t'); if(mb) spMoreToggle(mb);
