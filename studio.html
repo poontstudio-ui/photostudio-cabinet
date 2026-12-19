@@ -3800,6 +3800,20 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 /* спокойный выбор в переключателях и подписи полей цены — как в песочнице */
 #hpSecs .seg button.on{background:var(--surface-2,var(--surface)) !important;color:var(--text) !important;box-shadow:0 0 0 1px var(--line-strong) !important;font-weight:500;}
 #hpSecs .pm-row-l{color:var(--text);font-size:14px;}
+/* закруглённая линия под карточками, как в песочнице */
+#hpSecs .sc:not(.open):not(.sc-anim){border-radius:12px;}
+/* шапка на телефоне: одна тихая строка */
+@media (max-width:760px){
+  .hp-hd{gap:12px;}
+  .hp-acts{flex-wrap:nowrap;gap:6px;}
+  .hp-pub{flex:1 1 auto;border:0;background:none;padding:0;gap:10px;justify-content:flex-start;}
+  .hp-pub-t small{display:none;}
+  .hp-pub-t b{font-size:14px;font-weight:400;color:var(--text-2);}
+  .hp-pub .pm-sw{order:-1;}
+  .hp-acts .btn{height:34px;font-size:13px;padding:0 12px;}
+  .hp-dots{width:34px;}
+  .hp-menu{top:40px;}
+}
 </style>
 </head>
 <body>
