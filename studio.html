@@ -3818,6 +3818,10 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 .sc.sc-still,.sc.sc-still .sc-x,.sc.sc-still .sc-x::before,.sc.sc-still .sc-x::after{transition:none !important;}
 .sc.sc-anim{position:relative;}
 #hpSecs .sc.sc-closing > .sc-sum{border-bottom:0;margin-bottom:0;}
+/* прокрутку держит сам scAnimate — браузерная «привязка прокрутки» с ним спорила */
+html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
+/* раскрытие: поля появляются сразу вместе с ростом карточки, без пустой паузы */
+#hpSecs .sc-edit{animation:paperIn .18s ease-out backwards;}
 </style>
 </head>
 <body>
@@ -6534,7 +6538,7 @@ var PF = (function(){
     var need = PHOTOS_MIN - photos.length;
     var thumbs = photos.map(function(u, pi){
       return '<div class="ph-thumb" draggable="true" data-pi="'+pi+'">' +
-        '<img src="'+esc(photoUrl(u, 400))+'" alt="">' +
+        '<img src="'+esc(photoUrl(u, 400))+'" alt="" decoding="sync">' +
         (pi === 0 ? '<span class="ph-cover">обложка</span>' : '') +
         '<button class="ph-del" data-url="'+esc(u)+'" type="button" aria-label="Удалить фото">×</button></div>';
     }).join('');
@@ -10370,8 +10374,6 @@ var PF = (function(){
     if(c.pm) return hcPmSum(c.key, h);
     // разделы карточки — каждый своей строкой (список «ключ — значение» сводится в строку сам)
     var html = hcLive(c, h, 'main').map(function(k){ var x = hallSummary(k, h); return /^<dl/.test(x) ? x : '<div>' + x + '</div>'; }).join('');
-    if(c.key === 'cMedia' && (h.photos || []).length)
-      html = '<div class="sc-thumbs">' + h.photos.slice(0, 6).map(function(ph){ return '<img src="' + esc(photoUrl(ph, 200)) + '" alt="" loading="lazy">'; }).join('') + '</div>' + html;
     if(c.key === 'cTime' && secLive('book', h)) html += '<div>' + esc(hcBookSum(h)) + '</div>';
     if(c.key === 'cWay' && secLive('hallLocation', h)) html += '<div>' + hallSummary('hallLocation', h) + '</div>';
     return html;
@@ -10587,7 +10589,7 @@ var PF = (function(){
         ['Описание', clip(h.description, 180), 'нет — пара фраз помогает выбрать пространство'] ]);
       case 'media':
         var ph = h.photos || [];
-        var thumbs = ph.slice(0, 5).map(function(u){ return '<img src="' + esc(photoUrl(u, 400)) + '" alt="" loading="lazy">'; }).join('');
+        var thumbs = ph.slice(0, 5).map(function(u){ return '<img src="' + esc(photoUrl(u, 400)) + '" alt="" decoding="sync">'; }).join('');
         var extra = [h.videoTourUrl ? 'видео-тур' : '', h.tour3dUrl ? '3D-тур' : ''].filter(Boolean).join(', ');
         return (thumbs ? '<div class="sc-thumbs">' + thumbs + '</div>' : '') +
           (ph.length ? esc(ph.length + ' фото') + (ph.length < PHOTOS_MIN ? ' · добавьте ещё ' + (PHOTOS_MIN - ph.length) + ' — нужно минимум ' + PHOTOS_MIN : '') : emptyLine('Нет ни одного фото — без них пространство почти не выбирают')) +
@@ -10716,6 +10718,8 @@ var PF = (function(){
       var ed = h ? c.querySelector(':scope > .sc-edit') : null;
       if(!ed) return;
       var g = ed.cloneNode(true), a = ed.querySelectorAll('input,textarea,select'), b = g.querySelectorAll('input,textarea,select');
+      // скрытые по id кнопки «Отмена»/«Сохранить» без id стали бы видны в призраке — яркая вспышка
+      g.querySelectorAll('#wzCancel,#wzNext').forEach(function(x){ x.remove(); });
       g.querySelectorAll('[id]').forEach(function(x){ x.removeAttribute('id'); });
       g.removeAttribute('data-ed-host');
       for(var i = 0; i < a.length; i++){
@@ -10747,7 +10751,9 @@ var PF = (function(){
       if(g){
         // рамка открытой карточки — сразу, без перехода (иначе она мигает), и плавно гаснет
         card.classList.add('sc-closing', 'sc-chrome', 'sc-still'); card.appendChild(g);
-        g.animate([{ opacity:1 }, { opacity:0 }], { duration:dur * 0.6, easing:'ease-out', fill:'forwards' });
+        // редактор уезжает под край как шторка (карточка обрезает его), и только в конце растворяется
+        g.style.background = 'var(--surface)'; g.style.zIndex = '1';
+        g.animate([{ opacity:1 }, { opacity:1, offset:.5 }, { opacity:0 }], { duration:dur, easing:'ease-in', fill:'forwards' });
         var sum = card.querySelector(':scope > .sc-sum');
         if(sum) sum.animate([{ opacity:0 }, { opacity:0, offset:.35 }, { opacity:1 }], { duration:dur, easing:'ease-out' });
         void card.offsetWidth;
@@ -10841,7 +10847,7 @@ var PF = (function(){
     var r = hallReadiness(h), rate = hallMinRate(h), photo = (h.photos || [])[0];
     var addr = h.lat != null ? [h.city, h.address] : [profileDraft.city, profileDraft.address];
     var am = hallAmenityLabels(h).slice(0, 4);
-    return '<div class="pv-photo">' + (photo ? '<img src="' + esc(photoUrl(photo, 800)) + '" alt="">' + '<span class="pv-cnt">' + (h.photos.length) + ' фото</span>' : '<span>Нет фото</span>') + '</div>' +
+    return '<div class="pv-photo">' + (photo ? '<img src="' + esc(photoUrl(photo, 800)) + '" alt="" decoding="sync">' + '<span class="pv-cnt">' + (h.photos.length) + ' фото</span>' : '<span>Нет фото</span>') + '</div>' +
       '<div class="pv-body"><div class="pv-name">' + esc(h.title || h.name || 'Без названия') + '</div>' +
       '<div class="pv-meta">' + esc([hallTypeLabel(h.hallType), h.capacity ? 'до ' + h.capacity + ' чел.' : '', h.areaM2 ? h.areaM2 + ' м²' : ''].filter(Boolean).join(' · ')) + '</div>' +
       '<div class="pv-meta">' + esc(addr.filter(Boolean).join(', ')) + '</div>' +
@@ -11029,7 +11035,8 @@ var PF = (function(){
       h.areaM2 = area > 0 ? area : null;
       if(typ) h.hallType = typ;
     }
-    box.innerHTML = '<div class="pv-in"><div class="pv-t"><span>Так видит клиент</span><button type="button" class="pv-x" data-pv-close aria-label="Закрыть">×</button></div><div class="pv-card">' + hallPreviewHtml(h) + '</div></div>';
+    var pvHtml = '<div class="pv-in"><div class="pv-t"><span>Так видит клиент</span><button type="button" class="pv-x" data-pv-close aria-label="Закрыть">×</button></div><div class="pv-card">' + hallPreviewHtml(h) + '</div></div>';
+    if(box._pv !== pvHtml){ box._pv = pvHtml; box.innerHTML = pvHtml; }
   }
   var paperPvQueued = false;
   ['input', 'change', 'click'].forEach(function(ev){
