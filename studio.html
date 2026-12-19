@@ -4096,6 +4096,8 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 #spView .sp-pv-card{background:var(--surface);}
 #spView .pv-photo{overflow:hidden;}
 #spView .pv-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
+#spView .sp-hg{margin:0 0 16px 19px;}
+@media (max-width:760px){ #spView .sp-hg{margin-left:0;} }
 </style>
 </head>
 <body>
@@ -14294,8 +14296,9 @@ var PF = (function(){
     var stD = settingsDraft.durationStep || settingsDraft.slotStep || 60, stS = settingsDraft.slotStep || 60;
     var inhDur = DUR_OPTS.filter(function(o){ return o[0] === stD; })[0], inhSt = START_OPTS.filter(function(o){ return o[0] === stS; })[0];
     html += spRow('Режим работы', spSeg('hours', [['studio', 'Как у площадки'], ['own', 'Свои часы']], own ? 'own' : 'studio') +
-        '<div class="sp-hint">Часы площадки: ' + esc(fmtWeek(hoursDraft)) + '</div>' +
-        '<div class="hg-wrap sp-hg"' + (own ? '' : ' hidden') + '></div>', { f:'hours' });
+        '<div class="sp-hint">Часы площадки: ' + esc(fmtWeek(hoursDraft)) + '</div>', { f:'hours' }) +
+      // сетка часов — на всю ширину карточки, в колонке поля ей тесно
+      '<div class="hg-wrap sp-hg"' + (own ? '' : ' hidden') + '></div>';
     var stepsOwn = h.durationStepMin != null || h.slotStepMin != null;
     var more =
       spRow('Удлинять бронь', spSeg('durStep', [['studio', 'Как у площадки · ' + (inhDur ? inhDur[1] : durLabel(stD))]].concat(DUR_OPTS), h.durationStepMin != null ? h.durationStepMin : 'studio'),
