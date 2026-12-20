@@ -248,6 +248,44 @@ var EP = (function(){
     });
     return _promise;
   }
+  // Раскраска «Бумага»: те же тона, что у приложения (--bg, --line, --text-2). Порядок важен —
+  // следующий блок перекрывает предыдущий. Цвет меняем, состав карты — нет.
+  var PAPER = {
+    light: { land:'#ebe6dc', block:'#e7e1d5', park:'#dadac6', water:'#c5ccc9', build:'#ddd5c6', buildLine:'#cdc6b8',
+      road:'#f8f5ee', roadMain:'#fffdf8', roadLine:'#d8d0c1', path:'#d3cbbb', rail:'#c4bcac', border:'#b5ad9d',
+      text:'#6a655c', textMain:'#3a3732', halo:'#f4f0e8', icon:'#a59c8c', iconIn:'#f4f0e8' },
+    dark: { land:'#1a1917', block:'#1d1b19', park:'#20231c', water:'#10171a', build:'#272521', buildLine:'#34312c',
+      road:'#37342f', roadMain:'#4b463e', roadLine:'#171614', path:'#34312c', rail:'#3b3832', border:'#57524a',
+      text:'#a19b90', textMain:'#d6d0c4', halo:'#161513', icon:'#686258', iconIn:'#161513' },
+  };
+  function paperStyle(theme){
+    var c = PAPER[theme === 'dark' ? 'dark' : 'light'], out = [];
+    function add(any, elements, color, more){
+      var b = { stylers: [Object.assign({ color: color }, more || {})] };
+      if(any) b.tags = Array.isArray(any) ? { any: any } : any;
+      if(elements) b.elements = elements;
+      out.push(b);
+    }
+    add(['landscape', 'admin'], 'geometry.fill', c.land);
+    add(['urban_area'], 'geometry.fill', c.block);
+    add(['vegetation', 'park', 'national_park', 'cemetery', 'sports_ground'], 'geometry.fill', c.park);
+    add(['water', 'bathymetry'], 'geometry.fill', c.water);
+    add(['building'], 'geometry.fill', c.build);
+    add(['building', 'fence'], 'geometry.outline', c.buildLine);
+    add(['road'], 'geometry.fill', c.road);
+    add(['road'], 'geometry.outline', c.roadLine);
+    add(['road_1', 'road_2', 'road_3'], 'geometry.fill', c.roadMain);
+    add(['path', 'crosswalk', 'underpass'], 'geometry.fill', c.path);
+    add(['road_marking'], 'geometry', c.roadLine);
+    add(['transit_line', 'transit_schema'], 'geometry', c.rail);
+    add({ any: ['country', 'region'] }, 'geometry.outline', c.border);
+    add(null, 'label.text.fill', c.text);
+    add(null, 'label.text.outline', c.halo);
+    add(['admin'], 'label.text.fill', c.textMain);
+    out.push({ tags: { any: ['poi', 'transit_location', 'address', 'traffic_light', 'entrance'] }, elements: 'label.icon',
+      stylers: [{ color: c.icon, 'secondary-color': c.iconIn, 'tertiary-color': c.iconIn }] });
+    return out;
+  }
   function baseMap(api, el, location, opts){
     var y = api.y;
     var map = new y.YMap(el, Object.assign({
@@ -255,7 +293,7 @@ var EP = (function(){
       // Колесо мыши листает страницу, а не масштабирует карту — как и раньше.
       behaviors: ['drag', 'pinchZoom', 'dblClick'],
     }, opts || {}));
-    var scheme = new y.YMapDefaultSchemeLayer({ theme: curTheme() });
+    var scheme = new y.YMapDefaultSchemeLayer({ theme: curTheme(), customization: paperStyle(curTheme()) });
     map.addChild(scheme);
     map.addChild(new y.YMapDefaultFeaturesLayer({}));
     var controls = new y.YMapControls({ position: 'right' });
@@ -268,7 +306,7 @@ var EP = (function(){
   window.addEventListener('poont-theme', function(e){
     _theme = e.detail && e.detail.theme || curTheme();
     _layers = _layers.filter(function(l){ return l.el.isConnected; });
-    _layers.forEach(function(l){ try{ l.scheme.update({ theme: _theme }); }catch(err){} });
+    _layers.forEach(function(l){ try{ l.scheme.update({ theme: _theme, customization: paperStyle(_theme) }); }catch(err){} });
   });
   // Карта одной точки: красная метка, масштаб улицы.
   function studio(key, el, p){
@@ -419,7 +457,7 @@ var EP = (function(){
       };
     });
   }
-  window.PMaps = { load: load, studio: studio, catalog: catalog, picker: picker };
+  window.PMaps = { load: load, studio: studio, catalog: catalog, picker: picker, paperStyle: paperStyle };
 })();
 /* MP:END */
 </script>
@@ -2412,8 +2450,12 @@ var EP = (function(){
 .pmap-cluster{transform:translate(-50%,-50%);min-width:40px;height:40px;padding:0 10px;border-radius:999px;display:flex;align-items:center;justify-content:center;
   background:var(--accent,#0a72ef);color:var(--on-solid,#fff);font:700 15px/1 var(--f,sans-serif);cursor:pointer;
   box-shadow:0 0 0 4px rgba(10,114,239,.25),0 2px 8px rgba(0,0,0,.3);}
-/* «Открыть Яндекс Карты» (необязательный промо-блок; обязательные © и «Условия использования» не трогаем). */
+/* «Открыть Яндекс Карты» скрыта по решению владельца (2026-12-17). Условия Яндекса требуют её показывать
+   (yandex.ru/dev/commercial/doc/ru, п. 3): придёт претензия — убрать эту строку. © и логотип не трогаем. */
 .ymaps3--controls_bottom.ymaps3--controls_left{display:none!important;}
+.ymaps3--controls_right .ymaps3--control__background,.ymaps3--controls_right .ymaps3--control-button{background-color:var(--raised,#fff);color:var(--text,#000);}
+.ymaps3--controls_right .ymaps3--control__background{border-radius:10px;box-shadow:0 0 0 1px var(--line-strong,#ccc);}
+:root[data-theme="dark"] .ymaps3--controls_right .ymaps3--control-button>*{filter:invert(1) brightness(1.3);}   /* «+» и «−» — тёмная картинка */
 /* MP:END */
 /* PAPER:BEGIN — оформление «Бумага» (design_handoff_poont_cabinet, v4).
    Этап 1: токены обеих тем, шрифты, базовые контролы, каркас.
