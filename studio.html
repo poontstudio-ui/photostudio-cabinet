@@ -5416,7 +5416,12 @@ var PF = (function(){
       body: body ? JSON.stringify(body) : undefined
     }).then(function(r){
       return r.json().catch(function(){ return null; }).then(function(d){
-        if(!r.ok){ var e = new Error((d && d.error) || ('Ошибка ' + r.status)); e.status = r.status; throw e; }
+        if(!r.ok){
+          // Бронь изменилась, пока экран её показывал (перенесли, отменили, подтвердили
+          // с другого устройства) — перечитываем, чтобы следующее действие шло по свежей.
+          if(r.status === 409 && d && d.stale) setTimeout(function(){ load().then(qbSyncGrid).catch(function(){}); }, 0);
+          var e = new Error((d && d.error) || ('Ошибка ' + r.status)); e.status = r.status; throw e;
+        }
         return d;
       });
     });
@@ -7823,7 +7828,8 @@ var PF = (function(){
   // Отправка закрытия. body уже собран вызывающим: из окна — с суммой и
   // оценкой, из списка — пустой («всё как договаривались»).
   function bcSend(b, body){
-    return api('POST', '/admin/bookings/' + b.id + '/close', body)
+    // version — какую бронь видел экран; если её уже изменили, сервер ответит 409.
+    return api('POST', '/admin/bookings/' + b.id + '/close', Object.assign({}, body || {}, { version: b.version }))
       .then(function(){ return load(); })
       .then(qbSyncGrid);
   }
@@ -7855,7 +7861,7 @@ var PF = (function(){
     var b = BC.booking; if(!b) return;
     var bar = $('bcNoShow').parentNode;
     bar.querySelectorAll('button').forEach(function(x){ x.disabled = true; });
-    api('POST', '/admin/bookings/' + b.id + '/no-show')
+    api('POST', '/admin/bookings/' + b.id + '/no-show', { version: b.version })
       .then(load).then(qbSyncGrid).then(bcClose)
       .catch(function(e){
         bar.querySelectorAll('button').forEach(function(x){ x.disabled = false; });
@@ -7925,7 +7931,7 @@ var PF = (function(){
               var url = a.p === 'cancel'
                 ? '/bookings/' + b.id + '/cancel'
                 : '/admin/bookings/' + b.id + '/' + a.p;
-              api('POST', url, by ? { by: by } : undefined).then(function(){ if(BK_TOAST[a.p]) pmToast(BK_TOAST[a.p]); return load(); }).then(qbSyncGrid).catch(function(e){
+              api('POST', url, Object.assign(by ? { by: by } : {}, { version: b.version })).then(function(){ if(BK_TOAST[a.p]) pmToast(BK_TOAST[a.p]); return load(); }).then(qbSyncGrid).catch(function(e){
                 renderBookings(lastBookings);
                 flash($('clearNote'), e.message);
               });
@@ -8165,7 +8171,7 @@ var PF = (function(){
           btn.addEventListener('click', function(){
             var bs = card.querySelectorAll('button');
             bs.forEach(function(x){ x.disabled = true; });
-            api('POST', '/admin/bookings/' + b.id + '/' + btn.dataset.a).then(function(){
+            api('POST', '/admin/bookings/' + b.id + '/' + btn.dataset.a, { version: b.version }).then(function(){
               pmToast(BK_TOAST[btn.dataset.a]);
               return load().then(qbSyncGrid);
             }).catch(function(e){ bs.forEach(function(x){ x.disabled = false; }); flash(card.querySelector('.note'), e.message); });
@@ -8591,7 +8597,7 @@ var PF = (function(){
         if(a.p === 'close'){ qbCloseDetail(); return bcOpen(b); }
         var fire = function(by){
           var url = a.p === 'cancel' ? '/bookings/' + b.id + '/cancel' : '/admin/bookings/' + b.id + '/' + a.p;
-          api('POST', url, by ? { by: by } : undefined).then(function(){
+          api('POST', url, Object.assign(by ? { by: by } : {}, { version: b.version })).then(function(){
             qbCloseDetail();
             if(BK_TOAST[a.p]) pmToast(BK_TOAST[a.p]);
             return load().then(qbSyncGrid);
@@ -8918,6 +8924,7 @@ var PF = (function(){
     opts = opts || {};
     QB.reschedule = {
       id: booking.id,
+      version: booking.version,
       hallId: hallId,
       hallName: (QB.halls.find(function(h){ return h.id === hallId; }) || {}).name || '',
       name: booking.name || 'бронь',
@@ -8956,7 +8963,7 @@ var PF = (function(){
   function qbConfirmReschedule(){
     if(!qbSelectionValid()) return;
     var id = QB.reschedule.id;
-    var payload = { date: QB.date, start: QB.sel.start*QB.slotMin, end: QB.sel.end*QB.slotMin };
+    var payload = { date: QB.date, start: QB.sel.start*QB.slotMin, end: QB.sel.end*QB.slotMin, version: QB.reschedule.version };
     var btn = $('qbNext'); btn.disabled = true; btn.textContent = 'Переносим…';
     api('POST', '/bookings/' + id + '/reschedule', payload).then(function(){
       pmToast('Бронь перенесена');
