@@ -11110,7 +11110,22 @@ var PF = (function(){
       '<div class="sc-sum">' + summary + '</div>' +
       (open ? '<div class="sc-edit" data-ed-host></div>' : '') + '</div>';
   }
-  function parkEditor(){ $('edPark').appendChild($('edSlot')); }
+  function parkEditor(){
+    // Уходит из карточки «Площадки»/«Правил брони»: на время сворачивания оставляем
+    // в ней копию, иначе тело схлопывается мгновенно — рывок.
+    var slot = $('edSlot'), ed = slot.parentNode;
+    if(ed && ed.classList && ed.classList.contains('sc-edit') && ed.closest('.st-c')) scGhost(ed, slot);
+    $('edPark').appendChild(slot);
+  }
+  function scGhost(ed, slot){
+    var gh = slot.cloneNode(true);
+    gh.removeAttribute('id'); gh.querySelectorAll('#wzCancel,#wzNext').forEach(function(y){ y.remove(); });
+    gh.querySelectorAll('[id]').forEach(function(y){ y.removeAttribute('id'); });
+    gh.querySelectorAll('input,textarea,select').forEach(function(y){ y.removeAttribute('name'); });
+    gh.inert = true; gh.setAttribute('aria-hidden', 'true'); gh.classList.add('sc-ghost');
+    ed.appendChild(gh);
+    setTimeout(function(){ var c = ed.closest('.st-c'); if(gh.parentNode && !(c && c.classList.contains('open'))) gh.remove(); }, 420);
+  }
   function edOpen(scope, key){
     if(scope === 'hall'){
       var want = key, hc = hcByKey(HC_OF[key] || key);
@@ -12166,16 +12181,7 @@ var PF = (function(){
       var h = c.querySelector('.sc-h'), xb = c.querySelector('.sc-x'), ed = c.querySelector('.sc-edit');
       if(open){ c.removeAttribute('data-sc-edit'); xb.removeAttribute('data-sc-edit'); h.setAttribute('data-sc-close', ''); xb.setAttribute('data-sc-close', ''); xb.setAttribute('aria-label', 'Свернуть'); ed.setAttribute('data-ed-host', ''); }
       else { c.setAttribute('data-sc-edit', s.key); xb.setAttribute('data-sc-edit', s.key); h.removeAttribute('data-sc-close'); xb.removeAttribute('data-sc-close'); xb.setAttribute('aria-label', 'Изменить'); ed.removeAttribute('data-ed-host'); }
-      if(was && !open && ed.contains($('edSlot'))){
-        // закрывается: редактор уходит, а на время сворачивания остаётся его копия
-        var gh = $('edSlot').cloneNode(true);
-        gh.removeAttribute('id'); gh.querySelectorAll('#wzCancel,#wzNext').forEach(function(y){ y.remove(); });
-        gh.querySelectorAll('[id]').forEach(function(y){ y.removeAttribute('id'); });
-        gh.querySelectorAll('input,textarea,select').forEach(function(y){ y.removeAttribute('name'); });
-        gh.inert = true; gh.setAttribute('aria-hidden', 'true');
-        parkEditor(); ed.innerHTML = ''; ed.appendChild(gh);
-        setTimeout(function(){ if(!c.classList.contains('open') && gh.parentNode) gh.remove(); }, 420);
-      }
+      if(was && !open && ed.contains($('edSlot'))) parkEditor();   // копия остаётся на время сворачивания
       if(open && !ed.contains($('edSlot'))){ ed.innerHTML = ''; ed.appendChild($('edSlot')); }
     });
   }
