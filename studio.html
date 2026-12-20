@@ -1372,8 +1372,8 @@ var EP = (function(){
   .sc-edit{border-top:none;animation:scIn .22s ease-out;}
   @keyframes scIn{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:none;}}
   .fr{display:grid;grid-template-columns:160px minmax(0,1fr);gap:6px 20px;padding:12px 0;border-top:1px solid var(--line);align-items:start;}
-  #wzBody > .fr:first-child,#wzBody > div:first-child > .fr:first-child{border-top:none;}
-  #wzBody > .fr:first-child{padding-top:0;}
+  :is(#wzBody,.st-c .wz-body) > .fr:first-child,:is(#wzBody,.st-c .wz-body) > div:first-child > .fr:first-child{border-top:none;}
+  :is(#wzBody,.st-c .wz-body) > .fr:first-child{padding-top:0;}
   .fr[hidden]{display:none;}
   .fr-l{font-size:var(--fs-sm);color:var(--text-2);padding-top:9px;display:flex;flex-direction:column;gap:2px;}
   .fr-l label{color:inherit;cursor:pointer;}
@@ -1453,7 +1453,7 @@ var EP = (function(){
   .eq-step button{width:30px;height:30px;border:none;background:var(--surface);color:var(--accent-dark);font-size:16px;cursor:pointer;touch-action:manipulation;}
   .eq-step button:hover{background:var(--accent-bg);}
   .eq-step button:disabled{color:var(--text-3);cursor:default;background:var(--surface);}
-  #wzBody .eq-step input,.eq-step input{width:42px;height:30px;padding:0;border:none;border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:0;
+  :is(#wzBody,.st-c .wz-body) .eq-step input,.eq-step input{width:42px;height:30px;padding:0;border:none;border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:0;
     text-align:center;font:inherit;font-size:var(--fs-sm);font-variant-numeric:tabular-nums;color:var(--text);background:var(--surface);-moz-appearance:textfield;}
   .eq-step input::-webkit-outer-spin-button,.eq-step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
   .eq-step-ph{width:104px;}
@@ -1698,11 +1698,11 @@ var EP = (function(){
   .fr-more{margin-top:10px;}
   .fr-more[hidden]{display:none;}
   .fr-err{color:var(--red);font-size:var(--fs-sm);margin-top:6px;}
-  .fr-in.invalid,#wzBody input.num.invalid,#wzBody select.invalid{border-color:var(--red);box-shadow:0 0 0 3px var(--red-bg);}
+  .fr-in.invalid,:is(#wzBody,.st-c .wz-body) input.num.invalid,:is(#wzBody,.st-c .wz-body) select.invalid{border-color:var(--red);box-shadow:0 0 0 3px var(--red-bg);}
   .fr-seg.invalid{outline:2px solid var(--red);outline-offset:2px;border-radius:var(--r-sm);}
   /* остатки прежних полей внутри редактора — в том же виде, что и .fr-in */
-  #wzBody input.num{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:7px 10px;font:inherit;font-size:var(--fs-md);color:var(--text);}
-  #wzBody input.num:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-bg);}
+  :is(#wzBody,.st-c .wz-body) input.num{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:7px 10px;font:inherit;font-size:var(--fs-md);color:var(--text);}
+  :is(#wzBody,.st-c .wz-body) input.num:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-bg);}
   .sc-edit .bk-tier:first-child{border-top:none;padding-top:0;}
   .sc-edit .bk-prev{margin-top:4px;}
   #wzHoursWrap .fr{padding:5px 0;border-top:none;}
@@ -2613,19 +2613,19 @@ a:hover{text-decoration-color:var(--text);}
 /* ---------- поля: «бумажные», только нижняя линия ----------
    Широко: любое текстовое поле в контенте, окнах и шторках. Компактные поля
    внутри сеток и степперов (их видно по соседям) остаются как были. */
-:is(.content,.modal-box,.sv-bar,#wzBody) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),textarea,select):not(:where(.eq-step *,.pg-bar *,.hours-day *,.pm-ex *,.pg *)){
+:is(.content,.modal-box,.sv-bar,:is(#wzBody,.st-c .wz-body)) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),textarea,select):not(:where(.eq-step *,.pg-bar *,.hours-day *,.pm-ex *,.pg *)){
   background-color:transparent;border:0;border-bottom:1px solid var(--line-strong);border-radius:0;
   min-height:48px;padding:0 2px;font-family:var(--f);font-size:16px;color:var(--text);box-shadow:none;
   transition:border-color .2s;}
-:is(.content,.modal-box,#wzBody) textarea:not(:where(.pg *)){padding:12px 2px;line-height:1.5;min-height:96px;}
-:is(.content,.modal-box,#wzBody) select:not(:where(.pg-bar *,.hours-day *,.pm-ex *,.pg *)){padding-right:22px;cursor:pointer;-webkit-appearance:none;appearance:none;
+:is(.content,.modal-box,:is(#wzBody,.st-c .wz-body)) textarea:not(:where(.pg *)){padding:12px 2px;line-height:1.5;min-height:96px;}
+:is(.content,.modal-box,:is(#wzBody,.st-c .wz-body)) select:not(:where(.pg-bar *,.hours-day *,.pm-ex *,.pg *)){padding-right:22px;cursor:pointer;-webkit-appearance:none;appearance:none;
   background-image:linear-gradient(45deg,transparent 50%,var(--text-3) 50%),linear-gradient(135deg,var(--text-3) 50%,transparent 50%);
   background-position:calc(100% - 9px) 52%,calc(100% - 4px) 52%;background-size:5px 5px;background-repeat:no-repeat;}
-:is(.content,.modal-box,.sv-bar,#wzBody) :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not(:where(.eq-step *,.pg-bar *,.hours-day *,.pm-ex *,.pg *)):focus{
+:is(.content,.modal-box,.sv-bar,:is(#wzBody,.st-c .wz-body)) :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not(:where(.eq-step *,.pg-bar *,.hours-day *,.pm-ex *,.pg *)):focus{
   background-color:transparent;border-color:transparent;border-bottom-color:var(--accent);box-shadow:none;outline:none;}
-:is(.content,.modal-box,#wzBody) :is(input,textarea,select):is(.invalid,.bad,[aria-invalid="true"]):not([type=checkbox]){
+:is(.content,.modal-box,:is(#wzBody,.st-c .wz-body)) :is(input,textarea,select):is(.invalid,.bad,[aria-invalid="true"]):not([type=checkbox]){
   border-color:transparent;border-bottom-color:var(--red);box-shadow:none;outline:none;}
-:is(.content,.modal-box,#wzBody) :is(input,textarea)::placeholder{color:var(--text-3);}
+:is(.content,.modal-box,:is(#wzBody,.st-c .wz-body)) :is(input,textarea)::placeholder{color:var(--text-3);}
 .fr-unit,.unitwrap{gap:8px;}
 .unitwrap .u,.fr-unit span{font-family:var(--f-mono);font-size:12px;color:var(--text-3);}
 
@@ -3753,7 +3753,7 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 #hpSecs .eq-step button:last-child{border-radius:0 10px 10px 0;}
 #hpSecs .eq-step button:hover{background:var(--hover);color:var(--text);}
 #hpSecs .eq-step button:disabled{color:var(--text-3);background:transparent;}
-#hpSecs .eq-step input,#wzBody #hpSecs .eq-step input{width:56px;height:44px;border:1px solid var(--line-strong);border-left:0;border-right:0;border-radius:0;
+#hpSecs .eq-step input,:is(#wzBody,.st-c .wz-body) #hpSecs .eq-step input{width:56px;height:44px;border:1px solid var(--line-strong);border-left:0;border-right:0;border-radius:0;
   background:transparent;font-family:var(--f-mono);font-size:15px;text-align:center;}
 #hpSecs .eq-step-ph{width:144px;}
 /* плашки «+ добавить» — той же формы, что плашки «отметить», только пунктиром */
@@ -3765,7 +3765,7 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 @media (max-width:760px){
   #hpSecs .pm-solo .pm-row,#hpSecs .hc-more-b .fr,#hpSecs .hc-more-b .pm-solo .pm-row,#hpSecs .pm-opt-b .pm-row{grid-template-columns:minmax(0,1fr);gap:6px;padding:18px 0;}
   #hpSecs .hc-more-t,#hpSecs .pm-xm-h{grid-template-columns:minmax(0,1fr) 32px;}
-  #hpSecs .eq-step input,#wzBody #hpSecs .eq-step input{width:44px;}
+  #hpSecs .eq-step input,:is(#wzBody,.st-c .wz-body) #hpSecs .eq-step input{width:44px;}
   #hpSecs select.seg-sel{width:100%;}
   /* на телефоне пометка («нужно для публикации») — строкой под названием, чтобы название не ломалось */
   #hpSecs .sc-h{flex-wrap:wrap;row-gap:2px;}
@@ -4242,11 +4242,11 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
   background:var(--bg,transparent) !important;font-size:14px !important;line-height:1.4 !important;box-shadow:none !important;}
 :is(#stSecs,#bkSecs) .sc-edit textarea{height:auto !important;padding:9px 12px !important;line-height:1.5 !important;}
 :is(#stSecs,#bkSecs) .sc-edit :is(input,textarea):focus{border-color:var(--text) !important;}
-:is(#stSecs,#bkSecs) #wzFoot{background:transparent;padding:14px 0 0;margin-top:4px;gap:12px;border-top:1px solid var(--line);}
-:is(#stSecs,#bkSecs) #wzFoot .wz-auto{font-size:12px;color:var(--text-3);}
-:is(#stSecs,#bkSecs) #wzFoot .wz-fold{height:32px;min-height:0;padding:0 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);
+:is(#stSecs,#bkSecs) .wz-foot{background:transparent;padding:14px 0 0;margin-top:4px;gap:12px;border-top:1px solid var(--line);}
+:is(#stSecs,#bkSecs) .wz-foot .wz-auto{font-size:12px;color:var(--text-3);}
+:is(#stSecs,#bkSecs) .wz-foot .wz-fold{height:32px;min-height:0;padding:0 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);
   color:var(--text);font-size:12px;font-weight:500;line-height:1;}
-:is(#stSecs,#bkSecs) #wzFoot .wz-fold:hover{border-color:var(--text-3);}
+:is(#stSecs,#bkSecs) .wz-foot .wz-fold:hover{border-color:var(--text-3);}
 @media (max-width:760px){
   :is(#stSecs,#bkSecs) .st-c .sc-edit{padding:0 16px 18px;}
   :is(#stSecs,#bkSecs) .sc-edit .fr{grid-template-columns:minmax(0,1fr);gap:6px;padding:14px 0;}
@@ -11110,22 +11110,7 @@ var PF = (function(){
       '<div class="sc-sum">' + summary + '</div>' +
       (open ? '<div class="sc-edit" data-ed-host></div>' : '') + '</div>';
   }
-  function parkEditor(){
-    // Уходит из карточки «Площадки»/«Правил брони»: на время сворачивания оставляем
-    // в ней копию, иначе тело схлопывается мгновенно — рывок.
-    var slot = $('edSlot'), ed = slot.parentNode;
-    if(ed && ed.classList && ed.classList.contains('sc-edit') && ed.closest('.st-c')) scGhost(ed, slot);
-    $('edPark').appendChild(slot);
-  }
-  function scGhost(ed, slot){
-    var gh = slot.cloneNode(true);
-    gh.removeAttribute('id'); gh.querySelectorAll('#wzCancel,#wzNext').forEach(function(y){ y.remove(); });
-    gh.querySelectorAll('[id]').forEach(function(y){ y.removeAttribute('id'); });
-    gh.querySelectorAll('input,textarea,select').forEach(function(y){ y.removeAttribute('name'); });
-    gh.inert = true; gh.setAttribute('aria-hidden', 'true'); gh.classList.add('sc-ghost');
-    ed.appendChild(gh);
-    setTimeout(function(){ var c = ed.closest('.st-c'); if(gh.parentNode && !(c && c.classList.contains('open'))) gh.remove(); }, 420);
-  }
+  function parkEditor(){ edSlotIds(); $('edPark').appendChild($('edSlot')); }
   function edOpen(scope, key){
     if(scope === 'hall'){
       var want = key, hc = hcByKey(HC_OF[key] || key);
@@ -11137,6 +11122,12 @@ var PF = (function(){
       }
     }
     if(ED.key) paperLeave();
+    if(scope === 'studio' || scope === 'booking'){
+      ED = { key:key, scope:scope, snap:paperSnap(scope) };
+      WZ.section = key;
+      cpOpen(scope, key);
+      return;
+    }
     ED = { key:key, scope:scope, snap:{
       hall: scope === 'hall' ? clone(wzHall()) : null,
       amen: clone(amenitiesDraft), prof: clone(profileDraft), hours: clone(hoursDraft), wifi: clone(wifiDraft) } };
@@ -11158,8 +11149,6 @@ var PF = (function(){
   // Аккордеон: анимируются все карточки, у которых изменилась высота; у закрывающейся
   // остаётся «призрак» — копия редактора, которая гаснет, пока высота уходит.
   function scAnimate(key, fn){
-    var stc = key && [].filter.call(document.querySelectorAll('.st-c[data-sec="' + key + '"]'), function(c){ return c.offsetParent; })[0];
-    if(stc){ stPin(stc.querySelector('.sc-h')); fn(); paperEnhance(); return; }
     function ck(c){ return (c.parentNode.id || '') + '/' + c.dataset.sec; }
     var hs = {}, ms = {}, gh = {};
     // Заголовок карточки, которую открывают или закрывают, не должен уезжать:
@@ -11239,7 +11228,8 @@ var PF = (function(){
     ED = { key:null, scope:null, snap:null };
     WZ.section = null;
     PG.i = -1; PG.code = null;
-    scAnimate(key, function(){ parkEditor(); renderScope(scope); });
+    if(scope === 'studio' || scope === 'booking'){ cpClose(scope, key); renderScope(scope); }
+    else scAnimate(key, function(){ parkEditor(); renderScope(scope); });
     renderLaunch();
     var btn = key && document.querySelector('.sc[data-sec="' + key + '"] [data-sc-edit]');
     if(btn) btn.focus({ preventScroll:true });   // фокус возвращается туда, откуда открывали
@@ -11736,14 +11726,16 @@ var PF = (function(){
       amen: clone(amenitiesDraft), prof: clone(profileDraft), hours: clone(hoursDraft), wifi: clone(wifiDraft) };
   }
   function paperRerender(scope){
-    var a = document.activeElement, keep = a && $('edSlot').contains(a), ss = null, se = null;
+    var a = document.activeElement, wb = $('wzBody'), keep = a && wb && wb.contains(a), ss = null, se = null;
     try{ ss = a.selectionStart; se = a.selectionEnd; }catch(e){}
     PS.quiet = true;
     try{
       renderScope(scope); if(scope === 'hall') renderHalls();
       // Перерисовка после сохранения — не открытие: анимации раскрытия (проявление
       // редактора, рамка, поворот «×») сразу доводим до конца, иначе карточка мерцает.
-      ['#hpSecs', '#stSecs', '#bkSecs', '#hpReady', '#hpPrev', '#hallsGrid'].forEach(function(sel){
+      // «Площадку» и «Правила брони» не трогаем: их карточки не перерисовываются, и
+      // досрочное завершение оборвало бы сворачивание (сохранение при закрытии) рывком.
+      ['#hpSecs', '#hpReady', '#hpPrev', '#hallsGrid'].forEach(function(sel){
         var el = document.querySelector(sel);
         if(el && el.getAnimations) el.getAnimations({ subtree:true }).forEach(function(a){ try{ a.finish(); }catch(e){} });
       });
@@ -11830,7 +11822,9 @@ var PF = (function(){
   document.addEventListener('visibilitychange', function(){ if(document.hidden) paperFlush(); });
   window.addEventListener('beforeunload', function(e){ if(paperPending()){ paperFlush(); e.preventDefault(); e.returnValue = ''; } });
   (function(){
-    var slot = $('edSlot');
+    // Слушаем весь документ: поля открытого раздела — в #wzBody, где бы он ни был
+    // (общий редактор или тело открытой карточки «Площадки»/«Правил брони»).
+    var inBody = function(e){ return e.target.closest && e.target.closest('#wzBody'); };
     // Поля с подсказками-списками (тип, адрес) и телефон — только по уходу из поля:
     // недопечатанное не должно сохраняться.
     function typedNow(t){
@@ -11839,11 +11833,11 @@ var PF = (function(){
       if(t.tagName !== 'INPUT' || (ty !== 'text' && ty !== 'number')) return false;
       return !(t.parentNode && t.parentNode.querySelector('.addr-suggest'));
     }
-    slot.addEventListener('change', function(e){ if(!PS.quiet && ED.key) paperSchedule(250); });
-    slot.addEventListener('input', function(e){ if(!PS.quiet && ED.key && typedNow(e.target)) paperSchedule(1200); });
-    slot.addEventListener('click', function(e){
+    document.addEventListener('change', function(e){ if(!PS.quiet && ED.key && inBody(e)) paperSchedule(250); });
+    document.addEventListener('input', function(e){ if(!PS.quiet && ED.key && inBody(e) && typedNow(e.target)) paperSchedule(1200); });
+    document.addEventListener('click', function(e){
       var b = e.target.closest && e.target.closest('button');
-      if(!ED.key || !b || b.closest('#wzFoot')) return;
+      if(!ED.key || !b || !inBody(e)) return;
       paperSchedule(400);
     });
   })();
@@ -11912,7 +11906,7 @@ var PF = (function(){
       el.tagName.toLowerCase() + attr;
   }
   function paperFinishAnims(){
-    ['#hpSecs', '#stSecs', '#bkSecs', '#hpReady', '#hpPrev', '#hallsGrid', '#sec-equip', '#sec-team'].forEach(function(sel){
+    ['#hpSecs', '#hpReady', '#hpPrev', '#hallsGrid', '#sec-equip', '#sec-team'].forEach(function(sel){
       var el = document.querySelector(sel);
       if(el && el.getAnimations) el.getAnimations({ subtree:true }).forEach(function(a){ try{ a.finish(); }catch(e){} });
     });
@@ -12160,7 +12154,6 @@ var PF = (function(){
   function scLiveRender(box, scope, items){
     var sig = items.map(function(x){ return (x.grp || '') + '/' + x.sec.key; }).join(',');
     if(box.dataset.keys !== sig){
-      if(ED.scope === scope) parkEditor();
       var html = '', g = null;
       items.forEach(function(x){
         if(x.grp && x.grp !== g){ g = x.grp; html += '<div class="sc-group">' + esc(g) + '</div>'; }
@@ -12176,14 +12169,52 @@ var PF = (function(){
       var ch = c.querySelector('.st-chip'), sm = c.querySelector('.sc-sum');
       if(ch._v !== chip){ ch._v = chip; ch.innerHTML = chip; }
       if(sm._v !== sum){ sm._v = sum; sm.innerHTML = sum; }
-      var was = c.classList.contains('open');
-      c.classList.toggle('open', open);
-      var h = c.querySelector('.sc-h'), xb = c.querySelector('.sc-x'), ed = c.querySelector('.sc-edit');
-      if(open){ c.removeAttribute('data-sc-edit'); xb.removeAttribute('data-sc-edit'); h.setAttribute('data-sc-close', ''); xb.setAttribute('data-sc-close', ''); xb.setAttribute('aria-label', 'Свернуть'); ed.setAttribute('data-ed-host', ''); }
-      else { c.setAttribute('data-sc-edit', s.key); xb.setAttribute('data-sc-edit', s.key); h.removeAttribute('data-sc-close'); xb.removeAttribute('data-sc-close'); xb.setAttribute('aria-label', 'Изменить'); ed.removeAttribute('data-ed-host'); }
-      if(was && !open && ed.contains($('edSlot'))) parkEditor();   // копия остаётся на время сворачивания
-      if(open && !ed.contains($('edSlot'))){ ed.innerHTML = ''; ed.appendChild($('edSlot')); }
+      cpMark(c, s.key, open);
     });
+  }
+  // ---------- карточки «Площадки» и «Правил брони» — как на странице пространства ----------
+  // У каждой карточки своё тело: при открытии форма рисуется в неё заново, при закрытии
+  // остаётся на месте, пока карточка сворачивается, и потом убирается (spToggle/spSetOpen).
+  // Рендеры и сохранялки разделов (WZ_RENDERERS/WZ_SAVERS) пишут в #wzBody и #wzNote —
+  // эти id получает тело открытой карточки; у общего редактора (#edSlot) они на это время сняты.
+  var SLOT_BODY = $('wzBody'), SLOT_NOTE = $('wzNote');
+  function edLiveIds(body, note){
+    var cb = document.getElementById('wzBody'), cn = document.getElementById('wzNote');
+    if(cb && cb !== body) cb.removeAttribute('id');
+    if(cn && cn !== note) cn.removeAttribute('id');
+    body.id = 'wzBody'; note.id = 'wzNote';
+  }
+  function edSlotIds(){ if(SLOT_BODY) edLiveIds(SLOT_BODY, SLOT_NOTE); }
+  function cpBox(scope){ return $(scope === 'booking' ? 'bkSecs' : 'stSecs'); }
+  function cpCard(scope, key){ var b = cpBox(scope); return b && b.querySelector('.st-c[data-sec="' + key + '"]'); }
+  function cpMark(c, key, open){
+    c.classList.toggle('open', open);
+    var h = c.querySelector('.sc-h'), xb = c.querySelector('.sc-x');
+    if(open){ c.removeAttribute('data-sc-edit'); xb.removeAttribute('data-sc-edit'); h.setAttribute('data-sc-close', ''); xb.setAttribute('data-sc-close', ''); xb.setAttribute('aria-label', 'Свернуть'); }
+    else { c.setAttribute('data-sc-edit', key); xb.setAttribute('data-sc-edit', key); h.removeAttribute('data-sc-close'); xb.removeAttribute('data-sc-close'); xb.setAttribute('aria-label', 'Изменить'); }
+    h.setAttribute('aria-expanded', open);
+  }
+  function cpOpen(scope, key){
+    var c = cpCard(scope, key); if(!c){ renderScope(scope); c = cpCard(scope, key); if(!c) return; }
+    stPin(c.querySelector('.sc-h'));
+    var ed = c.querySelector('.sc-edit');
+    clearTimeout(ed._clr); ed.inert = false;
+    ed.innerHTML = '<div class="wz-body fld"></div>' +
+      '<div class="wz-foot"><span class="wz-note"></span><span class="wz-auto">Сохраняется само</span>' +
+      '<button class="btn ghost small wz-fold" type="button" data-sc-close>Свернуть</button></div>';
+    edLiveIds(ed.querySelector('.wz-body'), ed.querySelector('.wz-note'));
+    WZ_RENDERERS[key]();
+    paperEnhance();
+    renderScope(scope);   // сводки, пометки и «открыто» у этой карточки
+  }
+  function cpClose(scope, key){
+    var c = key && cpCard(scope, key); if(!c){ edSlotIds(); return; }
+    stPin(c.querySelector('.sc-h'));
+    var ed = c.querySelector('.sc-edit');
+    ed.inert = true;
+    edSlotIds();   // форма остаётся видна, пока карточка сворачивается, но уже не «живая»
+    cpMark(c, key, false);
+    ed._clr = setTimeout(function(){ if(!c.classList.contains('open')){ ed.innerHTML = ''; ed.inert = false; } }, 420);
   }
   function renderStudioPage(){
     scLiveRender($('stSecs'), 'studio', STUDIO_SECTIONS.map(function(s){
@@ -13313,8 +13344,12 @@ var PF = (function(){
     el.scrollIntoView({ block:'center', behavior: scReduced() ? 'auto' : 'smooth' });
     flash($('wzNote'), 'Проверьте отмеченное поле');
   }
-  $('wzBody').addEventListener('input', function(){ if($('wzBody').querySelector('.fr-err')){ edClearErr(); $('wzNote').textContent = ''; } });
-  $('wzBody').addEventListener('change', function(){ if($('wzBody').querySelector('.fr-err')){ edClearErr(); $('wzNote').textContent = ''; } });
+  ['input', 'change'].forEach(function(t){
+    document.addEventListener(t, function(e){
+      var b = $('wzBody');
+      if(b && e.target.closest && e.target.closest('#wzBody') && b.querySelector('.fr-err')){ edClearErr(); $('wzNote').textContent = ''; }
+    });
+  });
   function segHtml(id, opts, cur){
     return '<span class="seg" id="' + id + '">' + opts.map(function(o){
       return '<button type="button" data-v="' + esc(o.v) + '" class="' + (String(o.v) === String(cur) ? 'on' : '') + '">' + esc(o.t) + '</button>';
