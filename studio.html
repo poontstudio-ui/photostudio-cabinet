@@ -11256,6 +11256,26 @@ var PF = (function(){
   $('wzCancel').addEventListener('click', edCancel);
   // «×» в шапке открытой карточки: дописывает несохранённое и закрывает.
   document.addEventListener('click', function(e){ if(ED.key && e.target.closest && e.target.closest('[data-sc-close]')) paperCloseEd(); });
+  // Клик мимо открытой карточки (по пустому месту страницы) сворачивает её — на всех
+  // страницах с карточками. Не считаем: кнопки, ссылки, поля, превью, всплывающие
+  // окна и меню (они вне main.content), и клик, начатый внутри карточки (выделение текста).
+  var outDown = null;
+  document.addEventListener('pointerdown', function(e){ outDown = e.target; }, true);
+  function cardOutsideClick(e){
+    var t = e.target;
+    if(!t || !t.closest || e.button) return false;
+    if(!t.closest('main.content')) return false;
+    var CARD = '.sp-card, .sc, .st-c, .pm-xm';
+    if(t.closest(CARD) || (outDown && outDown.closest && outDown.closest(CARD))) return false;
+    if(t.closest('button, a, input, select, textarea, label, [role=button], [role=switch], [role=menu], [role=dialog], .sp-pv, .hp-pv, .sp-ready, .sp-acts')) return false;
+    if(!t.isConnected) return false;
+    return true;
+  }
+  document.addEventListener('click', function(e){
+    if(!cardOutsideClick(e)) return;
+    if(typeof SP !== 'undefined' && SP.open && !$('spView').hidden){ spToggle(SP.open, false); return; }
+    if(ED.key && document.querySelector('.sc.open')) paperCloseEd();
+  });
   $('wzNext').addEventListener('click', function(){
     var key = ED.key, saver = WZ_SAVERS[key], btn = $('wzNext');
     btn.disabled = true;
