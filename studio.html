@@ -4203,19 +4203,19 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 /* «Площадка»: статус карточки — красная полоска слева, как у пространства; надписи в шапке убраны. */
 #stSecs .sc-h .sc-chip{display:none !important;}
 #stSecs .sc:has(.sc-chip.req){box-shadow:inset 3px 0 0 var(--red);}
-#stSecs .sc.open:has(.sc-chip.req){box-shadow:0 0 0 3px var(--halo);}
+#stSecs .sc.open:has(.sc-chip.req){box-shadow:0 0 0 4px var(--halo);}
 /* «Площадка»: раскрытие как на странице пространства — обёртки сводки и редактора меняют высоту. */
-#stSecs .st-sum-w,#stSecs .st-body-w{display:grid;transition:grid-template-rows .34s cubic-bezier(.2,.7,.2,1),opacity .24s ease;}
-#stSecs .st-sum-w > *,#stSecs .st-body-w > *{overflow:hidden;min-height:0;}
-#stSecs .st-sum-w{grid-template-rows:1fr;}
-#stSecs .st-c.open > .st-sum-w{grid-template-rows:0fr;opacity:0;}
-#stSecs .st-body-w{grid-template-rows:0fr;opacity:0;}
-#stSecs .st-c.open > .st-body-w{grid-template-rows:1fr;opacity:1;transition:grid-template-rows .34s cubic-bezier(.2,.7,.2,1),opacity .2s ease .06s;}
-#stSecs .st-c.open > .st-sum-w > .sc-sum{display:block;border:0;margin:0;}
-#stSecs .st-c > .st-body-w > .sc-edit{display:block;}
-#stSecs .st-c.open{animation:none;}
-#stSecs .st-c:not(.open){cursor:pointer;}
-#stSecs .st-chip{display:contents;}
+:is(#stSecs,#bkSecs) .st-sum-w,:is(#stSecs,#bkSecs) .st-body-w{display:grid;transition:grid-template-rows .34s cubic-bezier(.2,.7,.2,1),opacity .24s ease;}
+:is(#stSecs,#bkSecs) .st-sum-w > *,:is(#stSecs,#bkSecs) .st-body-w > *{overflow:hidden;min-height:0;}
+:is(#stSecs,#bkSecs) .st-sum-w{grid-template-rows:1fr;}
+:is(#stSecs,#bkSecs) .st-c.open > .st-sum-w{grid-template-rows:0fr;opacity:0;}
+:is(#stSecs,#bkSecs) .st-body-w{grid-template-rows:0fr;opacity:0;}
+:is(#stSecs,#bkSecs) .st-c.open > .st-body-w{grid-template-rows:1fr;opacity:1;transition:grid-template-rows .34s cubic-bezier(.2,.7,.2,1),opacity .2s ease .06s;}
+:is(#stSecs,#bkSecs) .st-c.open > .st-sum-w > .sc-sum{display:block;border:0;margin:0;}
+:is(#stSecs,#bkSecs) .st-c > .st-body-w > .sc-edit{display:block;}
+:is(#stSecs,#bkSecs) .st-c.open{animation:none;}
+:is(#stSecs,#bkSecs) .st-c:not(.open){cursor:pointer;}
+:is(#stSecs,#bkSecs) .st-chip{display:contents;}
 /* Телефон: кнопка меню — «бургер» из трёх полосок; когда меню открыто — крестик. */
 @media (max-width:760px){
   .sidebar-toggle{width:44px;height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;}
@@ -4229,6 +4229,36 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
                linear-gradient(currentColor,currentColor) center/1.5px 100% no-repeat;
     transform:rotate(45deg);}
 }
+/* «Площадка» и «Правила брони»: открытая карточка — как на странице пространства
+   (подсветка, строки, поля в рамке, низ карточки). */
+:is(#stSecs,#bkSecs) .st-c.open{box-shadow:0 0 0 4px var(--halo);}
+:is(#stSecs,#bkSecs) .st-c.open > .sc-h{padding-bottom:14px;}
+:is(#stSecs,#bkSecs) .st-c .sc-edit{padding:0 24px 20px;}
+:is(#stSecs,#bkSecs) .sc-edit .fr{grid-template-columns:180px minmax(0,1fr);gap:8px 24px;padding:16px 0;}
+:is(#stSecs,#bkSecs) .sc-edit .fr-l{padding-top:10px;font-size:14px;color:var(--text);gap:2px;}
+:is(#stSecs,#bkSecs) .sc-edit .fr-l :is(small,.req,.opt,span){font-size:12px;color:var(--text-3);}
+:is(#stSecs,#bkSecs) .sc-edit :is(input:is([type=text],[type=number],[type=url],[type=email],:not([type])),textarea):not(.pf-num):not([class*=stp]):not(.hg-cb){
+  height:40px !important;min-height:0 !important;padding:0 12px !important;border:1px solid var(--line-strong) !important;border-radius:10px !important;
+  background:var(--bg,transparent) !important;font-size:14px !important;line-height:1.4 !important;box-shadow:none !important;}
+:is(#stSecs,#bkSecs) .sc-edit textarea{height:auto !important;padding:9px 12px !important;line-height:1.5 !important;}
+:is(#stSecs,#bkSecs) .sc-edit :is(input,textarea):focus{border-color:var(--text) !important;}
+:is(#stSecs,#bkSecs) #wzFoot{background:transparent;padding:14px 0 0;margin-top:4px;gap:12px;border-top:1px solid var(--line);}
+:is(#stSecs,#bkSecs) #wzFoot .wz-auto{font-size:12px;color:var(--text-3);}
+:is(#stSecs,#bkSecs) #wzFoot .wz-fold{height:32px;min-height:0;padding:0 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);
+  color:var(--text);font-size:12px;font-weight:500;line-height:1;}
+:is(#stSecs,#bkSecs) #wzFoot .wz-fold:hover{border-color:var(--text-3);}
+@media (max-width:760px){
+  :is(#stSecs,#bkSecs) .st-c .sc-edit{padding:0 16px 18px;}
+  :is(#stSecs,#bkSecs) .sc-edit .fr{grid-template-columns:minmax(0,1fr);gap:6px;padding:14px 0;}
+  :is(#stSecs,#bkSecs) .sc-edit .fr-l{padding-top:0;}
+}
+/* …выпадающий список и телефон — тоже в рамке */
+:is(#stSecs,#bkSecs) .sc-edit select.fr-sel{height:40px !important;padding:0 34px 0 12px !important;border:1px solid var(--line-strong) !important;border-radius:10px !important;
+  background-color:var(--bg,transparent) !important;font-size:14px !important;min-width:200px;}
+:is(#stSecs,#bkSecs) .sc-edit .pf input.pf-in{height:40px !important;padding:0 12px 0 72px !important;border:1px solid var(--line-strong) !important;border-radius:10px !important;
+  background:var(--bg,transparent) !important;font-size:14px !important;box-shadow:none !important;}
+:is(#stSecs,#bkSecs) .sc-edit .pf input.pf-in:focus{border-color:var(--text) !important;}
+:is(#stSecs,#bkSecs) .sc-edit .pf .pf-c{left:10px;top:50%;transform:translateY(-50%);height:28px;}
 </style>
 </head>
 <body>
@@ -11112,7 +11142,7 @@ var PF = (function(){
   // Аккордеон: анимируются все карточки, у которых изменилась высота; у закрывающейся
   // остаётся «призрак» — копия редактора, которая гаснет, пока высота уходит.
   function scAnimate(key, fn){
-    var stc = key && document.querySelector('#stSecs .st-c[data-sec="' + key + '"]');
+    var stc = key && [].filter.call(document.querySelectorAll('.st-c[data-sec="' + key + '"]'), function(c){ return c.offsetParent; })[0];
     if(stc){ stPin(stc.querySelector('.sc-h')); fn(); paperEnhance(); return; }
     function ck(c){ return (c.parentNode.id || '') + '/' + c.dataset.sec; }
     var hs = {}, ms = {}, gh = {};
@@ -12084,38 +12114,48 @@ var PF = (function(){
       '<div class="st-sum-w"><div class="sc-sum"></div></div>' +
       '<div class="st-body-w"><div class="sc-edit"></div></div></div>';
   }
-  function renderStudioPage(){
-    var box = $('stSecs');
-    var keys = STUDIO_SECTIONS.map(function(s){ return s.key; }).join(',');
-    if(box.dataset.keys !== keys){
-      if(ED.scope === 'studio') parkEditor();
-      box.innerHTML = STUDIO_SECTIONS.map(stCardHtml).join('');
-      box.dataset.keys = keys;
+  // items: [{ sec, chip (html), sum (html), grp? }] — общий для «Площадки» и «Правил брони».
+  function scLiveRender(box, scope, items){
+    var sig = items.map(function(x){ return (x.grp || '') + '/' + x.sec.key; }).join(',');
+    if(box.dataset.keys !== sig){
+      if(ED.scope === scope) parkEditor();
+      var html = '', g = null;
+      items.forEach(function(x){
+        if(x.grp && x.grp !== g){ g = x.grp; html += '<div class="sc-group">' + esc(g) + '</div>'; }
+        html += stCardHtml(x.sec);
+      });
+      box.innerHTML = html;
+      box.dataset.keys = sig;
     }
-    STUDIO_SECTIONS.forEach(function(s){
-      var c = box.querySelector('.st-c[data-sec="' + s.key + '"]'); if(!c) return;
-      var open = ED.scope === 'studio' && ED.key === s.key;
-      var chip = SC_CHIP[secState(s, null)] || '', sum = studioSummary(s.key);
+    items.forEach(function(x){
+      var s = x.sec, c = box.querySelector('.st-c[data-sec="' + s.key + '"]'); if(!c) return;
+      var open = ED.scope === scope && ED.key === s.key;
+      var chip = x.chip || '', sum = x.sum || '';
       var ch = c.querySelector('.st-chip'), sm = c.querySelector('.sc-sum');
       if(ch._v !== chip){ ch._v = chip; ch.innerHTML = chip; }
       if(sm._v !== sum){ sm._v = sum; sm.innerHTML = sum; }
       var was = c.classList.contains('open');
       c.classList.toggle('open', open);
-      var h = c.querySelector('.sc-h'), x = c.querySelector('.sc-x'), ed = c.querySelector('.sc-edit');
-      if(open){ c.removeAttribute('data-sc-edit'); x.removeAttribute('data-sc-edit'); h.setAttribute('data-sc-close', ''); x.setAttribute('data-sc-close', ''); x.setAttribute('aria-label', 'Свернуть'); ed.setAttribute('data-ed-host', ''); }
-      else { c.setAttribute('data-sc-edit', s.key); x.setAttribute('data-sc-edit', s.key); h.removeAttribute('data-sc-close'); x.removeAttribute('data-sc-close'); x.setAttribute('aria-label', 'Изменить'); ed.removeAttribute('data-ed-host'); }
+      var h = c.querySelector('.sc-h'), xb = c.querySelector('.sc-x'), ed = c.querySelector('.sc-edit');
+      if(open){ c.removeAttribute('data-sc-edit'); xb.removeAttribute('data-sc-edit'); h.setAttribute('data-sc-close', ''); xb.setAttribute('data-sc-close', ''); xb.setAttribute('aria-label', 'Свернуть'); ed.setAttribute('data-ed-host', ''); }
+      else { c.setAttribute('data-sc-edit', s.key); xb.setAttribute('data-sc-edit', s.key); h.removeAttribute('data-sc-close'); xb.removeAttribute('data-sc-close'); xb.setAttribute('aria-label', 'Изменить'); ed.removeAttribute('data-ed-host'); }
       if(was && !open && ed.contains($('edSlot'))){
         // закрывается: редактор уходит, а на время сворачивания остаётся его копия
-        var g = $('edSlot').cloneNode(true);
-        g.removeAttribute('id'); g.querySelectorAll('#wzCancel,#wzNext').forEach(function(x){ x.remove(); });
-        g.querySelectorAll('[id]').forEach(function(x){ x.removeAttribute('id'); });
-        g.querySelectorAll('input,textarea,select').forEach(function(x){ x.removeAttribute('name'); });
-        g.inert = true; g.setAttribute('aria-hidden', 'true');
-        parkEditor(); ed.innerHTML = ''; ed.appendChild(g);
-        setTimeout(function(){ if(!c.classList.contains('open') && g.parentNode) g.remove(); }, 420);
+        var gh = $('edSlot').cloneNode(true);
+        gh.removeAttribute('id'); gh.querySelectorAll('#wzCancel,#wzNext').forEach(function(y){ y.remove(); });
+        gh.querySelectorAll('[id]').forEach(function(y){ y.removeAttribute('id'); });
+        gh.querySelectorAll('input,textarea,select').forEach(function(y){ y.removeAttribute('name'); });
+        gh.inert = true; gh.setAttribute('aria-hidden', 'true');
+        parkEditor(); ed.innerHTML = ''; ed.appendChild(gh);
+        setTimeout(function(){ if(!c.classList.contains('open') && gh.parentNode) gh.remove(); }, 420);
       }
       if(open && !ed.contains($('edSlot'))){ ed.innerHTML = ''; ed.appendChild($('edSlot')); }
     });
+  }
+  function renderStudioPage(){
+    scLiveRender($('stSecs'), 'studio', STUDIO_SECTIONS.map(function(s){
+      return { sec:s, chip:SC_CHIP[secState(s, null)] || '', sum:studioSummary(s.key) };
+    }));
   }
   // Удержание шапки открываемой/закрываемой карточки «Площадки» на месте (как spPin).
   var ST_PIN = 0;
@@ -13166,23 +13206,23 @@ var PF = (function(){
   }
   function renderBookingPage(){
     if(!$('bkSecs')) return;
-    if(ED.scope === 'booking') parkEditor();
+    // Плавное раскрытие без перерисовки — тем же способом, что «Площадка» и пространство.
     var groups = [];
     BK_SECTIONS.forEach(function(x){ if(groups.indexOf(x.grp) < 0) groups.push(x.grp); });
-    $('bkSecs').innerHTML = groups.map(function(g){
-      return '<div class="sc-group">' + esc(g) + '</div>' + BK_SECTIONS.filter(function(x){ return x.grp === g; }).map(function(x){
-        return secCardHtml(x, bkChip(x.key), paperBkSum(x.key), ED.scope === 'booking' && ED.key === x.key);
-      }).join('');
-    }).join('');
-    var host = $('bkSecs').querySelector('[data-ed-host]');
-    if(host) host.appendChild($('edSlot'));
+    var items = [];
+    groups.forEach(function(g){ BK_SECTIONS.filter(function(x){ return x.grp === g; }).forEach(function(x){
+      var c = bkChip(x.key);
+      items.push({ sec:x, grp:g, chip:SC_CHIP[c] || c || '', sum:paperBkSum(x.key) });
+    }); });
+    scLiveRender($('bkSecs'), 'booking', items);
   }
   // Старое имя: boot/сохранения по-прежнему зовут renderSettings().
   function renderSettings(){ if(!ED.key || ED.scope !== 'booking') renderBookingPage(); }
   $('bkSecs').addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('[data-sc-edit]');
     if(b){ var fl = false; if(ED.key){ var wasBk = ED.scope === 'booking'; fl = paperLeave() && wasBk; }
-      BKE = { s:clone(fl ? BKE.s : settingsDraft), pol:clone(fl ? BKE.pol : policyDraft), remTpl:null }; edOpen('booking', b.dataset.scEdit); return; }
+      BKE = { s:clone(fl ? BKE.s : settingsDraft), pol:clone(fl ? BKE.pol : policyDraft), remTpl:null }; edOpen('booking', b.dataset.scEdit);
+      e.stopPropagation(); return; }
     if(e.target.closest && e.target.closest('[data-go-notify]')) goFolder('team');
   });
 
