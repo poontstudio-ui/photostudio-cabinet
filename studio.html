@@ -1010,6 +1010,8 @@ var EP = (function(){
   }
   .nav-revoke:hover{opacity:1;color:var(--red);}
   .nav-revoke:disabled{opacity:.5;cursor:default;}
+  .nav-revoke-err{color:var(--red);font-size:12px;line-height:1.35;}
+  .nav-revoke-err:empty{display:none;}
 
   .content{flex:1 1 auto;min-width:0;padding:34px 40px 90px;max-width:1040px;}
   .sidebar-toggle{display:none;}
@@ -4288,6 +4290,7 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
       <button class="nav-logout theme-btn" data-theme-toggle data-label type="button"></button>
       <button class="nav-logout" id="logoutBtn" type="button">Выйти</button>
       <button class="nav-revoke" id="revokeBtn" type="button">Выйти на всех устройствах</button>
+      <div class="nav-revoke-err" id="revokeErr" role="alert"></div>
     </div>
   </aside>
   <main class="content">
@@ -9352,11 +9355,20 @@ var PF = (function(){
   $('revokeBtn').addEventListener('click', function(){
     if(!confirm('Выйти на всех устройствах? Придётся войти заново везде, где открыт кабинет.')) return;
     var b = $('revokeBtn'); b.disabled = true; b.textContent = 'выходим…';
+    var err = $('revokeErr'); err.textContent = '';
+    // Уходим, только если сервер подтвердил отзыв. Иначе другие устройства остались
+    // бы в кабинете, а человек думал бы, что их выкинуло. 401 — этот токен уже
+    // недействителен (отозван раньше), держать его незачем.
     fetch(API_BASE + '/api/session/revoke-all', { method:'POST', headers:{ 'Authorization':'Bearer ' + token } })
-      .catch(function(){})
-      .then(function(){
-        try{ localStorage.removeItem(TOKEN_KEY); }catch(e){}
-        location.href = './cabinet.html';
+      .then(function(res){ return res.ok || res.status === 401; }, function(){ return false; })
+      .then(function(done){
+        if(done){
+          try{ localStorage.removeItem(TOKEN_KEY); }catch(e){}
+          location.href = './cabinet.html';
+          return;
+        }
+        b.disabled = false; b.textContent = 'Выйти на всех устройствах';
+        err.textContent = 'Не удалось выйти на других устройствах. Попробуйте ещё раз.';
       });
   });
 
