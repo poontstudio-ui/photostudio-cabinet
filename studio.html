@@ -9693,7 +9693,7 @@ var PF = (function(){
   });
 
   $('clearHist').addEventListener('click', function(){
-    if(!confirm('Убрать прошедшие брони из списка? Данные не удаляются — просто не будут тут показываться. Активные и предстоящие не тронутся.')) return;
+    if(!confirm('Убрать прошедшие брони из списка? Данные не удаляются — просто не будут тут показываться. Уберутся только закрытые и отменённые: незакрытые аренды останутся, пока их не закроют. Активные и предстоящие не тронутся.')) return;
     api('POST','/admin/clear-history')
       .then(function(r){ flash($('clearNote'),'Убрано из списка: ' + (r.archived||0), true); load(); })
       .catch(function(e){ flash($('clearNote'), e.message); });
