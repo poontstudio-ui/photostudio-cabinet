@@ -4259,6 +4259,8 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
   background:var(--bg,transparent) !important;font-size:14px !important;box-shadow:none !important;}
 :is(#stSecs,#bkSecs) .sc-edit .pf input.pf-in:focus{border-color:var(--text) !important;}
 :is(#stSecs,#bkSecs) .sc-edit .pf .pf-c{left:10px;top:50%;transform:translateY(-50%);height:28px;}
+/* «Опубликовано», но не хватает обязательного (0076) */
+#spView .sp-pub.hid b{color:var(--red);}
 </style>
 </head>
 <body>
@@ -5643,7 +5645,7 @@ var PF = (function(){
   // чтобы сохранение самого зала не перезатирало их сетки тарифов.
   function hallToPayload(h){
     var out = {
-      id:h.id, name:h.name.trim(), capacity:h.capacity, rate:h.rate,
+      id:h.id, name:(h.name||'').trim(), capacity:h.capacity, rate:h.rate,
       hallType:h.hallType||null,
       floor:Number.isInteger(h.floor)?h.floor:null,
       areaM2:Number.isInteger(h.areaM2)?h.areaM2:null,
@@ -7294,7 +7296,6 @@ var PF = (function(){
   function saveHallsNow(){
     if(HSB){ var d = {}, dp = new Promise(function(a, b){ d.ok = a; d.no = b; }); HSB.push(d); return dp; }
     for(var i=0;i<hallsDraft.length;i++){ var h=hallsDraft[i];
-      if(!h.name||!h.name.trim()){ return Promise.reject(new Error('У каждого пространства должно быть название')); }
       if(!Number.isInteger(h.capacity)||h.capacity<1){ return Promise.reject(new Error('Вместимость — целое от 1')); }
       if(!(h.rate>=0)){ return Promise.reject(new Error('Ставка — число от 0')); }
     }
@@ -11310,11 +11311,15 @@ var PF = (function(){
   // видят ничего, пространства выйдут вместе с площадкой.
   function hallStatus(h){
     if(!h || !h.id || ONB.status !== 'published') return null;
-    return !h.draft ? 'pub' : h.unpublishedAt ? 'unpub' : 'draft';
+    // «Опубликовано», но не хватает обязательного — клиенты не видят (сервер, 0076);
+    // дозаполнили — пространство само возвращается к клиентам.
+    if(!h.draft) return hallReadiness(h).missing.length ? 'hidden' : 'pub';
+    return h.unpublishedAt ? 'unpub' : 'draft';
   }
   var HALL_STATUS_CHIP = {
     pub:   '<span class="sc-chip ok">Опубликовано</span>',
     unpub: '<span class="sc-chip rec">Снято с публикации</span>',
+    hidden:'<span class="sc-chip req">Скрыто от клиентов</span>',
     draft: '<span class="sc-chip inh">Черновик</span>',
   };
   function hallIsDraft(h){ return !!h && !!h.draft && ONB.status === 'published'; }
@@ -11339,6 +11344,8 @@ var PF = (function(){
   function hallVisHtml(h){
     var st = hallStatus(h);
     if(!st) return '';
+    if(st === 'hidden') return '<div class="hp-vis draft"><div><b>Скрыто от клиентов</b> — не хватает: ' + esc(hallReadiness(h).missing.join(', ')) + '. Заполните, и пространство вернётся само.</div>' +
+      '<button type="button" class="btn ghost small" data-vis="0">Снять с публикации</button></div>';
     if(st === 'pub') return '<div class="hp-vis"><div><b>Опубликовано</b> — клиенты видят это пространство и могут его бронировать.</div>' +
       '<button type="button" class="btn ghost small" data-vis="0">Снять с публикации</button></div>';
     return '<div class="hp-vis draft"><div><b>' + (st === 'unpub' ? 'Снято с публикации' : 'Черновик') + '</b> — клиенты пока не видят это пространство.' +
@@ -11407,9 +11414,9 @@ var PF = (function(){
   }
   function hpHeadActs(h, r, hst){
     var box = $('hpActs'); if(!box) return;
-    var i = WZ.hallIndex, pub = hst === 'pub', miss = r.missing.length;
-    box.innerHTML = (hst ? '<label class="hp-pub"><span class="hp-pub-t"><b>' + (pub ? 'Опубликовано' : 'Не опубликовано') + '</b><small>' +
-          (pub ? 'клиенты видят и бронируют' : miss ? 'заполните, что отмечено' : 'клиенты пока не видят') + '</small></span>' +
+    var i = WZ.hallIndex, hid = hst === 'hidden', pub = hst === 'pub' || hid, miss = r.missing.length;
+    box.innerHTML = (hst ? '<label class="hp-pub"><span class="hp-pub-t"><b>' + (hid ? 'Скрыто от клиентов' : pub ? 'Опубликовано' : 'Не опубликовано') + '</b><small>' +
+          (hid ? 'не хватает: ' + esc(r.missing.join(', ')) : pub ? 'клиенты видят и бронируют' : miss ? 'заполните, что отмечено' : 'клиенты пока не видят') + '</small></span>' +
         '<span class="pm-sw"><input type="checkbox" role="switch" id="hpPub" aria-label="Опубликовано"' + (pub ? ' checked' : '') + (!pub && miss ? ' disabled' : '') + '></span></label>' : '') +
       '<button type="button" class="btn ghost" id="hpPvBtn"></button>' +
       '<span class="hp-mn"><button type="button" class="btn ghost hp-dots" id="hpMenuBtn" aria-label="Ещё" aria-haspopup="menu">⋯</button>' +
@@ -11882,7 +11889,7 @@ var PF = (function(){
   function paperHallRow(h, i){
     var r = hallReadiness(h), st = hallStatus(h), ph = Array.isArray(h.photos) ? h.photos : [];
     var meta = [hallTypeLabel(h.hallType), h.capacity ? 'до ' + h.capacity + ' чел.' : '', hallPriceText(h) || 'цена не указана'].filter(Boolean).join(' · ');
-    var stTxt = st === 'pub' ? 'опубликовано' : st === 'unpub' ? 'снято с публикации' : st === 'draft' ? 'черновик' : '';
+    var stTxt = st === 'pub' ? 'опубликовано' : st === 'hidden' ? 'скрыто от клиентов' : st === 'unpub' ? 'снято с публикации' : st === 'draft' ? 'черновик' : '';
     var stSub = r.missing.length ? '<span class="hl-miss">Не хватает: ' + esc(r.missing.join(', ')) + '</span>'
       : st === 'pub' ? 'Видно клиентам' : st ? 'Клиенты пока не видят' : 'Всё нужное есть';
     return '<button type="button" class="hl-hit" data-edit="' + i + '">' +
@@ -11895,7 +11902,7 @@ var PF = (function(){
           '<span class="hl-segs">' + paperSegList(h).map(function(c){ return '<i class="' + c + '"></i>'; }).join('') + '</span></span>' +
       '</button>' +
       '<div class="listing-actions hl-acts">' +
-        (st ? '<label class="pm-sw hall-pub" title="Опубликовано — клиенты видят пространство"><input type="checkbox" role="switch" data-pub="' + i + '" aria-label="Опубликовано"' + (st === 'pub' ? ' checked' : '') + '></label>' : '') +
+        (st ? '<label class="pm-sw hall-pub" title="Опубликовано — клиенты видят пространство"><input type="checkbox" role="switch" data-pub="' + i + '" aria-label="Опубликовано"' + (st === 'pub' || st === 'hidden' ? ' checked' : '') + '></label>' : '') +
         '<button class="hall-card-menu-btn" type="button" data-menu="' + i + '" aria-label="Ещё">⋯</button>' +
         '<div class="hall-card-menu" data-menu-box="' + i + '" hidden><button type="button" data-delete="' + i + '">Удалить пространство</button></div>' +
       '</div>';
@@ -13730,7 +13737,6 @@ var PF = (function(){
   WZ_SAVERS.basics = function(){
     var h = wzHall();
     var title = $('wzTitle').value.trim();
-    if(!title) return bad('Введите название пространства', '#wzTitle');
     var cap = parseInt($('wzCap').value, 10);
     if(!(cap >= 1 && cap <= 1000)) return bad('Вместимость — от 1 до 1000 человек', '#wzCap');
     h.title = title;
@@ -14195,8 +14201,8 @@ var PF = (function(){
   // Всё, что зависит от данных, но не трогает открытые поля: шапка, полоса, статусы, сводки.
   function spRefresh(){
     var h = spH(); if(!h || $('spView').hidden) return;
-    var r = hallReadiness(h), hst = hallStatus(h), pub = hst === 'pub';
-    spEl('.sp-title').textContent = h.title || h.name || 'Новое пространство';
+    var r = hallReadiness(h), hst = hallStatus(h), hid = hst === 'hidden', pub = hst === 'pub' || hid;
+    spEl('.sp-title').textContent = h.title || h.name || (h.id ? 'Без названия' : 'Новое пространство');
     var acts = spEl('.sp-acts');
     if(!acts.firstChild){
       acts.innerHTML = '<label class="sp-pub" hidden><span class="sp-pub-t"><b></b><small></small></span><span class="sp-sw"><input type="checkbox" role="switch" aria-label="Опубликовано" data-sp="pub"></span></label>' +
@@ -14206,8 +14212,9 @@ var PF = (function(){
     }
     var pl = spEl('.sp-pub'), sw = spEl('.sp-pub input');
     pl.hidden = !hst;
-    pl.querySelector('b').textContent = pub ? 'Опубликовано' : 'Не опубликовано';
-    pl.querySelector('small').textContent = pub ? 'клиенты видят и бронируют' : r.missing.length ? 'заполните, что отмечено' : 'клиенты пока не видят';
+    pl.classList.toggle('hid', hid);
+    pl.querySelector('b').textContent = hid ? 'Снято с публикации' : pub ? 'Опубликовано' : 'Не опубликовано';
+    pl.querySelector('small').textContent = hid ? 'нет: ' + r.missing.join(', ') + ' — вернётся само' : pub ? 'клиенты видят и бронируют' : r.missing.length ? 'заполните, что отмечено' : 'клиенты пока не видят';
     sw.checked = pub; sw.disabled = !pub && r.missing.length > 0;
     spPvBtn();
     // полоса заполненности
@@ -14405,7 +14412,7 @@ var PF = (function(){
 
   // Поле → значение в пространстве. Возвращает текст ошибки или ''. Пустая строка — «очистить».
   var SP_F = {
-    title:function(h, v){ v = v.trim(); if(!v) return 'Введите название пространства'; h.title = v; h.name = v; return ''; },
+    title:function(h, v){ v = v.trim(); h.title = v; h.name = v; return ''; },   // пустое можно (0076): пространство скрывается
     hallType:function(h, v){ h.hallType = null; SP.typeText = v; return ''; },
     capacity:function(h, v){ var n = parseInt(v, 10); if(!(n >= 1 && n <= 1000) || !/^\s*\d+\s*$/.test(v)) return 'Гостей — от 1 до 1000'; h.capacity = n; return ''; },
     areaM2:function(h, v){ if(!v.trim()){ h.areaM2 = null; return ''; } var n = parseInt(v, 10); if(!(n > 0) || !/^\s*\d+\s*$/.test(v)) return 'Площадь — целое число метров'; h.areaM2 = n; return ''; },
