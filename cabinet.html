@@ -835,7 +835,11 @@ var PF = (function(){
     }
     var btn = $('newStudioBtn');
     btn.disabled = true; btn.textContent = 'Создаём…';
-    api('POST', '/api/studios', { id: slugify(name), name: name }, true).then(function(studio){
+    // Пояс браузера — пока у площадки нет адреса. Когда владелец поставит
+    // точку на карте, сервер сам уточнит пояс по ней.
+    var tz = '';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e){}
+    api('POST', '/api/studios', { id: slugify(name), name: name, timezone: tz || undefined }, true).then(function(studio){
       location.href = './studio.html?id=' + encodeURIComponent(studio.id);
     }).catch(function(e){
       err.textContent = e.message || 'Не удалось создать площадку'; show(err);
