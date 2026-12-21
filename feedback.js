@@ -12,7 +12,7 @@
    Открыть вручную (например, из меню): window.PoontFeedback.open().
 
    Что уходит на сервер (POST /api/feedback): текст, голосовое (MediaRecorder),
-   снимок экрана (modern-screenshot, грузится в фоне после открытия страницы) и контекст: экран,
+   снимок экрана (modern-screenshot.js рядом с этим файлом; не вышло — человек может приложить свою картинку) и контекст: экран,
    адрес без параметров, устройство, последние ошибки страницы и сбойные запросы.
    Как выглядит кнопка, решает сервер (GET /api/feedback/config): launch — заметная
    на каждом экране, quiet — маленький значок, off — нет. */
@@ -25,7 +25,8 @@
   var APP = ds.app === 'cabinet' ? 'cabinet' : 'client';
   var API = (ds.api || 'https://api.poont.space').replace(/\/+$/, '');
   var TOKEN_KEYS = String(ds.tokenKeys || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-  var SHOT_LIB = 'https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/dist/index.js';
+  // Библиотека снимков лежит рядом с этим файлом (не CDN: в Беларуси и России jsDelivr бывает недоступен).
+  var SHOT_LIB = (script.src ? script.src.replace(/[^/]*$/, '') : '') + 'modern-screenshot.js?v=4.7.0';
   var MAX_REC_SEC = 180;
   var POS_KEY = 'pfb.pos';
 
@@ -149,7 +150,7 @@
   function withTimeout(p, ms) {
     return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, ms); })]);
   }
-  // Видимая часть страницы, JPEG не шире 1280px. Не вышло за 6 секунд — без снимка.
+  // Видимая часть страницы, JPEG не шире 1280px. Делается, пока окно уже открыто (окно в снимок не попадает).
   function captureScreen() {
     return withTimeout(loadLib().then(function (lib) {
       var w = innerWidth, h = innerHeight;
@@ -166,7 +167,7 @@
         style: { transform: 'translate(' + (-scrollX) + 'px,' + (-scrollY) + 'px)', transformOrigin: '0 0' },
         filter: function (node) { return !(node.classList && node.classList.contains('pfb-root')); },
       });
-    }), 6000);
+    }), 15000);
   }
   function dataUrlBytes(u) { var i = u.indexOf(','); return Math.floor((u.length - i - 1) * 3 / 4); }
 
@@ -196,8 +197,6 @@
     '.pfb-fab.quiet{width:36px;height:36px;justify-content:center;border-radius:18px 0 0 18px;opacity:.55;padding:0 0 0 2px}',
     '.pfb-fab.quiet .pfb-fab-label{display:none}',
     '.pfb-fab svg{width:18px;height:18px;flex:none}',
-    '.pfb-fab.busy{opacity:.8;pointer-events:none}',
-    '.pfb-fab.busy svg{animation:pfb-spin 1s linear infinite}',
     '@keyframes pfb-spin{to{transform:rotate(360deg)}}',
     '.pfb-back{position:fixed;inset:0;z-index:2147483001;background:rgba(10,12,16,.45);display:flex;align-items:flex-end;justify-content:center;animation:pfb-fade .15s ease}',
     '@media(min-width:640px){.pfb-back{align-items:center}}',
@@ -224,6 +223,11 @@
     '.pfb-shot{display:flex;align-items:center;gap:10px;margin:10px 0 0;font-size:13.5px;color:var(--pfb-text2);cursor:pointer}',
     '.pfb-shot img{width:44px;height:60px;object-fit:cover;object-position:top;border-radius:6px;border:1px solid var(--pfb-line);flex:none}',
     '.pfb-shot input{width:18px;height:18px;accent-color:var(--pfb-accent);flex:none;margin:0}',
+    '.pfb-shot-wait{cursor:default}',
+    '.pfb-spin{display:inline-flex;width:18px;height:18px;flex:none;animation:pfb-spin 1s linear infinite}',
+    '.pfb-spin svg{width:18px;height:18px}',
+    '.pfb-attach{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:11px 12px;border:1px dashed var(--pfb-line);border-radius:14px;background:none;color:var(--pfb-text2);font:inherit;font-size:13.5px;cursor:pointer;text-align:left}',
+    '.pfb-attach svg{width:18px;height:18px;flex:none}',
     '.pfb-err{color:var(--pfb-red);font-size:13px;margin:10px 0 0;min-height:0}',
     '.pfb-send{width:100%;margin-top:14px;border:0;border-radius:14px;padding:14px;font:inherit;font-size:15.5px;font-weight:600;color:var(--pfb-on);background:var(--pfb-accent);cursor:pointer}',
     '.pfb-send:disabled{opacity:.45;cursor:default}',
@@ -236,6 +240,7 @@
   var ICON_SPIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg>';
   var ICON_MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   var ICON_STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
+  var ICON_CLIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>';
   var ICON_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
   function el(tag, cls, html) {
@@ -307,18 +312,23 @@
   function open() {
     if (state) return;
     haptic('light');
-    if (fab) { fab.classList.add('busy'); fab.innerHTML = ICON_SPIN + '<span class="pfb-fab-label">Минутку…</span>'; }
-    // Снимок — до того, как окно перекроет страницу. Контекст фиксируем тут же.
-    var ctx = context();
-    captureScreen().then(function (shot) {
-      return shot && dataUrlBytes(shot) < 1.4 * 1024 * 1024 ? shot : null;
-    }, function () { return null; }).then(function (shot) {
-      if (fab) { fab.classList.remove('busy'); fab.innerHTML = ICON_BUBBLE + '<span class="pfb-fab-label">Есть замечание?</span>'; }
-      showSheet(ctx, shot);
-    });
+    showSheet(context());
+    var s = state;
+    s.shotState = 'pending';
+    s.shotPromise = captureScreen().then(function (shot) {
+      if (!shot || dataUrlBytes(shot) > 1.4 * 1024 * 1024) throw new Error(shot ? 'снимок слишком большой' : 'пустой снимок');
+      if (state !== s || s.shotState === 'own') return;
+      s.shot = shot;
+      s.shotState = 'auto';
+    }).catch(function (e) {
+      if (state !== s || s.shotState === 'own') return;
+      s.shotState = 'none';
+      s.ctx.shotError = String((e && (e.message || e.type)) || e).slice(0, 200);
+    }).then(function () { paintShot(); });
+    paintShot();
   }
 
-  function showSheet(ctx, shot) {
+  function showSheet(ctx) {
     var back = el('div', 'pfb-back');
     var sheet = el('div', 'pfb-sheet');
     sheet.setAttribute('role', 'dialog');
@@ -326,7 +336,7 @@
     sheet.setAttribute('aria-label', 'Обратная связь');
     back.appendChild(sheet);
     root.appendChild(back);
-    state = { back: back, sheet: sheet, ctx: ctx, shot: shot, audio: null, rec: null };
+    state = { back: back, sheet: sheet, ctx: ctx, shot: null, audio: null, rec: null };
     renderForm();
     back.addEventListener('click', function (e) { if (e.target === back) close(); });
     document.addEventListener('keydown', onKey);
@@ -378,6 +388,49 @@
     ta.addEventListener('input', function () { s.text = ta.value; paintSend(); });
     s.sheet.appendChild(ta);
 
+    s.shotBox = el('div', 'pfb-shotbox');
+    s.sheet.appendChild(s.shotBox);
+    paintShot();
+
+    s.errBox = el('p', 'pfb-err');
+    s.sheet.appendChild(s.errBox);
+    var send = el('button', 'pfb-send', 'Отправить');
+    send.type = 'button';
+    send.addEventListener('click', submit);
+    s.sheet.appendChild(send);
+    s.sendBtn = send;
+    paintSend();
+  }
+
+  // Строка снимка: делается → готов (можно убрать галочкой или заменить своим) →
+  // не вышло (кнопка «Приложить снимок или фото»).
+  function paintShot() {
+    var s = state;
+    if (!s || !s.shotBox) return;
+    var box = s.shotBox;
+    box.innerHTML = '';
+    if (s.shotState === 'pending') {
+      box.appendChild(el('div', 'pfb-shot pfb-shot-wait', '<span class="pfb-spin">' + ICON_SPIN + '</span><span>Делаю снимок экрана…</span>'));
+      return;
+    }
+    var file = el('input');
+    file.type = 'file';
+    file.accept = 'image/*';
+    file.style.display = 'none';
+    file.addEventListener('change', function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      s.errBox.textContent = '';
+      imageFileToJpeg(f).then(function (u) {
+        if (state !== s) return;
+        s.shot = u; s.shotState = 'own'; s.withShot = true;
+        paintShot();
+      }, function () {
+        if (state === s) s.errBox.textContent = 'Не получилось открыть картинку. Попробуйте другую.';
+      });
+    });
+    box.appendChild(file);
+    var pick = function (e) { if (e) e.preventDefault(); file.click(); };
     if (s.shot) {
       var lab = el('label', 'pfb-shot');
       var cb = el('input');
@@ -389,18 +442,45 @@
       img.alt = '';
       lab.appendChild(cb);
       lab.appendChild(img);
-      lab.appendChild(el('span', null, 'Приложить снимок экрана — так нам будет понятнее, о чём речь'));
-      s.sheet.appendChild(lab);
+      var txt = el('span', null, s.shotState === 'own' ? 'Приложить эту картинку' : 'Приложить снимок экрана — так нам будет понятнее, о чём речь');
+      var other = el('button', 'pfb-link', 'Заменить своей картинкой');
+      other.type = 'button';
+      other.addEventListener('click', pick);
+      txt.appendChild(el('br'));
+      txt.appendChild(other);
+      lab.appendChild(txt);
+      box.appendChild(lab);
+    } else {
+      var btn = el('button', 'pfb-attach', ICON_CLIP + '<span>Приложить снимок экрана или фото</span>');
+      btn.type = 'button';
+      btn.addEventListener('click', pick);
+      box.appendChild(btn);
     }
+  }
 
-    s.errBox = el('p', 'pfb-err');
-    s.sheet.appendChild(s.errBox);
-    var send = el('button', 'pfb-send', 'Отправить');
-    send.type = 'button';
-    send.addEventListener('click', submit);
-    s.sheet.appendChild(send);
-    s.sendBtn = send;
-    paintSend();
+  // Своя картинка (скриншот из галереи, фото): уменьшаем до 1600px по длинной стороне, JPEG.
+  function imageFileToJpeg(f) {
+    return new Promise(function (resolve, reject) {
+      if (!/^image\//.test(f.type || '')) return reject(new Error('не картинка'));
+      var url = URL.createObjectURL(f);
+      var img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k));
+        c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        var g = c.getContext('2d');
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, 0, 0, c.width, c.height);
+        var q = 0.82, u = c.toDataURL('image/jpeg', q);
+        while (dataUrlBytes(u) > 1.4 * 1024 * 1024 && q > 0.4) { q -= 0.15; u = c.toDataURL('image/jpeg', q); }
+        dataUrlBytes(u) > 1.4 * 1024 * 1024 ? reject(new Error('большая')) : resolve(u);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('не открылась')); };
+      img.src = url;
+    });
   }
 
   function fmt(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2); }
@@ -497,7 +577,9 @@
     s.errBox.textContent = '';
     s.sendBtn.textContent = 'Отправляю…';
     paintSend();
-    var audioP = s.audio ? blobToBase64(s.audio.blob) : Promise.resolve(null);
+    // Снимок ещё делается — дождёмся его (он ограничен по времени), чтобы не уйти без него.
+    var shotP = s.shotState === 'pending' && s.shotPromise ? s.shotPromise : Promise.resolve();
+    var audioP = shotP.then(function () { return s.audio ? blobToBase64(s.audio.blob) : null; });
     audioP.then(function (audio64) {
       var body = { app: APP, text: (s.text || '').trim(), context: s.ctx };
       if (audio64) body.audio = { mime: s.audio.mime, data: audio64, seconds: Math.round(s.audio.seconds) };
