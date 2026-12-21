@@ -189,9 +189,9 @@
 
   // ---------- Стили ----------
   var CSS = [
-    '.pfb-root{--pfb-accent:var(--accent,#2f6fe4);--pfb-surface:var(--surface,#fff);--pfb-surface2:var(--surface-2,#f4f5f7);--pfb-text:var(--text,#1c1e21);--pfb-text2:var(--text-2,#5a5f68);--pfb-line:var(--line,#e3e5e9);--pfb-red:var(--red,#d93b3b);font-family:var(--f,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif);-webkit-tap-highlight-color:transparent}',
+    '.pfb-root{--pfb-accent:var(--accent,#2f6fe4);--pfb-surface:var(--surface,#fff);--pfb-surface2:var(--surface-2,#f4f5f7);--pfb-text:var(--text,#1c1e21);--pfb-text2:var(--text-2,#5a5f68);--pfb-line:var(--line,#e3e5e9);--pfb-red:var(--red,#d93b3b);--pfb-on:var(--on-accent,var(--on-solid,#fff));font-family:var(--f,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif);-webkit-tap-highlight-color:transparent}',
     '.pfb-root *{box-sizing:border-box}',
-    '.pfb-fab{position:fixed;right:0;z-index:2147483000;display:flex;align-items:center;gap:6px;border:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;font:600 13px/1 inherit;font-family:inherit;color:#fff;background:var(--pfb-accent);box-shadow:0 6px 20px rgba(20,30,60,.28)}',
+    '.pfb-fab{position:fixed;right:0;z-index:2147483000;display:flex;align-items:center;gap:6px;border:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;font:600 13px/1 inherit;font-family:inherit;color:var(--pfb-on);background:var(--pfb-accent);box-shadow:0 6px 20px rgba(20,30,60,.28)}',
     '.pfb-fab.launch{padding:11px 12px 11px 14px;border-radius:22px 0 0 22px}',
     '.pfb-fab.quiet{width:36px;height:36px;justify-content:center;border-radius:18px 0 0 18px;opacity:.55;padding:0 0 0 2px}',
     '.pfb-fab.quiet .pfb-fab-label{display:none}',
@@ -210,7 +210,7 @@
     '.pfb-x{border:0;background:var(--pfb-surface2);color:var(--pfb-text2);width:30px;height:30px;border-radius:15px;font-size:18px;line-height:30px;cursor:pointer;flex:none}',
     '.pfb-sub{font-size:13.5px;color:var(--pfb-text2);margin:0 0 14px;line-height:1.4}',
     '.pfb-rec{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--pfb-line);border-radius:14px;margin-bottom:10px}',
-    '.pfb-mic{width:52px;height:52px;border-radius:26px;border:0;cursor:pointer;background:var(--pfb-accent);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}',
+    '.pfb-mic{width:52px;height:52px;border-radius:26px;border:0;cursor:pointer;background:var(--pfb-accent);color:var(--pfb-on);display:flex;align-items:center;justify-content:center;flex:none}',
     '.pfb-mic svg{width:24px;height:24px}',
     '.pfb-mic.on{background:var(--pfb-red);animation:pfb-pulse 1.2s ease-in-out infinite}',
     '@keyframes pfb-pulse{50%{box-shadow:0 0 0 8px rgba(217,59,59,.18)}}',
@@ -225,10 +225,10 @@
     '.pfb-shot img{width:44px;height:60px;object-fit:cover;object-position:top;border-radius:6px;border:1px solid var(--pfb-line);flex:none}',
     '.pfb-shot input{width:18px;height:18px;accent-color:var(--pfb-accent);flex:none;margin:0}',
     '.pfb-err{color:var(--pfb-red);font-size:13px;margin:10px 0 0;min-height:0}',
-    '.pfb-send{width:100%;margin-top:14px;border:0;border-radius:14px;padding:14px;font:inherit;font-size:15.5px;font-weight:600;color:#fff;background:var(--pfb-accent);cursor:pointer}',
+    '.pfb-send{width:100%;margin-top:14px;border:0;border-radius:14px;padding:14px;font:inherit;font-size:15.5px;font-weight:600;color:var(--pfb-on);background:var(--pfb-accent);cursor:pointer}',
     '.pfb-send:disabled{opacity:.45;cursor:default}',
     '.pfb-done{text-align:center;padding:18px 4px 8px}',
-    '.pfb-done-ico{width:56px;height:56px;margin:0 auto 12px;border-radius:28px;background:var(--pfb-accent);color:#fff;display:flex;align-items:center;justify-content:center}',
+    '.pfb-done-ico{width:56px;height:56px;margin:0 auto 12px;border-radius:28px;background:var(--pfb-accent);color:var(--pfb-on);display:flex;align-items:center;justify-content:center}',
     '.pfb-done-ico svg{width:28px;height:28px}',
   ].join('\n');
 
