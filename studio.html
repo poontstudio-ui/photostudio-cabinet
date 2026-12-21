@@ -3516,6 +3516,41 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 #bookings .bk .st{font-size:12px;font-weight:500;}
 #bookings .bk[data-st="pending"] .st{color:var(--text);}
 #bookings > .empty{padding:24px 0;}
+/* Список броней по дням: заголовок дня, бронь — одна строка, по нажатию раскрывается. */
+#bookings{border-top:0;margin-top:26px;}
+#bookings .bk-sub{font:400 11px/1.3 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--text-2);margin:0 0 6px;}
+#bookings .bk-day{margin-top:18px;}
+#bookings .bk-day-h{display:flex;justify-content:space-between;align-items:baseline;padding:0 0 8px;border-bottom:1px solid var(--line-strong);font-size:15px;font-weight:500;color:var(--text);}
+#bookings .bk-day-n{font:400 12px/1 var(--f-mono);color:var(--text-3);}
+#bookings .bk{margin:0;padding:0;border-bottom:1px solid var(--line);}
+#bookings .bk-line1{display:grid;grid-template-columns:96px minmax(0,1fr) minmax(0,1.2fr) 128px 96px;gap:12px;align-items:baseline;width:100%;padding:12px 0;border:0;background:none;color:var(--text);text-align:left;font:inherit;font-size:14px;cursor:pointer;}
+#bookings .bk-line1:hover{background:var(--hover);}
+#bookings .bk-t{font-family:var(--f-mono);font-size:13px;}
+#bookings .bk-h{color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#bookings .bk-n{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#bookings .bk-m{font-family:var(--f-mono);font-size:12px;color:var(--text-2);white-space:nowrap;}
+#bookings .bk .st{font-size:12px;font-weight:500;white-space:nowrap;}
+#bookings .bk:not(:has(.st)) .bk-line1{grid-template-columns:96px minmax(0,1fr) minmax(0,1.2fr) 128px;}
+#bookings .bk-m,#bookings .bk .st{text-align:right;}
+#bookings .bk-more{display:flex;flex-wrap:wrap;align-items:center;gap:10px 8px;padding:0 0 14px 108px;}
+#bookings .bk-more > :not(.rowbtns):not(.bk-tg){flex-basis:100%;}
+#bookings .bk-more .bk-tg{margin:0;}
+#bookings .bk-more .who{margin-top:0;font-size:14px;}
+#bookings .bk-more .rowbtns{margin-top:0 !important;}
+#bookings .bk-arch{margin-top:30px;}
+#bookings .bk-arch .verdict-head{width:100%;min-height:48px;padding:0 16px;border:1px solid var(--line-strong);border-radius:10px;background:transparent;color:var(--text);font-size:14px;font-weight:500;}
+#bookings .bk-arch .verdict-head:hover{background:var(--hover);}
+#bookings .bk-arch-body .bk-line1{color:var(--text-2);}
+#bookings .bk-arch-body .bk[data-st="confirmed"] .st{color:var(--amber);}
+#bookings .bk-back{margin-bottom:6px;}
+@media (max-width:640px){
+  #bookings .bk-line1,#bookings .bk:not(:has(.st)) .bk-line1{grid-template-columns:auto minmax(0,1fr) auto;row-gap:2px;column-gap:10px;}
+  #bookings .bk-h{grid-column:2;grid-row:2;}
+  #bookings .bk-n{grid-column:2;grid-row:1;}
+  #bookings .bk-m{grid-column:3;grid-row:1;}
+  #bookings .bk .st{grid-column:3;grid-row:2;text-align:right;}
+  #bookings .bk-more{padding-left:0;}
+}
 #blkList{border-top:1px solid var(--line);}
 .blk-day,.blk-day:first-child{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);margin:22px 0 4px;}
 .blk-row{padding:14px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;}
@@ -4354,9 +4389,9 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
            берётся статистика прогулов. -->
       <div id="dashVerdict" hidden></div>
       <div id="bookings"><div class="empty">—</div></div>
-      <div class="actions" style="margin-top:10px">
+      <div id="clearHistPark" hidden><div class="actions" id="clearHistBar" style="margin-top:14px">
         <button class="btn ghost small danger" id="clearHist" type="button">Очистить прошедшие</button>
-      </div>
+      </div></div>
       <div class="note" id="clearNote"></div>
     </div>
 
@@ -7696,6 +7731,7 @@ var PF = (function(){
     return api('GET', '/admin/bookings/awaiting-close').then(function(list){
       closeQueue = Array.isArray(list) ? list : [];
       renderCloseQueue();
+      if(lastBookings.length) renderBookings(lastBookings);   // неразобранные — не в архиве
     }).catch(function(){
       // Очередь не критична для загрузки страницы — ведём себя как блокировки:
       // молча оставляем блок пустым.
@@ -7882,40 +7918,127 @@ var PF = (function(){
     qbRenderPending(pending, pendCount);
     qbMarkDays();
     if(pbox){
-      pbox.hidden = pendCount === 0;
+      pbox.hidden = true;   // заявки — карточками над сеткой; фильтр больше не нужен
       $('dashPendingCount').textContent = pendCount;
       pbox.classList.toggle('active', dashPendingOnly);
       if(!pendCount) dashPendingOnly = false;
     }
 
-    var shown = dashPendingOnly ? pending : list;
-    if(dashSearchQuery){
-      shown = shown.filter(function(b){ return bookingMatchesQuery(b, dashSearchQuery); });
-    }
-    if(!shown.length){
-      var msg = dashSearchQuery ? 'Совпадений не найдено.'
-        : (dashPendingOnly ? 'Нет заявок, ожидающих подтверждения.' : 'Броней нет.');
-      c.innerHTML = '<div class="empty">' + msg + '</div>';
+    // Список под сеткой — по дням. Заявки живут карточками над сеткой (сюда — только
+    // по «Ещё N заявок»), неразобранные прошедшие — в «Требуют закрытия». Здесь:
+    // «Впереди» — подтверждённое, что ещё не кончилось, по дням; всё прошедшее,
+    // отменённое и отклонённое — в свёрнутом «Архиве». Поиск ищет по всему.
+    var now = qbWallClock();
+    var isPast = function(b){ var d = String(b.date).slice(0,10); return d < now.date || (d === now.date && b.end <= now.minutes); };
+    var inClose = {}; closeQueue.forEach(function(b){ inClose[b.id] = true; });
+    var byTime = function(a, b){ if(a.date !== b.date) return a.date < b.date ? -1 : 1; return a.start - b.start; };
+    c.innerHTML = '';
+    if(dashPendingOnly){
+      var back = document.createElement('button');
+      back.type = 'button'; back.className = 'btn ghost small bk-back';
+      back.textContent = 'Все заявки: ' + pending.length + ' · вернуться к расписанию';
+      back.addEventListener('click', function(){ dashPendingOnly = false; renderBookings(lastBookings); });
+      c.appendChild(back);
+      bkDays(c, pending.slice().sort(byTime), false);
+      if(!pending.length) c.insertAdjacentHTML('beforeend', '<div class="empty">Нет заявок, ожидающих подтверждения.</div>');
       return;
     }
-    // по дате и времени начала — ближайшие сверху
-    shown = shown.slice().sort(function(a,b){
-      if(a.date !== b.date) return a.date < b.date ? -1 : 1;
-      return a.start - b.start;
+    if(dashSearchQuery){
+      var found = list.filter(function(b){ return bookingMatchesQuery(b, dashSearchQuery); }).sort(byTime);
+      if(!found.length){ c.innerHTML = '<div class="empty">Совпадений не найдено.</div>'; return; }
+      c.insertAdjacentHTML('beforeend', '<div class="bk-sub">Найдено: ' + found.length + '</div>');
+      bkDays(c, found, false);
+      return;
+    }
+    var ahead = list.filter(function(b){ return b.status === 'confirmed' && !isPast(b); }).sort(byTime);
+    var archive = list.filter(function(b){
+      if(b.status === 'pending' && !isPast(b)) return false;
+      if(b.status === 'confirmed' && !isPast(b)) return false;
+      return !inClose[b.id];
+    }).sort(function(a, b){ return -byTime(a, b); });
+    c.insertAdjacentHTML('beforeend', '<div class="bk-sub">Впереди' + (ahead.length ? ' · ' + ahead.length + ' ' + plural(ahead.length, 'бронь', 'брони', 'броней') : '') + '</div>');
+    if(ahead.length) bkDays(c, ahead, false);
+    else c.insertAdjacentHTML('beforeend', '<div class="empty">Подтверждённых броней впереди нет.</div>');
+
+    var arch = document.createElement('div'); arch.className = 'bk-arch';
+    var head = document.createElement('button');
+    head.type = 'button'; head.className = 'verdict-head';
+    head.setAttribute('aria-expanded', String(bkArchOpen));
+    head.innerHTML = '<svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>' +
+      '<span>Архив: прошедшие и отменённые · ' + archive.length + '</span>';
+    head.addEventListener('click', function(){ bkArchOpen = !bkArchOpen; renderBookings(lastBookings); });
+    arch.appendChild(head);
+    if(bkArchOpen){
+      var body = document.createElement('div'); body.className = 'bk-arch-body';
+      if(archive.length) bkDays(body, archive, true);
+      else body.innerHTML = '<div class="empty">Пусто.</div>';
+      if(dashTotal > list.length){
+        body.insertAdjacentHTML('beforeend', '<div class="empty" style="margin-top:10px">Показаны последние ' + list.length + ' из ' + dashTotal + '. «Очистить прошедшие» уберёт старые из списка.</div>');
+      }
+      body.appendChild($('clearHistBar'));
+      arch.appendChild(body);
+    } else {
+      $('clearHistPark').appendChild($('clearHistBar'));
+    }
+    c.appendChild(arch);
+  }
+  var bkArchOpen = false, bkOpenId = null;
+
+  // Брони по дням: заголовок дня, под ним строки. Строка — одна линия (время,
+  // пространство, клиент, люди и сумма); по нажатию раскрывается телефон,
+  // Telegram и кнопки. Открыта одна строка за раз.
+  function bkDayTitle(iso){
+    var now = qbWallClock(), d = String(iso).slice(0,10);
+    var dt = new Date(d + 'T00:00:00'), t = new Date(now.date + 'T00:00:00');
+    var diff = Math.round((dt - t) / 864e5);
+    var wd = dt.toLocaleDateString('ru-RU', { weekday:'short' });
+    wd = wd.charAt(0).toUpperCase() + wd.slice(1);
+    var lab = dateLabel(d) + (dt.getFullYear() !== t.getFullYear() ? ' ' + dt.getFullYear() : '');
+    if(diff === 0) return 'Сегодня · ' + lab;
+    if(diff === 1) return 'Завтра · ' + lab;
+    if(diff === -1) return 'Вчера · ' + lab;
+    return wd + ', ' + lab;
+  }
+  function bkDays(box, items, archived){
+    var day = null, group = null;
+    items.forEach(function(b){
+      var d = String(b.date).slice(0,10);
+      if(d !== day){
+        day = d;
+        group = document.createElement('div'); group.className = 'bk-day';
+        var n = items.filter(function(x){ return String(x.date).slice(0,10) === d; }).length;
+        group.innerHTML = '<div class="bk-day-h"><span>' + esc(bkDayTitle(d)) + '</span><span class="bk-day-n">' + n + '</span></div>';
+        box.appendChild(group);
+      }
+      group.appendChild(bkRow(b, archived));
     });
-    c.innerHTML = '';
-    shown.forEach(function(b){
-      var d = document.createElement('div'); d.className = 'bk'; d.dataset.st = b.status;
-      var hall = (HALLS_BY_ID[b.hallId] || {}).name || b.hallId || '';
-      d.innerHTML =
-        '<div class="bk-top"><div class="bk-when">'+esc(dateLabel(b.date))+' <span>· '+minLabel(b.start)+'–'+minLabel(b.end)+'</span></div>' +
-          '<span class="st">'+esc(ST_LABEL[b.status] || b.status)+'</span></div>' +
-        '<div class="hall">'+esc(hall)+(b.purpose ? ' <span class="muted">· '+esc(purposeLabel(b.purpose))+'</span>' : '')+'</div>' +
-        '<div class="meta">'+esc(b.people)+' чел · '+esc(b.price)+' '+CUR+'</div>' +
-        '<div class="who">'+esc(b.name||'—')+(b.phone ? ' · '+telHtml(b.phone) : '')+'</div>' +
-        // Заявку с сайта клиент без Telegram о вашем решении сам не узнает.
-        (b.status === 'pending' && !b.customerTelegramId ? '<div class="muted" style="font-size:var(--fs-xs);margin-top:4px">Клиент без Telegram — ответ ему не уйдёт сам, сообщите по телефону.</div>' : '') +
-        (b.customerTgLink ? '<div class="bk-tg">'+tgBtnHtml(b.customerTgLink)+'</div>' : '');
+  }
+  function bkRow(b, archived){
+    var hall = (HALLS_BY_ID[b.hallId] || {}).name || b.hallId || '';
+    var d = document.createElement('div'); d.className = 'bk'; d.dataset.st = b.status;
+    var open = bkOpenId === b.id;
+    d.classList.toggle('open', open);
+    var stl = archived && b.status === 'confirmed' ? 'ждёт закрытия' : (ST_LABEL[b.status] || b.status);
+    var st = b.status === 'confirmed' && !archived ? '' : '<span class="st">' + esc(stl) + '</span>';
+    var line = document.createElement('button');
+    line.type = 'button'; line.className = 'bk-line1';
+    line.setAttribute('aria-expanded', String(open));
+    line.innerHTML =
+      '<span class="bk-t">' + minLabel(b.start) + '–' + minLabel(b.end) + '</span>' +
+      '<span class="bk-h">' + esc(hall) + '</span>' +
+      '<span class="bk-n">' + esc(b.name || '—') + '</span>' +
+      '<span class="bk-m">' + esc(b.people) + ' чел · ' + esc(b.price) + ' ' + CUR + '</span>' + st;
+    line.addEventListener('click', function(){ bkOpenId = open ? null : b.id; renderBookings(lastBookings); });
+    d.appendChild(line);
+    if(!open) return d;
+    var more = document.createElement('div'); more.className = 'bk-more';
+    more.innerHTML =
+      '<div class="who">' + (b.phone ? telHtml(b.phone) : 'Телефона нет') +
+        (b.purpose ? ' <span class="muted">· ' + esc(purposeLabel(b.purpose)) + '</span>' : '') + '</div>' +
+      (b.status === 'pending' && !b.customerTelegramId ? '<div class="muted" style="font-size:var(--fs-xs);margin-top:4px">Клиент без Telegram — ответ ему не уйдёт сам, сообщите по телефону.</div>' : '') +
+      (b.customerTgLink ? '<div class="bk-tg">' + tgBtnHtml(b.customerTgLink) + '</div>' : '');
+    d.appendChild(more);
+    var c = more;
       var acts = bkActions(b);
       if(acts.length){
         var bar = document.createElement('div'); bar.className = 'rowbtns'; bar.style.marginTop = '12px';
@@ -7947,18 +8070,9 @@ var PF = (function(){
           });
           bar.appendChild(btn);
         });
-        d.appendChild(bar);
+        more.appendChild(bar);
       }
-      c.appendChild(d);
-    });
-    // Список усечён на сервере — подсказываем почистить прошедшие.
-    if(!dashSearchQuery && !dashPendingOnly && dashTotal > list.length){
-      var note = document.createElement('div');
-      note.className = 'empty';
-      note.style.marginTop = '10px';
-      note.textContent = 'Показаны последние ' + list.length + ' из ' + dashTotal + '. Нажмите «Очистить прошедшие», чтобы убрать старые.';
-      c.appendChild(note);
-    }
+    return d;
   }
 
   $('dashSearch').addEventListener('input', function(){
