@@ -8182,6 +8182,13 @@ var PF = (function(){
   // «Сейчас» в таймзоне студии — как studioWallClock() в мини-аппе.
   // Форматтер и кэш на секунду — в общем модуле сетки (PGrid.wallClock).
   function qbWallClock(){ return PGrid.wallClock(QB.tz); }
+  // Пояс студии сервер определяет сам по точке на карте. Сохранили адрес —
+  // берём новый пояс из ответа, чтобы линия «сейчас» встала без перезагрузки.
+  function qbSetTz(tz){
+    if(!tz || tz === QB.tz) return;
+    QB.tz = tz;
+    if(QB.date && !$('app').hidden) qbRenderNow();
+  }
   // Строка сетки — самый мелкий шаг среди пространств (свой шаг зала, 0061, или студийный);
   // у зала с шагом крупнее выбор выравнивается по его шагу (qbStepK).
   function qbHallStep(h){ return h && [15, 30, 60].indexOf(h.slotStepMin) >= 0 ? h.slotStepMin : (QB.studioStep || 60); }
@@ -12927,6 +12934,7 @@ var PF = (function(){
           profileDraft.name = u.name || name; profileDraft.city = u.city || ''; profileDraft.address = u.address || '';
           profileDraft.phone = u.phone || ''; profileDraft.lat = Number.isFinite(u.lat) ? u.lat : profileDraft.lat; profileDraft.lon = Number.isFinite(u.lon) ? u.lon : profileDraft.lon;
           $('sName').textContent = profileDraft.name; setPageHead(profileDraft.name, profileDraft.city, profileDraft.address);
+          qbSetTz(u.timezone);
         });
       case 3:
         return spaceSave('ob', OBD, t, null, obHallIdx());
@@ -13937,6 +13945,7 @@ var PF = (function(){
         profileDraft.lon = Number.isFinite(u.lon) ? u.lon : null;
       }
       setPageHead(profileDraft.name || STUDIO_ID, profileDraft.city, profileDraft.address);
+      qbSetTz(u.timezone);
     });
   };
 
