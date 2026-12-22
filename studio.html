@@ -4226,6 +4226,12 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 #spView .sp-pm > .pm-solo:first-child{margin-top:0;}
 #spView .sp-next{margin-top:22px;}
 #spView .sp-next-b{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600;}
+/* И наоборот: низ панели «Бронь по звонку» — сводка с ценой строкой во всю ширину, кнопка под ней.
+   Без этого правила карточек выше ставили их в один ряд, и цена сжималась в три строки. */
+#qbFormModal .sp-foot{display:block;margin:0;padding:16px 22px calc(20px + env(safe-area-inset-bottom,0px));}
+#qbFormModal .sp-sum{padding:0;margin-bottom:14px;}
+#qbFormModal .sp-sum::after{display:none;}
+@media (max-width:760px){ #qbFormModal .sp-foot{padding:16px 12px calc(16px + env(safe-area-inset-bottom,0px));} }
 /* У боковой панели кабинета есть свои .sp-body/.sp-foot/.sp-hint/.sp-l/.sp-sum —
    на новой странице их правила гасим: иначе тело карточки становится полем прокрутки
    и над ним перестаёт листаться страница. */
