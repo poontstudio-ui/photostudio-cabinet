@@ -3465,6 +3465,22 @@ input.stp-in:focus{background:var(--hover) !important;}
 .qb-legend i[data-st="pending"]{border-color:var(--accent);background:var(--accent-soft);}
 .qb-legend i[data-st="block"]{background:repeating-linear-gradient(135deg,var(--line-strong) 0 1px,transparent 1px 4px);}
 .qb-tip{margin-top:10px;font-size:13px;color:var(--text-3);}
+/* ---------- подсказки клиентов в «Брони по звонку» ---------- */
+.cs-w{position:relative;}
+.cs-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;margin:0;padding:6px;list-style:none;
+  background:var(--raised);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.16);
+  max-height:362px;overflow-y:auto;overscroll-behavior:contain;}
+.cs-list[hidden]{display:none;}
+.cs-o{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:9px 10px;min-height:56px;
+  border-radius:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.cs-o:hover,.cs-o[aria-selected="true"]{background:var(--hover);}
+.cs-n{font-size:15px;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cs-p{grid-column:1;font-family:var(--f-mono);font-size:12.5px;color:var(--text-2);white-space:nowrap;}
+.cs-v{font-size:12.5px;color:var(--text-2);white-space:nowrap;}
+.cs-o mark{background:none;color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;}
+.cs-more{padding:8px 10px 6px;font-size:12.5px;color:var(--text-2);}
+.cs-x{font:inherit;background:none;border:0;padding:0;margin-left:8px;color:var(--text);cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+.cs-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 /* панель справа */
 .side-panel{justify-content:flex-end;align-items:stretch;padding:0;}
 .side-panel .modal-box{width:460px;max-width:100%;max-height:none;height:100%;padding:0;display:flex;flex-direction:column;overflow:hidden;
@@ -4210,6 +4226,12 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 #spView .sp-pm > .pm-solo:first-child{margin-top:0;}
 #spView .sp-next{margin-top:22px;}
 #spView .sp-next-b{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600;}
+/* И наоборот: низ панели «Бронь по звонку» — сводка с ценой строкой во всю ширину, кнопка под ней.
+   Без этого правила карточек выше ставили их в один ряд, и цена сжималась в три строки. */
+#qbFormModal .sp-foot{display:block;margin:0;padding:16px 22px calc(20px + env(safe-area-inset-bottom,0px));}
+#qbFormModal .sp-sum{padding:0;margin-bottom:14px;}
+#qbFormModal .sp-sum::after{display:none;}
+@media (max-width:760px){ #qbFormModal .sp-foot{padding:16px 12px calc(16px + env(safe-area-inset-bottom,0px));} }
 /* У боковой панели кабинета есть свои .sp-body/.sp-foot/.sp-hint/.sp-l/.sp-sum —
    на новой странице их правила гасим: иначе тело карточки становится полем прокрутки
    и над ним перестаёт листаться страница. */
@@ -9178,42 +9200,151 @@ var PF = (function(){
   PF.attach($('clPhone'));
   $('qbPhone').addEventListener('input', function(){ qbLookupClient(); });
 
+  // ---------- Подсказки клиентов: по имени и по номеру ----------
+  // Ищем в уже загруженном списке карточек — без запроса на каждую букву.
+  var CS = (function(){
+    var MAX = 5;
+    function norm(s){ return String(s || '').toLowerCase().replace(/ё/g, 'е'); }
+    function digits(s){ return String(s || '').replace(/\D/g, ''); }
+    // Имя: каждое слово запроса — начало какого-то слова имени («ков ан» → «Анна Ковалёва»).
+    function byName(list, q){
+      var words = norm(q).split(/\s+/).filter(Boolean);
+      if(words.join('').length < 2) return [];
+      return list.filter(function(c){
+        var parts = norm(c.name).split(/[\s-]+/);
+        return words.every(function(w){ return parts.some(function(p){ return p.indexOf(w) === 0; }); });
+      });
+    }
+    // Номер: любые 3+ цифры подряд, сначала совпавшие с начала или с конца номера.
+    function nat(c){ return PF._parse(c.phoneKey || c.phone).nat; }
+    function byPhone(list, d){
+      if(d.length < 3) return [];
+      var rank = function(c){ var n = nat(c), i = n.indexOf(d); return i < 0 ? 9 : i === 0 ? 0 : i === n.length - d.length ? 1 : 2; };
+      return list.filter(function(c){ return rank(c) < 9; }).sort(function(a, b){ return rank(a) - rank(b); });
+    }
+    function markName(name, q){
+      var words = norm(q).split(/\s+/).filter(Boolean).sort(function(a, b){ return b.length - a.length; });
+      return String(name).split(/([\s-]+)/).map(function(p){
+        var w = words.filter(function(x){ return norm(p).indexOf(x) === 0; })[0];
+        return w ? '<mark>' + esc(p.slice(0, w.length)) + '</mark>' + esc(p.slice(w.length)) : esc(p);
+      }).join('');
+    }
+    // Подсветка найденных цифр внутри отформатированного номера (код страны не в счёт).
+    function markPhone(c, d){
+      var pretty = phonePretty(c.phone), own = nat(c), at = own.indexOf(d), skip = digits(pretty).length - own.length;
+      if(!d || at < 0) return esc(pretty);
+      var from = skip + at, to = from + d.length, n = 0, a = -1, b = -1;
+      for(var i = 0; i < pretty.length; i++) if(/\d/.test(pretty[i])){ if(n === from) a = i; n++; if(n === to){ b = i + 1; break; } }
+      return esc(pretty.slice(0, a)) + '<mark>' + esc(pretty.slice(a, b)) + '</mark>' + esc(pretty.slice(b));
+    }
+    // o: { el, host, id, label, find() → { rows, name(c), phone(c) }, pick(c) }
+    function attach(o){
+      var el = o.el, host = o.host, rows = [], act = -1;
+      host.classList.add('cs-w');
+      var ul = document.createElement('ul'); ul.className = 'cs-list'; ul.id = o.id; ul.hidden = true;
+      ul.setAttribute('role', 'listbox'); ul.setAttribute('aria-label', o.label);
+      var live = document.createElement('div'); live.className = 'cs-sr'; live.setAttribute('role', 'status');
+      host.appendChild(ul); host.appendChild(live);
+      el.setAttribute('role', 'combobox'); el.setAttribute('aria-autocomplete', 'list');
+      el.setAttribute('aria-controls', o.id); el.setAttribute('aria-expanded', 'false');
+      function close(){ ul.hidden = true; act = -1; el.setAttribute('aria-expanded', 'false'); el.removeAttribute('aria-activedescendant'); }
+      function paint(){
+        ul.querySelectorAll('[role=option]').forEach(function(li, i){ li.setAttribute('aria-selected', String(i === act)); if(i === act) li.scrollIntoView({ block:'nearest' }); });
+        if(act < 0) el.removeAttribute('aria-activedescendant'); else el.setAttribute('aria-activedescendant', o.id + '-' + act);
+      }
+      function open(){
+        var r = o.find(), all = r.rows; rows = all.slice(0, MAX);
+        if(!rows.length){ live.textContent = ''; return close(); }
+        ul.innerHTML = rows.map(function(c, i){
+          return '<li class="cs-o" role="option" aria-selected="false" id="' + o.id + '-' + i + '" data-i="' + i + '"><span class="cs-n">' + r.name(c) + '</span>'
+            + '<span class="cs-v">' + (c.visits ? c.visits + ' ' + clVisitWord(c.visits) : 'без визитов') + '</span><span class="cs-p">' + r.phone(c) + '</span></li>';
+        }).join('') + (all.length > MAX ? '<li class="cs-more" role="presentation">Ещё ' + (all.length - MAX) + '. Введите больше, чтобы уточнить</li>' : '');
+        act = -1; ul.scrollTop = 0; ul.hidden = false; el.setAttribute('aria-expanded', 'true'); el.removeAttribute('aria-activedescendant');
+        live.textContent = 'Найдено: ' + all.length;
+        ul.scrollIntoView({ block:'nearest' });
+      }
+      function pick(i){ var c = rows[i]; close(); if(c) o.pick(c); }
+      el.addEventListener('input', open);
+      el.addEventListener('blur', close);
+      el.addEventListener('keydown', function(e){
+        if(e.isComposing) return;
+        if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+          if(ul.hidden) open(); if(ul.hidden) return;
+          e.preventDefault(); act = e.key === 'ArrowDown' ? (act + 1) % rows.length : (act <= 0 ? rows.length : act) - 1; paint();
+        } else if(e.key === 'Enter' && !ul.hidden && act >= 0){ e.preventDefault(); pick(act); }
+        else if(e.key === 'Escape' && !ul.hidden){ e.preventDefault(); e.stopPropagation(); close(); }
+      });
+      ul.addEventListener('mousedown', function(e){ e.preventDefault(); });   // фокус остаётся в поле
+      ul.addEventListener('click', function(e){ var li = e.target.closest('[data-i]'); if(li) pick(+li.dataset.i); });
+      return { open:open, close:close };
+    }
+    return { attach:attach, byName:byName, byPhone:byPhone, markName:markName, markPhone:markPhone };
+  })();
+
   // Знакомый номер — подставляем имя и показываем, что мы про человека знаем.
   // Ищем в уже загруженном списке карточек (CL.list приходит вместе с
   // остальным кабинетом): это мгновенно и без запроса на каждую цифру. Запрос
   // шлём только если список не загрузился — тогда есть отдельный роут by-phone.
-  var qbLookedUpKey = '';
+  var qbLookedUpKey = '', qbAutoName = '';   // qbAutoName — имя, которое подставили мы, а не вписали руками
   function qbShowClient(c){
-    var hint = $('qbClientHint');
-    hint.style.color = '';
-    if(!c){ hint.textContent = ''; return; }
-    // Имя НЕ перетираем, если владелец уже что-то вписал сам.
-    if(!$('qbName').value.trim() && c.name) $('qbName').value = c.name;
-    // Прогулы и поздние отмены — ровно тот момент, когда о них нужно знать:
+    var hint = $('qbClientHint'), name = $('qbName');
+    hint.textContent = '';
+    if(!c){ qbDropAutoName(); hint.textContent = 'Новый клиент: карточка появится после брони'; return; }
+    // Имя НЕ перетираем, если владелец вписал его сам.
+    if(c.name && (!name.value.trim() || name.value === qbAutoName)) name.value = qbAutoName = c.name;
+    // Прогулы, поздние отмены и долг — ровно тот момент, когда о них нужно знать:
     // владелец как раз записывает бронь этого человека. Поэтому они впереди
     // визитов и красным.
-    var faults = clFaultText(c);
-    var bits = [];
+    var faults = clFaultText(c), bits = [];
+    if(c.debtDue > 0) faults.push('долг ' + (+(+c.debtDue).toFixed(2)) + ' ' + CUR);
     if(c.visits) bits.push(c.visits + ' ' + clVisitWord(c.visits));
     if(c.note) bits.push(c.note);
+    var other = c.name && name.value.trim() !== c.name;
+    if(other) hint.appendChild(document.createTextNode('Этот номер записан на клиента «' + c.name + '»' + (faults.length || bits.length ? ' · ' : '')));
     if(faults.length){
-      hint.style.color = 'var(--red)';
-      hint.textContent = faults.join(' · ') + (bits.length ? ' · ' + bits.join(' · ') : '');
-      return;
+      var red = document.createElement('span'); red.style.color = 'var(--red)';
+      red.textContent = faults.join(' · ') + (bits.length ? ' · ' : '');
+      hint.appendChild(red);
     }
-    hint.textContent = 'Знакомый клиент' + (bits.length ? ' — ' + bits.join(' · ') : '');
+    hint.appendChild(document.createTextNode((other || faults.length ? '' : 'Знакомый клиент' + (bits.length ? ': ' : '')) + bits.join(' · ')));
+    var x = document.createElement('button');
+    x.type = 'button'; x.className = 'cs-x'; x.textContent = 'Очистить';
+    x.addEventListener('click', function(){ name.value = ''; PF.clear($('qbPhone')); qbLookupClient(); name.focus(); });
+    hint.appendChild(x);
+  }
+  // Номер сменили — имя прежнего клиента, подставленное нами, к новому не относится.
+  function qbDropAutoName(){
+    if(qbAutoName && $('qbName').value === qbAutoName) $('qbName').value = '';
+    qbAutoName = '';
   }
   function qbLookupClient(){
     var el = $('qbPhone');
-    if(!PF.isValid(el)){ qbLookedUpKey = ''; $('qbClientHint').textContent = ''; return; }
+    if(!PF.isValid(el)){ if(qbLookedUpKey) qbDropAutoName(); qbLookedUpKey = ''; $('qbClientHint').textContent = ''; return; }
     var key = PF.e164(el);
     if(key === qbLookedUpKey) return;      // тот же номер — второй раз не ищем
     qbLookedUpKey = key;
     var local = CL.list.find(function(c){ return c.phoneKey === key; });
     if(local || CL.list.length) return qbShowClient(local || null);
+    $('qbClientHint').textContent = '';
     api('GET', '/admin/clients/by-phone/' + encodeURIComponent(key))
-      .then(qbShowClient).catch(function(){ /* 404 — просто незнакомый номер */ });
+      .then(function(c){ if(key === qbLookedUpKey) qbShowClient(c); }).catch(function(){ /* 404 — просто незнакомый номер */ });
   }
+  // Выбрали из подсказок — заполняем оба поля, даже если имя начали печатать руками.
+  function qbPickClient(c){
+    $('qbName').value = qbAutoName = c.name || '';
+    PF.setValue($('qbPhone'), c.phone);
+    qbLookedUpKey = PF.e164($('qbPhone'));
+    qbShowClient(c);
+    if(QP.tried && QP.s) qpCheck();
+  }
+  CS.attach({ el:$('qbName'), host:$('qbName').parentNode, id:'csName', label:'Клиенты', pick:qbPickClient, find:function(){
+    var q = $('qbName').value.trim();
+    return { rows:CS.byName(CL.list, q), name:function(c){ return CS.markName(c.name, q); }, phone:function(c){ return esc(phonePretty(c.phone)); } };
+  } });
+  CS.attach({ el:$('qbPhone'), host:$('qbPhone').closest('.pf'), id:'csPhone', label:'Клиенты', pick:qbPickClient, find:function(){
+    var el = $('qbPhone'), d = el._pf.nat;
+    return { rows:PF.isValid(el) ? [] : CS.byPhone(CL.list, d), name:function(c){ return esc(c.name || 'Без имени'); }, phone:function(c){ return CS.markPhone(c, d); } };
+  } });
 
   // ---------- Панель справа: бронь по звонку / закрыть время ----------
   // QP.s — что выбрано: { mode:'book'|'block', hall: id или 'all', start, dur } в минутах,
