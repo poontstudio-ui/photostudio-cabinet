@@ -202,6 +202,7 @@ a.name:hover{text-decoration:underline;text-decoration-color:var(--line-strong);
 td.chkcell,th.chkcell{width:38px;padding-right:0;}
 tr.sel td{background:var(--accent-bg);}
 .scroll{overflow-x:auto;}
+.ref-pay .btn.small{margin-top:4px;} #refRule{max-width:640px;margin:0 0 12px;}
 .st{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);white-space:nowrap;}
 .st::before{content:'';width:6px;height:6px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1px var(--text-3);}
 .st.ok::before{background:var(--green);box-shadow:none;}
@@ -515,16 +516,18 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
       <section data-sec="referrals" hidden>
         <div class="sec-head"><div>
           <h1>Приглашения</h1>
-          <p>Кто привёл в Poont новых владельцев по личной ссылке. Ссылка есть у каждого в его кабинете.</p>
+          <p>Кто привёл в Poont новых владельцев по личной ссылке. Ссылка есть у каждого: в кабинете и в профиле приложения.</p>
         </div></div>
+        <p class="muted" id="refRule"></p>
+        <div id="refMsg" role="status"></div>
         <h2>Кто приглашает</h2>
         <div class="scroll"><table class="rows" id="refTop">
-          <thead><tr><th>Человек</th><th class="num">Вошли</th><th class="num">Создали площадку</th><th class="num">Опубликованы</th></tr></thead>
+          <thead><tr><th>Человек</th><th class="num">Вошли</th><th class="num">Создали площадку</th><th class="num">Опубликованы</th><th class="num">Выплачено</th></tr></thead>
           <tbody></tbody>
         </table></div>
-        <h2>Последние</h2>
+        <h2>Кого привели</h2>
         <div class="scroll"><table class="rows" id="refRecent">
-          <thead><tr><th>Кого привели</th><th>Статус</th><th>Кто пригласил</th><th>Когда</th></tr></thead>
+          <thead><tr><th>Площадка</th><th>Проверка</th><th>Кто пригласил</th><th class="num">Клиентов</th><th>Награда</th></tr></thead>
           <tbody></tbody>
         </table></div>
       </section>
@@ -1177,26 +1180,62 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
 
   // ---------- Приглашения: кто кого привёл ----------
   function personName(first, username, phone){ return first || (username ? '@' + username : '') || phone || 'без имени'; }
-  function loadReferrals(){
-    return api('GET', '/api/platform/referrals').then(function(d){
-      $('refTop').querySelector('tbody').innerHTML = d.referrers.map(function(r){
-        return '<tr><td class="main"><span class="name">' + esc([r.firstName, r.lastName].filter(Boolean).join(' ') || personName('', r.username, r.phone)) + '</span>' +
-            '<div class="muted">' + esc([r.username ? '@' + r.username : '', r.phone].filter(Boolean).join(' · ')) + '</div></td>' +
-          '<td class="num" data-l="вошли">' + esc(r.people) + '</td>' +
-          '<td class="num" data-l="создали площадку">' + esc(r.studios) + '</td>' +
-          '<td class="num" data-l="опубликованы">' + esc(r.published) + '</td></tr>';
-      }).join('') || '<tr><td colspan="4" class="muted none">Пока никто никого не привёл</td></tr>';
-      $('refRecent').querySelector('tbody').innerHTML = d.recent.map(function(r){
-        var who = personName(r.invitedName, r.invitedUsername, r.invitedPhone);
-        return '<tr><td class="main">' + (r.studioId
-            ? '<a class="name" href="' + reviewHref(r.studioId) + '">' + esc(r.studioName || r.studioId) + '</a><div class="muted">' + esc([who, r.city].filter(Boolean).join(' · ')) + '</div>'
-            : '<span class="name">' + esc(who) + '</span>') + '</td>' +
-          '<td><div class="st ' + (STATUS_DOT[r.status] || '') + '">' + esc(r.studioId ? STATUS_RU[r.status] || r.status : 'площадки нет') + '</div></td>' +
-          '<td data-l="кто пригласил:">' + esc(personName(r.referrerName, r.referrerUsername, r.referrerPhone)) + '</td>' +
-          '<td data-l="когда">' + esc(fmtDate(r.studioAt || r.createdAt)) + '</td></tr>';
-      }).join('') || '<tr><td colspan="4" class="muted none">Здесь появятся новые владельцы, пришедшие по ссылкам</td></tr>';
-    }).catch(function(e){ $('refTop').querySelector('tbody').innerHTML = '<tr><td colspan="4" class="err none">' + esc(e.message) + '</td></tr>'; });
+  function rewardMoney(minor, cur){ return money(minor, cur || 'BYN'); }
+  // Проверка пройдена — площадка опубликована; у черновика видно, на каком она шаге.
+  function refCheck(r){
+    if(!r.studioId) return ['', 'площадки нет'];
+    return r.status === 'published' ? ['ok', 'проверка пройдена'] : [STATUS_DOT[r.status] || '', STATUS_RU[r.status] || r.status];
   }
+  function refReward(r){
+    if(r.reward === 'paid') return '<div>Выплачено ' + esc(rewardMoney(r.paidMinor, r.paidCurrency)) + ', ' + esc(fmtDate(r.paidAt)) + '</div>' +
+      '<button class="btn small" type="button" data-unpay="' + esc(r.id) + '">Отменить</button>';
+    if(r.reward === 'ready') return '<button class="btn small primary" type="button" data-pay="' + esc(r.id) + '">Отметить выплату</button>';
+    return '<span class="muted">' + (r.reward === 'quota' ? 'с первой оплаты площадки' : 'условия не выполнены') + '</span>';
+  }
+  var refRows = [], refData = null;
+  function renderReferrals(d){
+    var rule = d.rule; refData = d; refRows = d.recent;
+    $('refRule').textContent = 'За каждую из первых ' + rule.studios + ' площадок платим ' + rewardMoney(rule.minor, rule.currency) +
+      ', когда она прошла проверку и её сами забронировали ' + rule.clients + ' разных клиентов. Выплачено: ' + d.paidCount + ' из ' + rule.studios + '.' +
+      ' Деньги переводите сами, здесь только отметка.';
+    $('refTop').querySelector('tbody').innerHTML = d.referrers.map(function(r){
+      return '<tr><td class="main"><span class="name">' + esc([r.firstName, r.lastName].filter(Boolean).join(' ') || personName('', r.username, r.phone)) + '</span>' +
+          '<div class="muted">' + esc([r.username ? '@' + r.username : '', r.phone].filter(Boolean).join(' · ')) + '</div></td>' +
+        '<td class="num" data-l="вошли">' + esc(r.people) + '</td>' +
+        '<td class="num" data-l="создали площадку">' + esc(r.studios) + '</td>' +
+        '<td class="num" data-l="опубликованы">' + esc(r.published) + '</td>' +
+        '<td class="num" data-l="выплачено">' + esc(r.paid) + '</td></tr>';
+    }).join('') || '<tr><td colspan="5" class="muted none">Пока никто никого не привёл</td></tr>';
+    $('refRecent').querySelector('tbody').innerHTML = d.recent.map(function(r){
+      var who = personName(r.invitedName, r.invitedUsername, r.invitedPhone), c = refCheck(r);
+      return '<tr><td class="main">' + (r.studioId
+          ? '<a class="name" href="' + reviewHref(r.studioId) + '">' + esc(r.studioName || r.studioId) + '</a>'
+          : '<span class="name">' + esc(who) + '</span>') +
+          '<div class="muted">' + esc([r.studioId ? who : '', r.city, fmtDate(r.studioAt || r.createdAt)].filter(Boolean).join(' · ')) + '</div></td>' +
+        '<td><div class="st ' + c[0] + '">' + esc(c[1]) + '</div></td>' +
+        '<td data-l="кто пригласил:">' + esc(personName(r.referrerName, r.referrerUsername, r.referrerPhone)) + '</td>' +
+        '<td class="num" data-l="клиентов">' + (r.studioId ? esc(r.clients) + ' из ' + rule.clients : '—') + '</td>' +
+        '<td class="ref-pay">' + refReward(r) + '</td></tr>';
+    }).join('') || '<tr><td colspan="5" class="muted none">Здесь появятся новые владельцы, пришедшие по ссылкам</td></tr>';
+  }
+  function refMsg(t, isErr){ $('refMsg').className = isErr ? 'err' : 'muted'; $('refMsg').textContent = t || ''; }
+  function loadReferrals(){
+    return api('GET', '/api/platform/referrals').then(renderReferrals)
+      .catch(function(e){ $('refTop').querySelector('tbody').innerHTML = '<tr><td colspan="5" class="err none">' + esc(e.message) + '</td></tr>'; });
+  }
+  $('refRecent').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    var pay = !!b.dataset.pay, id = b.dataset.pay || b.dataset.unpay;
+    var r = refRows.filter(function(x){ return String(x.id) === id; })[0]; if(!r) return;
+    var who = personName(r.referrerName, r.referrerUsername, r.referrerPhone), what = '«' + (r.studioName || r.studioId || 'без площадки') + '»';
+    if(!confirm(pay
+      ? 'Отметить выплату ' + rewardMoney(refData.rule.minor, refData.rule.currency) + ' за площадку ' + what + '? Получатель: ' + who + '. Перевести деньги нужно самому.'
+      : 'Снять отметку о выплате за площадку ' + what + '?')) return;
+    b.disabled = true;
+    api(pay ? 'POST' : 'DELETE', '/api/platform/referrals/' + encodeURIComponent(id) + '/paid')
+      .then(function(d){ renderReferrals(d); refMsg(pay ? 'Выплата за ' + what + ' отмечена.' : 'Отметка за ' + what + ' снята.'); })
+      .catch(function(err){ b.disabled = false; refMsg(err.message, true); });
+  });
 
   function load(keepPage){
     if(!keepPage) sPage = 0;
