@@ -3230,6 +3230,8 @@ input.stp-in:focus{background:var(--hover) !important;}
 /* запуск площадки: боковая подсказка, карточки, предупреждения — без заливок */
 .ob-panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 22px;}
 .ob-panel h3{font-size:15px;font-weight:500;} .ob-panel p{font-size:13px;line-height:1.5;}
+.ob-back{margin:0 0 28px;padding:14px 16px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface-2);line-height:1.5;}
+.ob-back > div{margin:4px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;}
 .ob-warn,.ob-ok{border-radius:0;background:none;padding:2px 0 2px 14px;border-left:2px solid var(--line-strong);color:var(--text-2);line-height:1.5;}
 .ob-ok{border-left-color:var(--green);}
 .ob-col,.ob-col.now,.ob-done-row{background:transparent;border-radius:12px;border-color:var(--line);}
@@ -10101,6 +10103,7 @@ var PF = (function(){
         ONB.status = ov.studio.status || '';
         ONB.rulesConfirmedAt = ov.studio.rulesConfirmedAt || null;
         ONB.reviewRequestedAt = ov.studio.reviewRequestedAt || null;
+        ONB.reviewNote = ov.studio.reviewNote || null;
         syncLaunchNav(); syncStudioStatusBadge();
         var curFolder = document.querySelector('.nav-folder.active, .nav-dashboard.active');
         if(firstOnb && ONB.status !== 'published' && ROLE === 'owner' && curFolder && curFolder.dataset.folder === 'dashboard') goFolder('launch');
@@ -11216,7 +11219,9 @@ var PF = (function(){
   var WZ_RENDERERS = {}, WZ_SAVERS = {};
   var ED = { key:null, scope:null, snap:null };   // открытый редактор
   // Состояние онбординга с сервера (overview.studio, миграция 0051).
-  var ONB = { status:'', rulesConfirmedAt:null, reviewRequestedAt:null };
+  var ONB = { status:'', rulesConfirmedAt:null, reviewRequestedAt:null, reviewNote:null };
+  // Платформа вернула заявку с причиной, и владелец ещё не отправил её снова.
+  function obReturned(){ return !!ONB.reviewNote && !ONB.reviewRequestedAt && ONB.status !== 'published'; }
   function wzHall(){ return hallsDraft[WZ.hallIndex]; }
   function clone(o){ return o == null ? o : JSON.parse(JSON.stringify(o)); }
   function clip(t, n){ t = String(t || '').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
@@ -13151,7 +13156,7 @@ var PF = (function(){
         ck(photos >= PHOTOS_MIN, photos >= PHOTOS_MIN ? 'Фото' : 'Фото: нужно ещё ' + (PHOTOS_MIN - photos)) +
         ck(hoursDraft.some(function(d){ return d.end > d.start; }), 'Часы работы') + ck(!!ONB.rulesConfirmedAt, 'Брони и отмена') +
         '<a class="btn ghost small ob-client" href="' + esc(MINIAPP_URL + '?tenant=' + encodeURIComponent(STUDIO_ID)) + '" target="_blank" rel="noopener">Открыть как клиент ↗</a>' +
-        (ONB.status === 'suspended' ? '<div class="ob-warn">Площадка приостановлена платформой. Проверьте данные и отправьте её на публикацию снова.</div>' : '') +
+        (ONB.status === 'suspended' && !obReturned() ? '<div class="ob-warn">Площадка приостановлена платформой. Проверьте данные и отправьте её на публикацию снова.</div>' : '') +
         (pend ? '<div class="ob-ok">Уже отправлено на проверку.</div>'
           : obReady() ? '<p class="ob-note">После отправки мы проверим площадку — обычно в течение суток — и бот напишет вам в Telegram.</p>'
           : '<div class="ob-warn">Чтобы отправить на публикацию, закончите отмеченное «!». ' + (photos < PHOTOS_MIN && h ? '<button type="button" class="linkish" data-obstep="4">Добавить фото</button>' : '') + '</div>') +
@@ -13200,6 +13205,8 @@ var PF = (function(){
     if(OB.step === 5 && tt && !OB.hoursSet && OB.hoursFor !== tt.key){ obApplyHours(tt.hours); OB.hoursFor = tt.key; }
     OB.max = Math.max(OB.max, obDerivedMax());
     if(ONB.reviewRequestedAt && OB.step < 8 && !OB.reviewing) OB.step = 8;
+    // Заявки нет (вернули на доработку) — шаг «Готово» из прошлого раза снова закрыт.
+    if(!ONB.reviewRequestedAt && ONB.status !== 'published') OB.max = Math.min(OB.max, OB_STEPS.length - 2);
     if(OB.step > OB.max) OB.step = OB.max;
     var last = OB.step === OB_STEPS.length - 1, check = OB.step === OB_STEPS.length - 2;
     $('obSteps').innerHTML = OB_STEPS.map(function(t, i){
@@ -13208,7 +13215,8 @@ var PF = (function(){
         (reach && i !== OB.step ? '' : ' disabled') + (i === OB.step ? ' aria-current="step"' : '') + '><i>' + (i !== OB.step && i < OB.max ? '✓' : i + 1) + '</i>' + esc(t) + '</button>';
     }).join('');
     var nextLabel = check ? (ONB.reviewRequestedAt ? 'Дальше' : 'Отправить на публикацию') : OB.step === 0 ? 'Начать' : 'Дальше';
-    $('obScreen').innerHTML = OB_SCREENS[OB.step]() +
+    $('obScreen').innerHTML = (obReturned() ? '<div class="ob-back"><b>Площадку вернули на доработку</b><div>' + esc(ONB.reviewNote) + '</div><span class="ob-note">Исправьте это и отправьте на публикацию снова: шаг «Проверка».</span></div>' : '') +
+      OB_SCREENS[OB.step]() +
       '<div class="ob-foot">' + (OB.step > 0 ? '<button type="button" class="btn" id="obBack">Назад</button>' : '<span class="ob-note">Можно выйти на любом шаге — продолжите с того же места.</span>') +
         '<span class="ob-msg" id="obMsg" role="alert"></span>' +
         (last ? '<button type="button" class="btn primary" id="obToDash">Перейти в Расписание</button>'
@@ -13445,7 +13453,7 @@ var PF = (function(){
   }
   function syncStudioStatusBadge(){
     var st = ONB.status || '';
-    var label = st !== 'published' && ONB.reviewRequestedAt ? 'На проверке' : (STUDIO_STATUS_RU[st] || st);
+    var label = st !== 'published' && ONB.reviewRequestedAt ? 'На проверке' : obReturned() ? 'Нужно доработать' : (STUDIO_STATUS_RU[st] || st);
     $('sStatus').textContent = label + paperCity(); $('sStatus').className = 'badge ' + st;
   }
 
