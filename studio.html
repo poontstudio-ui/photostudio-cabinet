@@ -1732,7 +1732,11 @@ var EP = (function(){
   .nt-ev input[type=checkbox]{width:auto;flex:none;}
   .nt-tag{font-size:var(--fs-xs);color:var(--text-3);}
   .nt-tpl{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:10px;}
+  .nt-tpl textarea{width:100%;min-height:96px;resize:vertical;font:inherit;padding:8px 10px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--text);}
+  .nt-tpl textarea:focus{outline:none;border-color:var(--blue);}
   .nt-prev{margin-top:8px;padding:10px 12px;border-radius:8px;background:var(--surface-2);white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.45;}
+  .nt-vars{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+  .nt-vars button{font:inherit;font-size:12px;padding:2px 8px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--text-2);cursor:pointer;}
   .set-group{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);}
   .set-group:first-of-type{margin-top:0;padding-top:0;border-top:none;}
   .set-group-t{font-size:var(--fs-xs);font-weight:600;text-transform:uppercase;
@@ -3285,6 +3289,10 @@ input.stp-in:focus{background:var(--hover) !important;}
 .bk-prev + .fine{margin-top:20px;}
 .fine-tog .car{font-size:16px;}
 #bkRemWrap .fr-c .seg{vertical-align:top;}
+.nt-vars{gap:8px;margin-top:12px;}
+.nt-vars button{min-height:32px;padding:0 12px;border:1px dashed var(--line-strong);border-radius:8px;background:transparent;font-size:12px;font-weight:500;color:var(--text-2);}
+.nt-vars button:hover{color:var(--text);border-color:var(--text-3);}
+.nt-vars [data-reset]{border-color:transparent;text-decoration:underline;text-underline-offset:3px;}
 /* группы */
 .set-group{margin-top:44px;padding-top:0;border-top:0;}
 .set-group-t{font-family:var(--f);font-size:17px;font-weight:500;letter-spacing:-.005em;text-transform:none;color:var(--text);margin-bottom:8px;}
@@ -9785,10 +9793,20 @@ var PF = (function(){
   // ---------- Уведомления ----------
   // Каталог событий и текущие значения приходят с сервера (GET /admin/notifications).
   // Черновик: off — выключенные события ('staff.<событие>' / 'client.<событие>'),
-  // muted — сотрудники, которым не слать. Тексты клиентам — только стандартные
-  // (e.defaultTemplate), здесь их показываем без правки; свои тексты вернём позже.
-  var ntCat = null, ntDraft = { off:[], muted:[] };
-  function ntNorm(){ return { off: ntDraft.off.slice().sort(), muted: ntDraft.muted.slice().sort() }; }
+  // tpl — тексты клиентских сообщений (по умолчанию — стандартный, его и правят),
+  // muted — сотрудники, которым не слать. В грязь/сохранение стандартный текст
+  // идёт как пустой — на сервере пусто = «как задумано платформой».
+  // Свои тексты пока выключены на сервере (CUSTOM_TEXTS в lib/notify-settings.js): без
+  // ntCat.customTexts редактор не показываем — только вид стандартного сообщения.
+  var ntCat = null, ntDraft = { off:[], tpl:{}, muted:[] };
+  function ntNorm(){
+    var t = {};
+    (ntCat ? ntCat.clientEvents : []).forEach(function(e){
+      var v = (ntDraft.tpl[e.key] || '').trim();
+      if(v && v !== e.defaultTemplate.trim()) t[e.key] = v;
+    });
+    return { off: ntDraft.off.slice().sort(), templates: t, muted: ntDraft.muted.slice().sort() };
+  }
   function ntPreview(text, until){
     var v = { 'площадка': profileDraft.name || 'Ваша площадка', 'студия': profileDraft.name || 'Ваша площадка', 'дата': '15.10.2026', 'время': '18:00–20:00',
               'пространство': 'Пространство 1', 'цена': '40 ' + CUR, 'через': until || '1 ч', 'кто': 'площадкой', 'было': '14.10.2026 · 12:00–14:00' };
@@ -9797,10 +9815,11 @@ var PF = (function(){
   }
   function ntSetDraft(cat){
     ntCat = cat;
-    ntDraft = { off:[], muted:[] };
+    ntDraft = { off:[], tpl:{}, muted:[] };
     cat.staffEvents.forEach(function(e){ if(!e.enabled) ntDraft.off.push('staff.' + e.key); });
     cat.clientEvents.forEach(function(e){
       if(!e.enabled && e.key !== 'booking.reminder') ntDraft.off.push('client.' + e.key);
+      ntDraft.tpl[e.key] = e.template || e.defaultTemplate;
     });
     cat.members.forEach(function(m){ if(m.muted) ntDraft.muted.push(m.userId); });
   }
@@ -9818,16 +9837,26 @@ var PF = (function(){
            ' <span class="nt-tag">· ' + (m.role === 'owner' ? 'владелец' : 'администратор') + (m.telegramId ? '' : ' · нет Telegram — сообщения не дойдут') + '</span></span></label>';
     });
     h += '</div><div class="set-group"><div class="set-group-t">Клиентам</div>' +
-         '<div class="muted">Так сообщения выглядят у клиента. Данные брони подставятся сами.</div>';
+         (c.customTexts
+           ? '<div class="muted">Текст можно изменить. <b>**Двойные звёздочки**</b> — жирный. Значения подставляются вместо слов в фигурных скобках.</div>'
+           : '<div class="muted">Так сообщения выглядят у клиента. Данные брони подставятся сами.</div>');
     c.clientEvents.forEach(function(e){
-      if(e.key === 'booking.reminder'){
-        h += '<div class="nt-tpl"><div><b>' + esc(e.label) + '</b></div><div class="muted">Включение и время — в ' +
+      var isRem = e.key === 'booking.reminder';
+      if(isRem){
+        h += '<div class="nt-tpl"><div><b>' + esc(e.label) + '</b></div><div class="muted">' + (c.customTexts ? 'Включение, время и текст' : 'Включение и время') + ' — в ' +
           '<button class="linkish" type="button" data-go-reminder>«Правила брони → Напоминание клиенту»</button>.</div></div>';
         return;
       }
       h += '<div class="nt-tpl">';
-      h += '<label class="nt-ev" style="padding:0"><input type="checkbox" role="switch" data-off="client.' + esc(e.key) + '"' + (on('client.' + e.key) ? ' checked' : '') + '><b>' + esc(e.label) + '</b></label>';
-      h += '<div class="nt-prev">' + ntPreview(e.defaultTemplate) + '</div></div>';
+      h += isRem
+        ? '<div><b>' + esc(e.label) + '</b></div><div class="muted">Включить и выбрать время — в «Правила брони → Напоминание клиенту».</div>'
+        : '<label class="nt-ev" style="padding:0"><input type="checkbox" role="switch" data-off="client.' + esc(e.key) + '"' + (on('client.' + e.key) ? ' checked' : '') + '><b>' + esc(e.label) + '</b></label>';
+      if(!c.customTexts){ h += '<div class="nt-prev">' + ntPreview(e.defaultTemplate) + '</div></div>'; return; }
+      h += '<textarea data-tpl="' + esc(e.key) + '" maxlength="' + c.templateMax + '" rows="4">' + esc(ntDraft.tpl[e.key]) + '</textarea>';
+      h += '<div class="nt-vars">';
+      e.placeholders.forEach(function(p){ h += '<button type="button" data-var="' + esc(e.key) + '|' + esc(p) + '">{' + esc(p) + '}</button>'; });
+      h += '<button type="button" data-reset="' + esc(e.key) + '">Стандартный текст</button></div>';
+      h += '<div class="nt-prev" data-prev="' + esc(e.key) + '">' + ntPreview(ntDraft.tpl[e.key]) + '</div></div>';
     });
     h += '</div>';
     $('ntBody').innerHTML = h;
@@ -9837,10 +9866,19 @@ var PF = (function(){
     return api('PUT', '/admin/notifications', JSON.parse(sent))
       .then(function(cat){
         if(JSON.stringify(ntNorm()) !== sent){ ntCat = cat; return SV_STALE; }
-        ntSetDraft(cat); $('ntNote').textContent = '';
+        ntSetDraft(cat); ntSync(); $('ntNote').textContent = '';
       })
       .catch(function(e){ flash($('ntNote'), e.message); throw e; });
   }
+  // После сохранения перерисовываем, только если на экране не то, что в черновике (стёрли текст —
+  // вернулся стандартный), и не под руками у того, кто печатает.
+  function ntSync(){
+    var box = $('ntBody');
+    if(box.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') return;
+    var off = Array.prototype.some.call(box.querySelectorAll('[data-tpl]'), function(t){ return t.value !== ntDraft.tpl[t.dataset.tpl]; });
+    if(off) renderNotify();
+  }
+  $('ntBody').addEventListener('focusout', function(){ setTimeout(function(){ if(ntCat && !SV.dirty.notify) ntSync(); }, 0); });
   svRegister('notify', ntNorm, saveNotify);
   function ntToggle(list, val, on){
     var i = list.indexOf(val);
@@ -9853,11 +9891,31 @@ var PF = (function(){
     else if(t.dataset.member) ntToggle(ntDraft.muted, t.dataset.member, t.checked);
     svCheck('notify');
   });
+  $('ntBody').addEventListener('input', function(e){
+    var t = e.target, k = t.dataset && t.dataset.tpl;
+    if(!k) return;
+    ntDraft.tpl[k] = t.value;
+    var pv = $('ntBody').querySelector('[data-prev="' + k + '"]');
+    if(pv) pv.innerHTML = ntPreview(t.value);
+    svCheck('notify');
+  });
   $('ntBody').addEventListener('click', function(e){
     var b = e.target.closest ? e.target.closest('button') : null;
     if(!b) return;
     if(b.dataset.goReminder != null){
-      goFolder('booking'); BKE = { s:clone(settingsDraft), pol:clone(policyDraft) }; edOpen('booking', 'bkReminder'); return;
+      goFolder('booking'); BKE = { s:clone(settingsDraft), pol:clone(policyDraft), remTpl:null }; edOpen('booking', 'bkReminder'); return;
+    }
+    if(b.dataset.var){
+      var parts = b.dataset.var.split('|'), ta = $('ntBody').querySelector('[data-tpl="' + parts[0] + '"]');
+      var ins = '{' + parts[1] + '}', a = ta.selectionStart == null ? ta.value.length : ta.selectionStart, z = ta.selectionEnd == null ? a : ta.selectionEnd;
+      ta.value = ta.value.slice(0, a) + ins + ta.value.slice(z);
+      ta.focus(); ta.setSelectionRange(a + ins.length, a + ins.length);
+      ta.dispatchEvent(new Event('input', { bubbles:true }));
+    } else if(b.dataset.reset){
+      var def = ntCat.clientEvents.filter(function(x){ return x.key === b.dataset.reset; })[0].defaultTemplate;
+      var ta2 = $('ntBody').querySelector('[data-tpl="' + b.dataset.reset + '"]');
+      ta2.value = def;
+      ta2.dispatchEvent(new Event('input', { bubbles:true }));
     }
   });
   function loadNotify(){
@@ -12336,7 +12394,7 @@ var PF = (function(){
         if(a){ hlApply(HL.i, HL.data.hints[Number(a.dataset.hlApply)]); return; }
         if(e.target.closest('[data-hl-undo]')){ hlUndo(); return; }
         if(e.target.closest('[data-hl-lastminute]')){
-          goFolder('booking'); BKE = { s:clone(settingsDraft), pol:clone(policyDraft) }; edOpen('booking', 'bkLastminute');
+          goFolder('booking'); BKE = { s:clone(settingsDraft), pol:clone(policyDraft), remTpl:null }; edOpen('booking', 'bkLastminute');
         }
       });
       // считаем, только когда карточку видно: открыли «Расписание» и долистали
@@ -13462,8 +13520,9 @@ var PF = (function(){
     });
     return out;
   }
-  // Текст напоминания показываем рядом с его включением; каталог событий — из «Уведомлений» (ntCat).
-  function remEvent(){ return ntCat ? ntCat.clientEvents.filter(function(e){ return e.key === 'booking.reminder'; })[0] || null : null; }
+  // Текст напоминания живёт рядом с его включением; каталог событий — из «Уведомлений» (ntCat).
+  var REM_KEY = 'booking.reminder';
+  function remEvent(){ return ntCat ? ntCat.clientEvents.filter(function(e){ return e.key === REM_KEY; })[0] || null : null; }
 
   // ---------- схемы ----------
   function confirmFlowHtml(auto, debt){
@@ -13574,7 +13633,7 @@ var PF = (function(){
   $('bkSecs').addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('[data-sc-edit]');
     if(b){ var fl = false; if(ED.key){ var wasBk = ED.scope === 'booking'; fl = paperLeave() && wasBk; }
-      BKE = { s:clone(fl ? BKE.s : settingsDraft), pol:clone(fl ? BKE.pol : policyDraft) }; edOpen('booking', b.dataset.scEdit);
+      BKE = { s:clone(fl ? BKE.s : settingsDraft), pol:clone(fl ? BKE.pol : policyDraft), remTpl:null }; edOpen('booking', b.dataset.scEdit);
       e.stopPropagation(); return; }
     if(e.target.closest && e.target.closest('[data-go-notify]')) goFolder('team');
   });
@@ -13838,26 +13897,46 @@ var PF = (function(){
   };
 
   WZ_RENDERERS.bkReminder = function(){
-    var s = BKE.s, ev = remEvent();
+    var s = BKE.s, ev = remEvent(), own = !!(ev && ntCat.customTexts);   // own — свой текст можно править
+    if(own && BKE.remTpl == null) BKE.remTpl = ntDraft.tpl[REM_KEY] || ev.defaultTemplate;
     $('wzBody').innerHTML =
       frow('Напоминание клиенту', frSeg('bkRemOnSeg', [[0, 'Выключено'], [1, 'Включено']], s.reminderEnabled ? 1 : 0) +
         '<input type="checkbox" id="bkRemOn" hidden' + (s.reminderEnabled ? ' checked' : '') + '>',
         { note:'Сообщение в Telegram с адресом и кнопками «Как добраться» и «Вызвать такси». Приходит только клиентам, вошедшим через Telegram.' }) +
       '<div id="bkRemWrap">' + frow('Когда', frSeg('bkRemSeg', [[30, 'за 30 мин'], [60, 'за 1 ч'], [120, 'за 2 ч'], [180, 'за 3 ч']], s.reminderMinutesBefore) +
         ' ' + frNum('bkRemMin', s.reminderMinutesBefore, 'мин', ' type="number" min="10" max="180" step="5"')) +
-        (ev ? frow('Текст', '<div class="nt-prev" id="bkRemPrev"></div>',
-          { note:'Так сообщение выглядит у клиента. Данные брони подставятся сами.' }) : '') + '</div>';
-    function sync(){
-      $('bkRemWrap').hidden = !$('bkRemOn').checked;
+        (ev && !own ? frow('Текст', '<div class="nt-prev" id="bkRemPrev"></div>',
+          { note:'Так сообщение выглядит у клиента. Данные брони подставятся сами.' }) : '') +
+        (own ? frow('Текст', '<textarea id="bkRemTpl" class="name" rows="4" maxlength="' + ntCat.templateMax + '">' + esc(BKE.remTpl) + '</textarea>' +
+          '<div class="nt-vars" id="bkRemVars">' + ev.placeholders.map(function(ph){ return '<button type="button" data-var="' + esc(ph) + '">{' + esc(ph) + '}</button>'; }).join('') +
+          '<button type="button" data-reset="1">Стандартный текст</button></div>' +
+          '<div class="nt-prev" id="bkRemPrev"></div>',
+          { forId:'bkRemTpl', note:'**Двойные звёздочки** — жирный. Значения подставляются вместо слов в фигурных скобках.' }) : '') + '</div>';
+    function preview(){
       var m = parseInt($('bkRemMin').value, 10);
-      if(ev) $('bkRemPrev').innerHTML = ntPreview(ev.defaultTemplate, m > 0 ? durLabel(m) : '');
+      if(ev) $('bkRemPrev').innerHTML = ntPreview(own ? BKE.remTpl : ev.defaultTemplate, m > 0 ? durLabel(m) : '');
     }
+    function sync(){ $('bkRemWrap').hidden = !$('bkRemOn').checked; preview(); }
     wireSeg('bkRemOnSeg', function(v){ $('bkRemOn').checked = v === '1'; sync(); });
-    wireSeg('bkRemSeg', function(v){ $('bkRemMin').value = v; sync(); });
+    wireSeg('bkRemSeg', function(v){ $('bkRemMin').value = v; preview(); });
+    if(own){
+      var ta = $('bkRemTpl');
+      ta.addEventListener('input', function(){ BKE.remTpl = ta.value; preview(); });
+      $('bkRemVars').addEventListener('click', function(e){
+        var b = e.target.closest('button'); if(!b) return;
+        if(b.dataset.reset){ ta.value = ev.defaultTemplate; }
+        else {
+          var ins = '{' + b.dataset.var + '}', a = ta.selectionStart == null ? ta.value.length : ta.selectionStart, z = ta.selectionEnd == null ? a : ta.selectionEnd;
+          ta.value = ta.value.slice(0, a) + ins + ta.value.slice(z);
+          ta.focus(); ta.setSelectionRange(a + ins.length, a + ins.length);
+        }
+        ta.dispatchEvent(new Event('input', { bubbles:true }));
+      });
+    }
     $('bkRemMin').addEventListener('input', function(){
       var v = parseInt(this.value, 10);
       $('bkRemSeg').querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', Number(x.dataset.v) === v); });
-      sync();
+      preview();
     });
     sync();
   };
@@ -13887,8 +13966,29 @@ var PF = (function(){
     if(on && !(m >= 10 && m <= 180)) return bad('Напоминание — от 10 до 180 минут до брони', '#bkRemMin');
     var patch = { reminderEnabled: on };
     if(m >= 10 && m <= 180) patch.reminderMinutesBefore = m;
-    return saveSettingsPatch(patch);
+    var ev = remEvent(), tpl = ev && ntCat.customTexts && BKE.remTpl != null ? BKE.remTpl : null;
+    if(tpl != null && !tpl.trim()) return bad('Напишите текст напоминания или верните стандартный', '#bkRemTpl');
+    return saveSettingsPatch(patch).then(function(){
+      if(tpl == null || tpl === (ntDraft.tpl[REM_KEY] || ev.defaultTemplate)) return;
+      return saveReminderTemplate(tpl);
+    });
   };
+  // Сохраняем только текст напоминания: остальные (возможно, недосохранённые)
+  // правки раздела «Уведомления» берём из его последнего сохранённого снимка.
+  function saveReminderTemplate(tpl){
+    var base = SV.snaps.notify ? JSON.parse(SV.snaps.notify) : ntNorm();
+    var ev = remEvent(), v = tpl.trim();
+    base.templates = Object.assign({}, base.templates);
+    if(v && v !== ev.defaultTemplate.trim()) base.templates[REM_KEY] = v; else delete base.templates[REM_KEY];
+    return api('PUT', '/admin/notifications', base).then(function(cat){
+      ntCat = cat;
+      var e2 = remEvent();
+      ntDraft.tpl[REM_KEY] = (e2 && (e2.template || e2.defaultTemplate)) || tpl;
+      SV.snaps.notify = JSON.stringify(Object.assign({}, base));
+      svCheck('notify');
+      renderNotify();
+    });
+  }
 
   // ---------- Название и бренд ----------
   // Часы работы студии (карточка раздела «Студия»).
