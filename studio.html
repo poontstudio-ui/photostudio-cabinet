@@ -9796,6 +9796,8 @@ var PF = (function(){
   // tpl — тексты клиентских сообщений (по умолчанию — стандартный, его и правят),
   // muted — сотрудники, которым не слать. В грязь/сохранение стандартный текст
   // идёт как пустой — на сервере пусто = «как задумано платформой».
+  // Свои тексты пока выключены на сервере (CUSTOM_TEXTS в lib/notify-settings.js): без
+  // ntCat.customTexts редактор не показываем — только вид стандартного сообщения.
   var ntCat = null, ntDraft = { off:[], tpl:{}, muted:[] };
   function ntNorm(){
     var t = {};
@@ -9805,9 +9807,9 @@ var PF = (function(){
     });
     return { off: ntDraft.off.slice().sort(), templates: t, muted: ntDraft.muted.slice().sort() };
   }
-  function ntPreview(text){
+  function ntPreview(text, until){
     var v = { 'площадка': profileDraft.name || 'Ваша площадка', 'студия': profileDraft.name || 'Ваша площадка', 'дата': '15.10.2026', 'время': '18:00–20:00',
-              'пространство': 'Пространство 1', 'цена': '40 ' + CUR, 'через': '1 ч', 'кто': 'площадкой' };
+              'пространство': 'Пространство 1', 'цена': '40 ' + CUR, 'через': until || '1 ч', 'кто': 'площадкой', 'было': '14.10.2026 · 12:00–14:00' };
     return esc(text).replace(/\{([^{}\s]+)\}/g, function(m, n){ return n in v ? esc(v[n]) : m; })
                     .replace(/\*\*([^*\n][^*]*?)\*\*/g, '<b>$1</b>');
   }
@@ -9835,11 +9837,13 @@ var PF = (function(){
            ' <span class="nt-tag">· ' + (m.role === 'owner' ? 'владелец' : 'администратор') + (m.telegramId ? '' : ' · нет Telegram — сообщения не дойдут') + '</span></span></label>';
     });
     h += '</div><div class="set-group"><div class="set-group-t">Клиентам</div>' +
-         '<div class="muted">Текст можно изменить. <b>**Двойные звёздочки**</b> — жирный. Значения подставляются вместо слов в фигурных скобках.</div>';
+         (c.customTexts
+           ? '<div class="muted">Текст можно изменить. <b>**Двойные звёздочки**</b> — жирный. Значения подставляются вместо слов в фигурных скобках.</div>'
+           : '<div class="muted">Так сообщения выглядят у клиента. Данные брони подставятся сами.</div>');
     c.clientEvents.forEach(function(e){
       var isRem = e.key === 'booking.reminder';
       if(isRem){
-        h += '<div class="nt-tpl"><div><b>' + esc(e.label) + '</b></div><div class="muted">Включение, время и текст — в ' +
+        h += '<div class="nt-tpl"><div><b>' + esc(e.label) + '</b></div><div class="muted">' + (c.customTexts ? 'Включение, время и текст' : 'Включение и время') + ' — в ' +
           '<button class="linkish" type="button" data-go-reminder>«Правила брони → Напоминание клиенту»</button>.</div></div>';
         return;
       }
@@ -9847,6 +9851,7 @@ var PF = (function(){
       h += isRem
         ? '<div><b>' + esc(e.label) + '</b></div><div class="muted">Включить и выбрать время — в «Правила брони → Напоминание клиенту».</div>'
         : '<label class="nt-ev" style="padding:0"><input type="checkbox" role="switch" data-off="client.' + esc(e.key) + '"' + (on('client.' + e.key) ? ' checked' : '') + '><b>' + esc(e.label) + '</b></label>';
+      if(!c.customTexts){ h += '<div class="nt-prev">' + ntPreview(e.defaultTemplate) + '</div></div>'; return; }
       h += '<textarea data-tpl="' + esc(e.key) + '" maxlength="' + c.templateMax + '" rows="4">' + esc(ntDraft.tpl[e.key]) + '</textarea>';
       h += '<div class="nt-vars">';
       e.placeholders.forEach(function(p){ h += '<button type="button" data-var="' + esc(e.key) + '|' + esc(p) + '">{' + esc(p) + '}</button>'; });
@@ -13892,25 +13897,31 @@ var PF = (function(){
   };
 
   WZ_RENDERERS.bkReminder = function(){
-    var s = BKE.s, ev = remEvent();
-    if(ev && BKE.remTpl == null) BKE.remTpl = ntDraft.tpl[REM_KEY] || ev.defaultTemplate;
+    var s = BKE.s, ev = remEvent(), own = !!(ev && ntCat.customTexts);   // own — свой текст можно править
+    if(own && BKE.remTpl == null) BKE.remTpl = ntDraft.tpl[REM_KEY] || ev.defaultTemplate;
     $('wzBody').innerHTML =
       frow('Напоминание клиенту', frSeg('bkRemOnSeg', [[0, 'Выключено'], [1, 'Включено']], s.reminderEnabled ? 1 : 0) +
         '<input type="checkbox" id="bkRemOn" hidden' + (s.reminderEnabled ? ' checked' : '') + '>',
         { note:'Сообщение в Telegram с адресом и кнопками «Как добраться» и «Вызвать такси». Приходит только клиентам, вошедшим через Telegram.' }) +
       '<div id="bkRemWrap">' + frow('Когда', frSeg('bkRemSeg', [[30, 'за 30 мин'], [60, 'за 1 ч'], [120, 'за 2 ч'], [180, 'за 3 ч']], s.reminderMinutesBefore) +
         ' ' + frNum('bkRemMin', s.reminderMinutesBefore, 'мин', ' type="number" min="10" max="180" step="5"')) +
-        (ev ? frow('Текст', '<textarea id="bkRemTpl" class="name" rows="4" maxlength="' + ntCat.templateMax + '">' + esc(BKE.remTpl) + '</textarea>' +
+        (ev && !own ? frow('Текст', '<div class="nt-prev" id="bkRemPrev"></div>',
+          { note:'Так сообщение выглядит у клиента. Данные брони подставятся сами.' }) : '') +
+        (own ? frow('Текст', '<textarea id="bkRemTpl" class="name" rows="4" maxlength="' + ntCat.templateMax + '">' + esc(BKE.remTpl) + '</textarea>' +
           '<div class="nt-vars" id="bkRemVars">' + ev.placeholders.map(function(ph){ return '<button type="button" data-var="' + esc(ph) + '">{' + esc(ph) + '}</button>'; }).join('') +
           '<button type="button" data-reset="1">Стандартный текст</button></div>' +
-          '<div class="nt-prev" id="bkRemPrev">' + ntPreview(BKE.remTpl) + '</div>',
+          '<div class="nt-prev" id="bkRemPrev"></div>',
           { forId:'bkRemTpl', note:'**Двойные звёздочки** — жирный. Значения подставляются вместо слов в фигурных скобках.' }) : '') + '</div>';
-    function sync(){ $('bkRemWrap').hidden = !$('bkRemOn').checked; }
+    function preview(){
+      var m = parseInt($('bkRemMin').value, 10);
+      if(ev) $('bkRemPrev').innerHTML = ntPreview(own ? BKE.remTpl : ev.defaultTemplate, m > 0 ? durLabel(m) : '');
+    }
+    function sync(){ $('bkRemWrap').hidden = !$('bkRemOn').checked; preview(); }
     wireSeg('bkRemOnSeg', function(v){ $('bkRemOn').checked = v === '1'; sync(); });
-    wireSeg('bkRemSeg', function(v){ $('bkRemMin').value = v; });
-    if(ev){
+    wireSeg('bkRemSeg', function(v){ $('bkRemMin').value = v; preview(); });
+    if(own){
       var ta = $('bkRemTpl');
-      ta.addEventListener('input', function(){ BKE.remTpl = ta.value; $('bkRemPrev').innerHTML = ntPreview(ta.value); });
+      ta.addEventListener('input', function(){ BKE.remTpl = ta.value; preview(); });
       $('bkRemVars').addEventListener('click', function(e){
         var b = e.target.closest('button'); if(!b) return;
         if(b.dataset.reset){ ta.value = ev.defaultTemplate; }
@@ -13925,6 +13936,7 @@ var PF = (function(){
     $('bkRemMin').addEventListener('input', function(){
       var v = parseInt(this.value, 10);
       $('bkRemSeg').querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', Number(x.dataset.v) === v); });
+      preview();
     });
     sync();
   };
@@ -13954,7 +13966,7 @@ var PF = (function(){
     if(on && !(m >= 10 && m <= 180)) return bad('Напоминание — от 10 до 180 минут до брони', '#bkRemMin');
     var patch = { reminderEnabled: on };
     if(m >= 10 && m <= 180) patch.reminderMinutesBefore = m;
-    var ev = remEvent(), tpl = ev && BKE.remTpl != null ? BKE.remTpl : null;
+    var ev = remEvent(), tpl = ev && ntCat.customTexts && BKE.remTpl != null ? BKE.remTpl : null;
     if(tpl != null && !tpl.trim()) return bad('Напишите текст напоминания или верните стандартный', '#bkRemTpl');
     return saveSettingsPatch(patch).then(function(){
       if(tpl == null || tpl === (ntDraft.tpl[REM_KEY] || ev.defaultTemplate)) return;
@@ -15337,6 +15349,7 @@ var PF = (function(){
           debtBlocksAutoconfirm: cfg.debtBlocksAutoconfirm !== undefined ? !!cfg.debtBlocksAutoconfirm : true,
         };
         if(Array.isArray(cfg.cancelPolicy) && cfg.cancelPolicy.length) policyDraft = cfg.cancelPolicy;
+        renderNotify();   // в примерах сообщений — название площадки
         renderSettings();
         amenitiesDraft = Object.assign({}, cfg.amenities || {});
         qbInitConfig(cfg);
