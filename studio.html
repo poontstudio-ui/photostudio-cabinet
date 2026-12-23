@@ -3768,6 +3768,9 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 #clStatsModal .modal-box{max-width:420px;} #clStatsModal .modal-close{display:grid;place-items:center;width:44px;height:44px;margin:-8px -12px -8px 0;padding:0;}
 .cl-head-acts{display:flex;flex-wrap:wrap;gap:12px;} #imOpen{border:1px solid var(--line-strong);color:var(--text);} #imOpen[hidden]{display:none;}
 #imModal .modal-box{width:560px;}
+#refModal p{margin:0 0 24px;} #refLink{text-overflow:ellipsis;}
+.ref-btns{display:flex;gap:10px;margin:20px 0 28px;} .ref-btns .btn{flex:1;min-height:48px;justify-content:center;text-align:center;white-space:nowrap;}
+#refList:not(:empty){border-top:1px solid var(--line);} #refList .tm-row{flex-wrap:nowrap;justify-content:space-between;} #refList .tm-row .muted{flex:none;}
 .im-lead{margin:0 0 20px;font-size:14px;line-height:1.55;color:var(--text-2);}
 .im-how{border-top:1px solid var(--line);} .im-how:last-of-type{border-bottom:1px solid var(--line);margin-bottom:24px;}
 .im-how summary{padding:14px 0;font-size:15px;font-weight:500;cursor:pointer;} .im-how ul{margin:0 0 16px;padding-left:20px;font-size:14px;line-height:1.6;color:var(--text-2);}
@@ -4431,7 +4434,7 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
     </nav>
     <div class="nav-foot">
       <a class="nav-back" href="./cabinet.html">← Все площадки</a>
-      <a class="nav-back" href="./cabinet.html#invite">Пригласить коллегу</a>
+      <button class="nav-logout" id="refBtn" type="button">Пригласить коллегу</button>
       <button class="nav-logout theme-btn" data-theme-toggle data-label type="button"></button>
       <button class="nav-logout" id="logoutBtn" type="button">Выйти</button>
       <button class="nav-revoke" id="revokeBtn" type="button">Выйти на всех устройствах</button>
@@ -4834,6 +4837,28 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
     <div class="sp-foot" id="imFoot" hidden>
       <div class="im-msg" id="imMsg" role="status"></div>
       <button class="btn primary" id="imRun" type="button">Перенести</button>
+    </div>
+  </div>
+</div>
+
+<!-- Реферальная ссылка: открывается поверх текущего раздела, из студии не уводит. -->
+<div class="modal-backdrop side-panel" id="refModal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="refTitle">
+    <div class="sp-body">
+      <div class="modal-head">
+        <h3 id="refTitle">Пригласить коллегу</h3>
+        <button class="modal-close" id="refClose" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <p class="muted">Отправьте эту ссылку тому, кто сдаёт своё пространство. Когда человек создаст по ней площадку, она появится здесь.</p>
+      <div id="refMsg" class="muted" role="status"></div>
+      <div id="refBody" hidden>
+        <div class="sp-f"><label class="sp-l" for="refLink">Ваша ссылка</label><input class="name" id="refLink" readonly></div>
+        <div class="ref-btns">
+          <button class="btn primary" id="refCopy" type="button">Скопировать</button>
+          <a class="btn ghost" id="refShare" href="#" target="_blank" rel="noopener">Отправить в Telegram</a>
+        </div>
+        <div id="refList"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -8920,6 +8945,7 @@ var PF = (function(){
     // их раньше: Escape должен сначала закрыть окно, а не сразу уйти к списку.
     if(!$('imModal').hidden) return imClose();
     if(!$('clHistModal').hidden) return clCloseHistory();
+    if(!$('refModal').hidden) return refClose();
     if(!$('clStatsModal').hidden) return clCloseStats();
     // Карточка клиента — не модалка, а отдельный вид секции, но Escape из неё
     // тоже уместен: это ровно тот же «назад к списку».
@@ -10513,6 +10539,39 @@ var PF = (function(){
     $('clStatsBody').innerHTML = clStatsModalHtml(CL.stats || {});
     $('clStatsModal').hidden = false;
   }
+  // ---------- Пригласить коллегу: личная реферальная ссылка ----------
+  // Ссылка принадлежит человеку, а не площадке, поэтому путь без /api/t/<id>.
+  function refOpen(){
+    document.querySelector('.shell').dataset.nav = '';      // на телефоне свернуть меню
+    $('refModal').hidden = false; $('refClose').focus();
+    if(!$('refLink').value) $('refMsg').textContent = 'Загрузка…';
+    fetch(API_BASE + '/api/referrals/mine', { headers: { 'Authorization': 'Bearer ' + token } }).then(function(r){
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function(d){
+      $('refMsg').textContent = '';
+      $('refLink').value = d.url;
+      $('refShare').href = 'https://t.me/share/url?url=' + encodeURIComponent(d.url) +
+        '&text=' + encodeURIComponent('Веду брони в Poont: клиенты сами выбирают время. Попробуйте для своей площадки.');
+      $('refList').innerHTML = d.invited.map(function(x){
+        return '<div class="tm-row"><span>' + esc(x.studioName || (x.hasStudio ? 'Площадка готовится к запуску' : 'Человек вошёл, площадки пока нет')) +
+          '</span><span class="muted">' + esc(teamDate(x.at)) + '</span></div>';
+      }).join('');
+      $('refBody').hidden = false;
+    }).catch(function(){ if(!$('refLink').value) $('refMsg').textContent = 'Не удалось загрузить ссылку. Закройте окно и попробуйте ещё раз.'; });
+  }
+  function refClose(){ $('refModal').hidden = true; $('refBtn').focus(); }
+  $('refBtn').addEventListener('click', refOpen);
+  $('refClose').addEventListener('click', refClose);
+  $('refModal').addEventListener('click', function(e){ if(e.target === e.currentTarget) refClose(); });
+  $('refLink').addEventListener('focus', function(){ this.select(); });
+  $('refCopy').addEventListener('click', function(){
+    var inp = $('refLink'), btn = $('refCopy');
+    function done(){ btn.textContent = 'Скопировано'; setTimeout(function(){ btn.textContent = 'Скопировать'; }, 1600); }
+    function manual(){ inp.focus(); inp.select(); if(document.execCommand('copy')) done(); }
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, manual); else manual();
+  });
+
   function clCloseStats(){ $('clStatsModal').hidden = true; }
   $('clStatsBtn').addEventListener('click', clOpenStats);
   $('clStatsClose').addEventListener('click', clCloseStats);
