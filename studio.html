@@ -16,7 +16,9 @@
    и кабинета вставляется скриптом _dev/inject_extras_picker.py — правьте здесь, не в страницах.
    До 4 позиций — список прямо в форме; от 5 — выбранное и строка «Выбрать допы», которая
    открывает отдельный экран с типами; от 10 — ещё и поиск.
-   get() -> { list, qty(e), cap(e), known, set(id, n), money(n), sum(e, n), total, sub, side, onOpen, onClose } */
+   get() -> { list, qty(e), cap(e), known, set(id, n), money(n), sum(e, n), total, sub, side, onOpen, onClose, text(e, n) }
+   text задан — доп начинается чекбоксом, а после нажатия на его месте счётчик от 1: на нуле
+   он снова чекбокс. text(e, n) — подпись в счётчике («2 шт.», «2 ч»). */
 var EP = (function(){
   var INLINE = 4, SEARCH = 10, TYPES = { furniture:'Мебель', equipment:'Оборудование' };
   var PER = { hour:'за час', night:'за ночь', flat:'за бронь' };
@@ -40,7 +42,11 @@ var EP = (function(){
   function row(o, e, q){
     var cap = o.cap(e), k = Math.min(o.qty(e), Math.max(cap, 0)), id = esc(e.id), name = mark(e.name, q), price = esc(o.money(e.price)) + ' ' + (PER[e.unit] || PER.flat);
     if(cap <= 0) return '<label class="ep-r dis"><span class="ep-t">' + name + '<small>Занят в это время</small></span><input class="ep-c" type="checkbox" disabled></label>';
-    if((e.stock != null ? e.stock : (e.maxQty || 1)) <= 1) return '<label class="ep-r"><span class="ep-t">' + name + '<small>' + price + '</small></span><input class="ep-c" type="checkbox" data-ep="' + id + '"' + (k ? ' checked' : '') + '></label>';
+    var all = e.stock != null ? e.stock : (e.maxQty || 1);
+    if(o.text && k > 0 && cap > 1) return '<div class="ep-r"><span class="ep-t">' + name + '<small>' + price + ', всего ' + esc(o.money(o.sum(e, k))) + '</small></span><span class="ep-q">' +
+      '<button type="button" data-ep="' + id + '" data-d="-1" aria-label="Меньше: ' + esc(e.name) + '">−</button><b class="ep-n">' + esc(o.text(e, k)) + '</b>' +
+      '<button type="button" data-ep="' + id + '" data-d="1" aria-label="Больше: ' + esc(e.name) + '"' + (k >= cap ? ' disabled' : '') + '>+</button></span></div>';
+    if(o.text || all <= 1) return '<label class="ep-r"><span class="ep-t">' + name + '<small>' + price + (all > 1 ? ' · ' + (e.stock != null && o.known ? 'свободно ' : 'до ') + cap + ' шт.' : '') + '</small></span><input class="ep-c" type="checkbox" data-ep="' + id + '"' + (k ? ' checked' : '') + '></label>';
     return '<div class="ep-r"><span class="ep-t">' + name + '<small>' + price + ' · ' + (e.stock != null && o.known ? 'свободно ' : 'до ') + cap + ' шт.</small></span><span class="ep-q">' +
       '<button type="button" data-ep="' + id + '" data-d="-1" aria-label="Меньше: ' + esc(e.name) + '"' + (k <= 0 ? ' disabled' : '') + '>−</button><b>' + k + '</b>' +
       '<button type="button" data-ep="' + id + '" data-d="1" aria-label="Больше: ' + esc(e.name) + '"' + (k >= cap ? ' disabled' : '') + '>+</button></span></div>';
@@ -52,6 +58,7 @@ var EP = (function(){
     if(o.list.length <= INLINE) return '<div class="ep-list">' + o.list.map(function(e){ return row(o, e); }).join('') + '</div>';
     var got = picked(o);
     return '<div class="ep-list">' + got.map(function(e){
+      if(o.text) return row(o, e);
       var k = Math.min(o.qty(e), o.cap(e));
       return '<div class="ep-r"><span class="ep-t">' + esc(e.name) + (k > 1 ? ' × ' + k : '') + '<small>' + esc(o.money(o.sum(e, k))) + '</small></span><button class="ep-x" type="button" data-epdel="' + esc(e.id) + '" aria-label="Убрать: ' + esc(e.name) + '">✕</button></div>';
     }).join('') + '<button class="ep-r ep-more" type="button" data-epopen><span class="ep-t">' + (got.length ? 'Изменить выбор' : 'Выбрать допы') + '<small>' + plural(o.list.length) + '</small></span>' + NEXT + '</button></div>';
@@ -60,7 +67,8 @@ var EP = (function(){
   function keep(box, draw){
     var a = document.activeElement, d = a && box.contains(a) && a.dataset, sel = !d ? '' : d.ep ? '[data-ep="' + CSS.escape(d.ep) + '"]' + (d.d ? '[data-d="' + d.d + '"]' : '') : 'epopen' in d || d.epdel ? '[data-epopen]' : d.epfold != null ? '[data-epfold="' + CSS.escape(d.epfold) + '"]' : '';
     draw();
-    var el = sel && box.querySelector(sel); if(el) el.focus({ preventScroll:true });
+    // Чекбокс и счётчик сменяют друг друга: той же кнопки может уже не быть.
+    var el = sel && (box.querySelector(sel) || (d.ep && box.querySelector('[data-ep="' + CSS.escape(d.ep) + '"]'))); if(el) el.focus({ preventScroll:true });
   }
   function act(get, t){
     var o = get(), id = t.dataset.ep || t.dataset.epdel, e = o.list.find(function(x){ return String(x.id) === id; }); if(!e) return;
@@ -3810,6 +3818,7 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 .ep-x{font-size:14px;color:var(--text-2);}
 .ep-q button:disabled{opacity:.35;cursor:default;}
 .ep-q b{min-width:20px;text-align:center;font:500 15px/1 var(--f-mono);}
+.ep-q .ep-n{min-width:48px;font-size:14px;white-space:nowrap;}
 .ep-list .ep-more{font-weight:500;} .ep-more small{font-weight:400;}
 .ep-r > svg{flex:none;width:16px;height:16px;margin:0 14px;fill:none;stroke:var(--text-2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
 .ep-list .ep-fold{color:var(--text-2);} .ep-fold[aria-expanded="true"] svg{transform:rotate(180deg);}
@@ -8609,7 +8618,7 @@ var PF = (function(){
     out.fullDayDiscountPct = Number.isInteger(p.fullDayDiscountPct) ? p.fullDayDiscountPct : null;
     return out;
   }
-  // extras — допы [{ price, unit, qty }] (зеркало lib/rules.js extrasCharge).
+  // extras — допы [{ price, unit, qty, hours? }] (зеркало lib/rules.js extrasCharge).
   function qbPrice(hall, start, end, extras){
     if(!hall) return 0;
     hall = qbPricedHall(hall);
@@ -8626,7 +8635,7 @@ var PF = (function(){
     base += gpCharge(hall.guestPricing, people, (end-start)/60);
     // «Целый день»: скидка назначения на аренду и гостей при брони от 8 часов (зеркало сервера).
     if(Number.isInteger(hall.fullDayDiscountPct) && hall.fullDayDiscountPct > 0 && (end-start) >= 480) base = base*(100-hall.fullDayDiscountPct)/100;
-    (extras || []).forEach(function(e){ base += e.price * (e.unit === 'hour' ? (end-start)/60 : 1) * (e.qty || 1); });
+    (extras || []).forEach(function(e){ base += e.price * (e.unit === 'hour' ? Math.min(e.hours || Infinity, (end-start)/60) : 1) * (e.qty || 1); });
     // Порядок как на сервере (priceFor → applyLastMinute): сначала до копеек, потом
     // скидка «горящего» окна и снова до копеек — иначе на дробных ставках копейка расходится.
     base = +base.toFixed(2);
@@ -9500,8 +9509,8 @@ var PF = (function(){
     if(!(h && a % 1 === 0 && b % 1 === 0 && qbSetSel(h.id, a, b))) qbClearSel();
     QBG.renderBlock();
   }
-  // Допы брони одной строкой: «Вспышка, Стул × 2».
-  function exLine(b){ return (Array.isArray(b.equipment) ? b.equipment : []).map(function(e){ return e.name + (e.qty > 1 ? ' × ' + e.qty : ''); }).join(', '); }
+  // Допы брони одной строкой: «Вспышка, Стул × 2, Свет (2 ч)». Часы — если доп взят не на всю бронь.
+  function exLine(b){ return (Array.isArray(b.equipment) ? b.equipment : []).map(function(e){ return e.name + (e.qty > 1 ? ' × ' + e.qty : '') + (e.hours ? ' (' + String(e.hours).replace('.', ',') + ' ч)' : ''); }).join(', '); }
   // Допы в брони по звонку. Доп один на все пространства, поэтому сколько свободно —
   // спрашиваем сервер на выбранное время (QP.free); бронь с занятым допом он не примет.
   function qpExtras(){
