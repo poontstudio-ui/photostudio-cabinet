@@ -262,6 +262,20 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
 .bar .grow{flex:1 1 200px;}
 #userBar{position:sticky;bottom:0;z-index:5;margin-top:20px;padding:14px 0;background:var(--p-page);border-top:1px solid var(--line);}
 
+/* ---------- карточка проверки ---------- */
+.rv-warn{margin:0 0 28px;padding:14px 16px;border:1px solid color-mix(in oklch, var(--red) 40%, transparent);border-radius:10px;background:var(--red-bg);}
+.rv-warn ul{margin:6px 0 0;padding-left:18px;}
+.rv-prev{margin:0 0 28px;padding:14px 16px;border:1px solid var(--line-strong);border-radius:10px;}
+.rv-text{white-space:pre-wrap;overflow-wrap:anywhere;}
+.rv-kv{display:grid;grid-template-columns:150px 1fr;gap:10px 20px;margin:0;}
+.rv-kv dt{color:var(--text-2);font-size:13px;line-height:1.6;} .rv-kv dd{margin:0;overflow-wrap:anywhere;}
+.rv-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:0 0 20px;}
+.rv-photos a{display:block;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--surface-2);}
+.rv-photos img{width:100%;height:100%;object-fit:cover;display:block;}
+#rvForm{margin-top:40px;} #rvForm h2{margin:0;} #rvForm p{margin:4px 0 16px;} #rvForm label{display:block;margin-top:20px;}
+#rvForm .area{min-height:80px;}
+#rvBar{position:sticky;bottom:0;z-index:5;margin-top:32px;padding:14px 0;background:var(--p-page);border-top:1px solid var(--line);}
+
 /* ---------- рассылка ---------- */
 .box{padding:24px;border:1px solid var(--line);border-radius:12px;background:var(--surface);}
 #compose{margin-bottom:56px;}
@@ -365,6 +379,10 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
   #userBar .btn{min-height:48px;font-size:13px;white-space:normal;}
   #compose .bar .grow{flex:1 0 100%;}
   .two{grid-template-columns:1fr;}
+  .rv-kv{grid-template-columns:1fr;gap:2px;} .rv-kv dd{margin-bottom:12px;}
+  .rv-photos{grid-template-columns:1fr 1fr;}
+  #rvBar{padding:10px 0;} #rvBar .grow{flex:1 0 100%;} #rvBar .grow:empty{display:none;}
+  #rvBar .btn{flex:1 1 0;min-height:48px;padding:0 10px;font-size:13px;}
   .box{padding:20px 16px;}
   .seg{width:100%;} .seg button{flex:1 1 auto;padding:4px 8px;} .seg button:not(:nth-child(2)){white-space:nowrap;}
 }
@@ -434,6 +452,27 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
           <tbody></tbody>
         </table></div>
         <div class="pager" id="studioPager"></div>
+      </section>
+
+      <section data-sec="review" hidden>
+        <div class="sec-head"><div>
+          <a class="muted" href="#studios">← Площадки</a>
+          <h1 id="rvName" style="margin-top:14px"></h1>
+          <p id="rvSub"></p>
+        </div></div>
+        <div id="rvBody"></div>
+        <div class="box" id="rvForm" hidden>
+          <h2>Что исправить</h2>
+          <p class="muted">Текст придёт команде площадки в Telegram и появится у владельца в кабинете.</p>
+          <div class="chip-row" id="rvReasons" role="group" aria-label="Готовые причины"></div>
+          <label class="muted" for="rvNote">Комментарий</label>
+          <textarea class="area" id="rvNote" maxlength="600" placeholder="Например: на втором фото виден чужой логотип"></textarea>
+        </div>
+        <div class="bar" id="rvBar">
+          <span class="grow muted" id="rvMsg" role="status"></span>
+          <button class="btn stop" id="rvReturn" type="button">Вернуть на доработку</button>
+          <button class="btn primary" id="rvPublish" type="button">Опубликовать</button>
+        </div>
       </section>
 
       <section data-sec="users" hidden>
@@ -538,18 +577,20 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
   function money(minor, cur){ return (Number(minor)/100).toLocaleString('ru-RU') + ' ' + cur; }
 
   // ---------- Разделы: адрес #studios и т. п. — работают «назад» и обновление страницы ----------
-  var SECS = ['overview','studios','users','broadcasts','features'];
+  var SECS = ['overview','studios','review','users','broadcasts','features'];
   function showSec(){
-    var cur = location.hash.slice(1);
+    var parts = location.hash.slice(1).split('/'), cur = parts[0];     // #review/<id площадки>
+    if(cur === 'review' && !parts[1]) cur = 'studios';
     if(SECS.indexOf(cur) < 0) cur = 'overview';
     document.querySelectorAll('[data-sec]').forEach(function(s){ s.hidden = s.dataset.sec !== cur; });
     $('nav').querySelectorAll('.nav-item').forEach(function(a){
-      var on = a.getAttribute('href') === '#' + cur;
+      var on = a.getAttribute('href') === '#' + (cur === 'review' ? 'studios' : cur);
       a.classList.toggle('active', on);
       if(on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     setNav(false);
     window.scrollTo(0, 0);
+    if(cur === 'review') openReview(decodeURIComponent(parts[1])); else RV.id = null;
   }
   function setNav(open){
     $('shell').dataset.nav = open ? 'open' : '';
@@ -597,9 +638,10 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
     }).join('') || '<tr><td colspan="3" class="muted">нет данных</td></tr>';
   }
 
+  // Заявку решают в карточке проверки, а не вслепую из списка.
   function actionsFor(st){
     // [{status, label, cls}]
-    if(st === 'draft') return [{s:'published',t:'Опубликовать',c:'go'},{s:'suspended',t:'Отклонить',c:'stop'}];
+    if(st === 'draft') return [{s:'published',t:'Опубликовать',c:'go'}];
     if(st === 'published') return [{s:'suspended',t:'Приостановить',c:'stop'}];
     if(st === 'suspended') return [{s:'published',t:'Вернуть',c:'go'}];
     return [];
@@ -661,16 +703,18 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
     list.forEach(function(s){
       var tr = document.createElement('tr');
       tr.innerHTML =
-        '<td class="main"><a class="name" href="./studio.html?id=' + encodeURIComponent(s.id) + '">' + esc(s.name || s.id) + '</a>' +
+        '<td class="main"><a class="name" href="' + reviewHref(s.id) + '">' + esc(s.name || s.id) + '</a>' +
           '<div class="muted">' + esc(s.city || '') + '</div></td>' +
         '<td><div class="st ' + (STATUS_DOT[s.status] || '') + '">' + esc(STATUS_RU[s.status] || s.status) + '</div>' +
-          (s.reviewRequestedAt ? '<div class="wait" title="Владелец отправил площадку на публикацию">ждёт проверки</div>' : '') + '</td>' +
+          (s.reviewRequestedAt ? '<div class="wait" title="Владелец отправил площадку на публикацию">ждёт проверки ' + esc(waitText(s.reviewRequestedAt)) + '</div>' : '') + '</td>' +
         '<td class="num" data-l="пространств">' + esc(s.halls) + '</td>' +
         '<td class="num" data-l="броней">' + esc(s.activeBookings) + '</td>' +
         '<td class="num" data-l="в команде">' + esc(s.members) + '</td>' +
         '<td class="acts"><div class="rowbtns"></div></td>';
       var cell = tr.querySelector('.rowbtns');
-      actionsFor(s.status).forEach(function(a){
+      var waiting = s.reviewRequestedAt && s.status !== 'published';
+      if(waiting) cell.innerHTML = '<a class="btn small primary" href="' + reviewHref(s.id) + '">Проверить</a>';
+      (waiting ? [] : actionsFor(s.status)).forEach(function(a){
         var btn = document.createElement('button');
         btn.className = 'btn small ' + a.c; btn.type = 'button'; btn.textContent = a.t;
         btn.addEventListener('click', function(){
@@ -685,6 +729,133 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
       tb.appendChild(tr);
     });
   }
+
+  // ---------- Карточка проверки: площадка целиком и решение по заявке ----------
+  var RV = { id:null, seq:0, busy:false };
+  var RV_REASONS = ['Добавьте фото получше: светлые, чёткие, само пространство целиком', 'Проверьте адрес и метку на карте',
+    'Проверьте цену', 'Опишите пространство подробнее', 'Проверьте часы работы', 'Не можем дозвониться: проверьте телефон'];
+  function reviewHref(id){ return '#review/' + encodeURIComponent(id); }
+  function waitText(at){
+    var h = Math.floor((Date.now() - new Date(at)) / 36e5);
+    return h < 1 ? 'меньше часа' : h < 48 ? h + ' ч' : Math.floor(h / 24) + ' дн.';
+  }
+  var IMG_ORIGIN = 'https://img.poont.space';
+  function photoUrl(u, w){          // как в studio.html: нужный размер делает Cloudflare
+    u = String(u || '');
+    return u.indexOf(IMG_ORIGIN + '/') === 0 && u.indexOf('/cdn-cgi/image/') < 0
+      ? IMG_ORIGIN + '/cdn-cgi/image/width=' + w + ',quality=80,format=auto,fit=scale-down/' + u.slice(IMG_ORIGIN.length + 1) : u;
+  }
+  // Ссылки задаёт владелец площадки: открываем только https.
+  function extLink(u, t){ return /^https:\/\//i.test(u || '') ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(t) + '</a>' : ''; }
+  function kv(rows){                 // [подпись, готовый html]
+    return '<dl class="rv-kv">' + rows.filter(Boolean).map(function(r){
+      return '<dt>' + esc(r[0]) + '</dt><dd>' + (r[1] || '<span class="err">не указано</span>') + '</dd>';
+    }).join('') + '</dl>';
+  }
+  function rvMsg(t, isErr){ $('rvMsg').textContent = t || ''; $('rvMsg').className = 'grow ' + (isErr ? 'err' : 'muted'); }
+  function rvBusy(on){ RV.busy = on; $('rvReturn').disabled = $('rvPublish').disabled = on; }
+  function rvFormOpen(on){
+    $('rvForm').hidden = !on;
+    $('rvReturn').textContent = on ? 'Отправить владельцу' : 'Вернуть на доработку';
+    $('rvPublish').textContent = on ? 'Отмена' : 'Опубликовать';
+    $('rvPublish').classList.toggle('primary', !on);
+  }
+  $('rvReasons').innerHTML = RV_REASONS.map(function(t){ return '<button class="chip-tog" type="button" aria-pressed="false">' + esc(t) + '</button>'; }).join('');
+  $('rvReasons').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    b.setAttribute('aria-pressed', String(b.classList.toggle('on')));
+    if(!RV.busy) rvMsg('');
+  });
+  $('rvNote').addEventListener('input', function(){ if(!RV.busy) rvMsg(''); });
+
+  function openReview(id, msg){
+    var seq = ++RV.seq;
+    RV.id = id; RV.data = null;
+    $('rvName').textContent = ''; $('rvSub').textContent = ''; $('rvBody').innerHTML = '<span class="muted">Загрузка…</span>';
+    $('rvBar').hidden = true; rvFormOpen(false); $('rvNote').value = '';
+    $('rvReasons').querySelectorAll('button').forEach(function(b){ b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); });
+    api('GET', '/api/platform/studios/' + encodeURIComponent(id) + '/review').then(function(d){
+      if(seq !== RV.seq) return;
+      RV.data = d; renderReview(d); rvBusy(false); rvMsg(msg);
+    }).catch(function(e){ if(seq === RV.seq) $('rvBody').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; });
+  }
+
+  function renderReview(d){
+    var s = d.studio, waiting = !!s.reviewRequestedAt && s.status !== 'published';
+    $('rvName').textContent = s.name || s.id;
+    $('rvSub').textContent = [s.city, STATUS_RU[s.status] || s.status, waiting ? 'ждёт проверки ' + waitText(s.reviewRequestedAt) : 'заявки нет'].filter(Boolean).join(' · ');
+    var gaps = [];
+    if(s.missing.length) gaps.push('Площадка: ' + s.missing.join(', '));
+    if(!d.halls.length) gaps.push('Нет ни одного пространства');
+    d.halls.forEach(function(h){ if(h.missing.length) gaps.push('«' + (h.name || 'Без названия') + '»: ' + h.missing.join(', ')); });
+    var hasPoint = s.lat != null && s.lon != null, ll = s.lon + ',' + s.lat;
+    var html =
+      (gaps.length ? '<div class="rv-warn"><b>Не хватает</b><ul>' + gaps.map(function(g){ return '<li>' + esc(g) + '</li>'; }).join('') + '</ul></div>' : '') +
+      (s.reviewNote ? '<div class="rv-prev"><div class="muted">' + (waiting ? 'В прошлый раз вернули с причиной' : 'Вернули с причиной') + '</div><div class="rv-text">' + esc(s.reviewNote) + '</div></div>' : '') +
+      kv([
+        s.subtitle ? ['О площадке', '<span class="rv-text">' + esc(s.subtitle) + '</span>'] : null,
+        ['Адрес', s.address ? esc(s.address) + (hasPoint ? '<br>' + extLink('https://yandex.ru/maps/?pt=' + encodeURIComponent(ll) + '&z=17&l=map', 'Метка на карте ↗') : '') : ''],
+        ['Телефон', s.phones.map(function(p){ return '<a href="tel:' + esc(p) + '">' + esc(p) + '</a>'; }).join('<br>')],
+        ['Часы работы', esc(s.hours)]
+      ].concat(d.team.map(function(m){
+        return [m.role === 'owner' ? 'Владелец' : 'Администратор', esc(m.name || (m.username ? '@' + m.username : 'без имени')) +
+          (m.phone ? '<br><a href="tel:' + esc(m.phone) + '">' + esc(m.phone) + '</a>' : '') +
+          (m.username ? '<br>' + extLink('https://t.me/' + encodeURIComponent(m.username), '@' + m.username) : '') +
+          (m.reachable ? '' : '<br><span class="muted">бот не может написать в Telegram</span>')];
+      })));
+    html += d.halls.map(function(h){
+      return '<h2>' + esc(h.name || 'Без названия') + (h.draft ? ' <span class="tag">черновик</span>' : '') + '</h2>' +
+        (h.photos.length ? '<div class="rv-photos">' + h.photos.map(function(p, i){
+          return /^https:\/\//i.test(p) ? '<a href="' + esc(p) + '" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="' + esc(photoUrl(p, 480)) + '" alt="Фото ' + (i + 1) + '"></a>' : '';
+        }).join('') + '</div>' : '') +
+        kv([
+          ['Тип', esc(h.type)],
+          ['Цена', esc(h.price)],
+          ['Размер', esc([h.capacity ? 'до ' + h.capacity + ' чел.' : '', h.areaM2 ? h.areaM2 + ' м²' : ''].filter(Boolean).join(' · '))],
+          h.purposes.length ? ['Для чего', esc(h.purposes.join(', '))] : null,
+          ['Описание', h.description ? '<span class="rv-text">' + esc(h.description) + '</span>' : '<span class="muted">нет</span>'],
+          h.rules ? ['Правила', '<span class="rv-text">' + esc(h.rules) + '</span>'] : null,
+          h.address ? ['Свой адрес', esc(h.address)] : null,
+          h.hours ? ['Свои часы', esc(h.hours)] : null,
+          h.video || h.tour3d ? ['Видео и тур', [extLink(h.video, 'Видео ↗'), extLink(h.tour3d, '3D-тур ↗')].filter(Boolean).join(' · ') || '<span class="muted">ссылка не открывается</span>'] : null
+        ]);
+    }).join('');
+    $('rvBody').innerHTML = html;
+    $('rvBar').hidden = !waiting;
+  }
+
+  // Решение принято — сразу следующая заявка; кончились — к списку.
+  function rvNext(done){
+    load(true).catch(function(){});
+    return api('GET', '/api/platform/studios?status=review&limit=1').then(function(r){
+      var n = r.studios[0];
+      if(n){ history.replaceState(null, '', reviewHref(n.id)); window.scrollTo(0, 0); openReview(n.id, done + ' Это следующая заявка, всего ждут: ' + r.total + '.'); }
+      else { note(done + ' Заявок больше нет.'); location.hash = 'studios'; }
+    }).catch(function(){ note(done); location.hash = 'studios'; });
+  }
+  function rvSend(path, body, done){
+    rvBusy(true); rvMsg('Сохраняю…');
+    api('POST', '/api/platform/studios/' + encodeURIComponent(RV.id) + path, body)
+      .then(function(){ return rvNext(done); })
+      .catch(function(e){ rvBusy(false); rvMsg(e.message, true); });
+  }
+  $('rvPublish').addEventListener('click', function(){
+    if(RV.busy || !RV.data) return;
+    if(!$('rvForm').hidden){ rvFormOpen(false); rvMsg(''); return; }
+    var d = RV.data, shown = d.halls.filter(function(h){ return !h.draft && !h.missing.length; }).length;
+    if(!shown && !confirm('Клиенты не увидят ни одного пространства: не хватает обязательного. Всё равно опубликовать?')) return;
+    rvSend('/status', { status:'published' }, '«' + (d.studio.name || d.studio.id) + '» опубликована.');
+  });
+  $('rvReturn').addEventListener('click', function(){
+    if(RV.busy || !RV.data) return;
+    if($('rvForm').hidden){ rvFormOpen(true); rvMsg(''); $('rvForm').scrollIntoView({ block:'center' }); return; }
+    var lines = [].map.call($('rvReasons').querySelectorAll('.on'), function(b){ return '• ' + b.textContent; });
+    if($('rvNote').value.trim()) lines.push($('rvNote').value.trim());
+    if(!lines.length){ rvMsg('Выберите причину или напишите комментарий', true); return; }
+    var d = RV.data, can = d.team.some(function(m){ return m.reachable; });
+    rvSend('/return', { note: lines.join('\n') }, '«' + (d.studio.name || d.studio.id) + '» вернули на доработку.' +
+      (can ? '' : ' Бот не может написать команде, лучше позвонить.'));
+  });
 
   // ---------- Пользователи ----------
   var PAGE = 50;
