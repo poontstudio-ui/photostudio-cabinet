@@ -3728,6 +3728,12 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 .cl-debts:not([hidden]) + .cl-faults{margin-top:-18px;}
 .cl-faults b{font-family:var(--f-mono);font-weight:500;color:var(--text);} .cl-faults .bad b{color:var(--red);}
 .cl-link{padding:0;border:0;background:none;font:inherit;color:var(--text);text-decoration:underline;text-underline-offset:4px;cursor:pointer;}
+/* личная скидка */
+.cl-disc-f{display:flex;align-items:baseline;gap:8px;margin-top:4px;font-size:24px;color:var(--text-2);}
+#app #clDetailView .cl-disc-f input{width:64px;min-height:44px;padding:0;font-size:24px;font-weight:500;}
+#app #clDetailView .cl-disc-f input[aria-invalid="true"]{border-bottom-color:var(--red);}
+.cl-disc .cl-err{margin:8px 0 0;}
+.cl-disc-h{max-width:560px;margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--text-2);}
 /* заметка и метки */
 #clDetailView #clNoteField{display:block;width:100%;margin:10px 0 28px;padding:14px 16px;min-height:104px;border:1px solid var(--line-strong);border-radius:10px;resize:vertical;}
 #clDetailView #clNoteField:focus{border-color:var(--accent);}
@@ -4650,6 +4656,13 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
             <section class="cl-debts" id="clDebtBox" aria-label="Задолженность" hidden></section>
             <!-- Прогулы, поздние отмены, переносы — тоже видны сразу. -->
             <div class="cl-faults" id="clFaults"></div>
+            <!-- Личная скидка (0084): сервер сам применяет её к новым броням этого клиента. -->
+            <section class="cl-disc">
+              <label class="cl-h" for="clDiscount">Личная скидка</label>
+              <div class="cl-disc-f"><input class="name" id="clDiscount" inputmode="numeric" maxlength="3" placeholder="0" autocomplete="off" aria-describedby="clDiscHint clDiscErr"><span>%</span></div>
+              <div class="cl-err" id="clDiscErr" hidden>Скидка — от 1 до 100%</div>
+              <p class="cl-disc-h" id="clDiscHint">Действует на аренду и гостей, допы — по полной цене. Когда клиент бронирует сам, узнаём его по подтверждённому номеру, нику в Telegram или прошлому визиту.</p>
+            </section>
             <section class="cl-notes" id="clSecNotes">
               <label class="cl-h" for="clNoteField">Заметка <span>видите только вы</span></label>
               <textarea class="name" id="clNoteField" rows="3" maxlength="2000" placeholder="Что снимает, что любит, о чём договорились"></textarea>
@@ -8619,12 +8632,17 @@ var PF = (function(){
     return out;
   }
   // extras — допы [{ price, unit, qty, hours? }] (зеркало lib/rules.js extrasCharge).
-  function qbPrice(hall, start, end, extras){
-    if(!hall) return 0;
+  // Личная скидка клиента (QP.pct) — зеркало lib/rules.js bookingPrice: аренда и гости со
+  // скидкой, допы полной ценой; с «горящей» не складывается, берётся та, с которой дешевле.
+  // qbPrice — для стенда, который гоняет эталонные векторы сервера.
+  function qbPrice(hall, start, end, extras){ return qbPriceParts(hall, start, end, extras).price; }
+  // -> { price, pct } — pct: сработавшая личная скидка, 0 — нет.
+  function qbPriceParts(hall, start, end, extras){
+    if(!hall) return { price:0, pct:0 };
     hall = qbPricedHall(hall);
     var rules = Array.isArray(hall.priceRules) ? hall.priceRules : [];
     var base;
-    if(!rules.length){ base = hall.rate * (end-start)/60; }
+    if(!rules.length){ base = hall.rate * ((end-start)/60); }   // скобки как на сервере: иначе расходится копейка
     else {
       var dow = qbWeekday(QB.date), perMin = 0;
       for(var m=start; m<end; m++) perMin += qbMinuteRate(hall, rules, dow, m);
@@ -8634,18 +8652,23 @@ var PF = (function(){
     var people = parseInt(($('qbPeople') || {}).value, 10) || 1;
     base += gpCharge(hall.guestPricing, people, (end-start)/60);
     // «Целый день»: скидка назначения на аренду и гостей при брони от 8 часов (зеркало сервера).
-    if(Number.isInteger(hall.fullDayDiscountPct) && hall.fullDayDiscountPct > 0 && (end-start) >= 480) base = base*(100-hall.fullDayDiscountPct)/100;
-    (extras || []).forEach(function(e){ base += e.price * (e.unit === 'hour' ? Math.min(e.hours || Infinity, (end-start)/60) : 1) * (e.qty || 1); });
+    // Умножаем и делим всегда, даже на 0%: так делает сервер, иначе на дробных ставках расходится копейка.
+    var day = Number.isInteger(hall.fullDayDiscountPct) && hall.fullDayDiscountPct > 0 && (end-start) >= 480 ? hall.fullDayDiscountPct : 0;
+    base = base*(100-day)/100;
+    var bare = +base.toFixed(2), exSum = 0;
+    (extras || []).forEach(function(e){ exSum += e.price * (e.unit === 'hour' ? Math.min(e.hours || Infinity, (end-start)/60) : 1) * (e.qty || 1); });
     // Порядок как на сервере (priceFor → applyLastMinute): сначала до копеек, потом
     // скидка «горящего» окна и снова до копеек — иначе на дробных ставках копейка расходится.
-    base = +base.toFixed(2);
+    base = +(base + exSum).toFixed(2);
     if(QB.lastMinute.enabled && QB.lastMinute.pct>=1 && QB.lastMinute.pct<=90 && QB.lastMinute.hours>=1){
       var now = qbWallClock();
       var dayDiff = Math.round((new Date(QB.date+'T00:00:00') - new Date(now.date+'T00:00:00')) / 86400000);
       var hoursUntil = dayDiff*24 + (start - now.minutes)/60;
       if(hoursUntil >= 0 && hoursUntil <= QB.lastMinute.hours) base = base*(100-QB.lastMinute.pct)/100;
     }
-    return +base.toFixed(2);
+    base = +base.toFixed(2);
+    var own = QP.pct ? +(+(bare*(100-QP.pct)/100).toFixed(2) + exSum).toFixed(2) : Infinity;
+    return own <= base ? { price:own, pct:QP.pct } : { price:base, pct:0 };
   }
 
   function qbRenderGrid(){
@@ -8790,7 +8813,8 @@ var PF = (function(){
       if(b.purpose) rows.push(['Цель', esc(purposeLabel(b.purpose))]);
       if(exLine(b)) rows.push(['Допы', esc(exLine(b))]);
       rows.push(['Комментарий', b.comment ? esc(b.comment) : '—']);
-      rows.push(['Сумма', esc(b.price) + ' ' + CUR]);
+      rows.push(['Сумма', esc(b.price) + ' ' + CUR + (b.discountPct ? ' · горящее окно −' + esc(b.discountPct) + '%'
+        : b.clientDiscountPct ? ' · личная скидка −' + esc(b.clientDiscountPct) + '%' : '')]);
       // У разобранной брони показываем итог: он мог отличаться от договорной
       // из-за допродаж на съёмке, и увидеть это надо прямо здесь.
       if(b.closedAt && b.finalPrice != null){
@@ -9347,6 +9371,7 @@ var PF = (function(){
   function qbShowClient(c){
     var hint = $('qbClientHint'), name = $('qbName');
     hint.textContent = '';
+    qbSetPct(c && c.discountPct);
     if(!c){ qbDropAutoName(); hint.textContent = 'Новый клиент: карточка появится после брони'; return; }
     // Имя НЕ перетираем, если владелец вписал его сам.
     if(c.name && (!name.value.trim() || name.value === qbAutoName)) name.value = qbAutoName = c.name;
@@ -9355,6 +9380,7 @@ var PF = (function(){
     // визитов и красным.
     var faults = clFaultText(c), bits = [];
     if(c.debtDue > 0) faults.push('долг ' + (+(+c.debtDue).toFixed(2)) + ' ' + CUR);
+    if(c.discountPct) bits.push('личная скидка ' + c.discountPct + '%');
     if(c.visits) bits.push(c.visits + ' ' + clVisitWord(c.visits));
     if(c.note) bits.push(c.note);
     var other = c.name && name.value.trim() !== c.name;
@@ -9375,15 +9401,17 @@ var PF = (function(){
     if(qbAutoName && $('qbName').value === qbAutoName) $('qbName').value = '';
     qbAutoName = '';
   }
+  // Личная скидка найденного клиента — сразу в сумме внизу панели.
+  function qbSetPct(v){ QP.pct = v || 0; if(QP.s) qpSum(); }
   function qbLookupClient(){
     var el = $('qbPhone');
-    if(!PF.isValid(el)){ if(qbLookedUpKey) qbDropAutoName(); qbLookedUpKey = ''; $('qbClientHint').textContent = ''; return; }
+    if(!PF.isValid(el)){ qbSetPct(0); if(qbLookedUpKey) qbDropAutoName(); qbLookedUpKey = ''; $('qbClientHint').textContent = ''; return; }
     var key = PF.e164(el);
     if(key === qbLookedUpKey) return;      // тот же номер — второй раз не ищем
     qbLookedUpKey = key;
     var local = CL.list.find(function(c){ return c.phoneKey === key; });
     if(local || CL.list.length) return qbShowClient(local || null);
-    $('qbClientHint').textContent = '';
+    $('qbClientHint').textContent = ''; qbSetPct(0);
     api('GET', '/admin/clients/by-phone/' + encodeURIComponent(key))
       .then(function(c){ if(key === qbLookedUpKey) qbShowClient(c); }).catch(function(){ /* 404 — просто незнакомый номер */ });
   }
@@ -9409,7 +9437,7 @@ var PF = (function(){
   // дата — QB.date (та же, что у сетки). Пока время свободно, выбор виден и на сетке.
   // Закрытое время — не бронь: нет клиента, цены и минимума, шаг — 30 минут (как на
   // сервере), можно сразу все пространства и весь день.
-  var QP = { s:null, tried:false, ex:{}, free:null, freeKey:'' };
+  var QP = { s:null, tried:false, pct:0, ex:{}, free:null, freeKey:'' };
   var BLK_REASONS = ['Уборка', 'Подкраска', 'Ремонт', 'Своя съёмка', 'Бронь мимо платформы'];
   function qpHall(){ return QP.s && QP.s.hall !== 'all' ? qbHallById(QP.s.hall) : null; }
   function qpDurText(m){ return (m >= 60 ? Math.floor(m / 60) + ' ч' : '') + (m % 60 ? (m >= 60 ? ' ' : '') + (m % 60) + ' мин' : ''); }
@@ -9552,8 +9580,9 @@ var PF = (function(){
   function qpSum(){
     var s = QP.s, h = qpHall();
     var d = new Date(QB.date + 'T00:00:00').toLocaleDateString('ru-RU', { day:'numeric', month:'short' }).replace('.', '');
+    var p = s.mode === 'book' ? qbPriceParts(h, s.start, s.start + s.dur, qpPicked()) : null;
     $('qbFormSum').textContent = (h ? h.name : 'Все пространства') + ' · ' + d + ' · ' + minLabel(s.start) + '–' + (s.start + s.dur === 1440 ? '24:00' : minLabel(s.start + s.dur))
-      + (s.mode === 'book' ? ' · ' + qbPrice(h, s.start, s.start + s.dur, qpPicked()) + ' ' + CUR : '');
+      + (p ? ' · ' + p.price + ' ' + CUR + (p.pct ? ', скидка ' + p.pct + '%' : '') : '');
   }
   // Проверка брони. Ошибки показываем только после нажатия кнопки — и дальше держим в курсе.
   function qpCheck(){
@@ -10329,6 +10358,22 @@ var PF = (function(){
     $('clPhone').setAttribute('aria-invalid', msg ? 'true' : 'false');
   }
   $('clTelegram').addEventListener('input', clRenderTg);
+  // Личная скидка: пусто или 0 — нет, NaN — ввели не то (больше 100).
+  function clPct(){
+    var v = $('clDiscount').value.trim();
+    if(!v || +v === 0) return null;
+    return /^\d+$/.test(v) && +v <= 100 ? +v : NaN;
+  }
+  function clPctErr(){
+    var bad = clPct() !== clPct();   // NaN
+    $('clDiscErr').hidden = !bad;
+    $('clDiscount').setAttribute('aria-invalid', bad ? 'true' : 'false');
+    return bad;
+  }
+  $('clDiscount').addEventListener('input', function(){
+    var v = this.value.replace(/\D/g, ''); if(v !== this.value) this.value = v;
+    clPctErr();
+  });
   function clFill(c){
     $('clName').value = c.name || '';
     PF.setValue($('clPhone'), c.phone || '');
@@ -10339,6 +10384,8 @@ var PF = (function(){
     $('clEmail').value = c.email || '';
     $('clBirthday').value = c.birthday ? String(c.birthday).slice(0, 10) : '';
     $('clNoteField').value = c.note || '';
+    $('clDiscount').value = c.discountPct || '';
+    clPctErr();
     CL.tags = (c.tags || []).slice();
     clRenderTags();
     $('clTagNew').value = '';
@@ -10662,6 +10709,7 @@ var PF = (function(){
       birthday: $('clBirthday').value || null,
       note: $('clNoteField').value.trim(),
       tags: CL.tags.slice(),
+      discountPct: clPct(),
     };
   }
   // Существующая карточка сохраняется сама и остаётся открытой.
@@ -10670,6 +10718,7 @@ var PF = (function(){
     var id = CL.open, body = clBody(), before = JSON.stringify(body);
     if(!PF.isValid($('clPhone'))){ clPhoneErr('Введите номер полностью'); return Promise.reject(new Error('validation')); }
     clPhoneErr('');
+    if(clPctErr()) return Promise.reject(new Error('validation'));
     return api('PUT', '/admin/clients/' + encodeURIComponent(id), body).then(function(u){
       clMerge(id, body, u);
       // Пока шёл запрос, поправили ещё или открыли другую карточку — её правки не «чистые».
@@ -10686,6 +10735,7 @@ var PF = (function(){
   function clCreateNew(){
     var btn = $('clCreate'), body = clBody();
     if(!PF.isValid($('clPhone'))){ clPhoneErr('Введите номер полностью'); $('clPhone').focus(); return; }
+    if(clPctErr()){ $('clDiscount').focus(); return; }
     var tag = $('clTagNew').value.trim();
     if(tag){ clAddTag(tag); $('clTagNew').value = ''; body = clBody(); }
     clPhoneErr('');
