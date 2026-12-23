@@ -420,6 +420,7 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
           <input class="field" type="search" id="sQ" placeholder="Название, город, адрес или id" aria-label="Поиск площадки">
           <div class="chip-row" id="sStatus" role="group" aria-label="Статус">
             <button class="chip-tog on" type="button" data-v="">Все</button>
+            <button class="chip-tog" type="button" data-v="review">Ждут проверки</button>
             <button class="chip-tog" type="button" data-v="draft">Черновики</button>
             <button class="chip-tog" type="button" data-v="published">Опубликованные</button>
             <button class="chip-tog" type="button" data-v="suspended">Приостановленные</button>
@@ -578,7 +579,8 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
     var s = ov.studios || {}, b = ov.bookings || {};
     var tiles = [
       { v: (s.published||0), l: 'Опубликовано' },
-      { v: (s.draft||0), l: 'На модерации', warn: (s.draft||0) > 0 },
+      { v: (ov.awaitingReview||0), l: 'Ждут проверки', warn: (ov.awaitingReview||0) > 0 },
+      { v: (s.draft||0), l: 'Черновики' },
       { v: (s.suspended||0), l: 'Приостановлено' },
       { v: (b.active||0), l: 'Активных броней' },
       { v: (b.cancelled||0), l: 'Отменённых броней' },
