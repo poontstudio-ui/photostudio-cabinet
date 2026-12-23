@@ -260,10 +260,14 @@
     try { var v = Number(localStorage.getItem(POS_KEY)); if (v > 0 && v < 1) return v; } catch (e) {}
     return 0.62;
   }
+  // Высота экрана для кнопки. В Safari на iPhone адресная строка при прокрутке прячется, и
+  // innerHeight меняется — кнопка прыгала бы. 100svh — высота с раскрытой строкой, она постоянна.
+  var ruler = null;
+  function screenH() { return (ruler && ruler.offsetHeight) || innerHeight; }
   function placeFab(frac) {
     var h = fab.offsetHeight || 40;
-    var top = Math.round(frac * innerHeight - h / 2);
-    top = Math.max(60, Math.min(innerHeight - h - 70, top));
+    var top = Math.round(frac * screenH() - h / 2);
+    top = Math.max(60, Math.min(screenH() - h - 70, top));
     fab.style.top = top + 'px';
   }
 
@@ -272,6 +276,11 @@
     fab.type = 'button';
     fab.setAttribute('aria-label', 'Написать нам: замечание или идея');
     root.appendChild(fab);
+    if (window.CSS && window.CSS.supports && window.CSS.supports('height', '100svh')) {
+      ruler = el('div');
+      ruler.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
+      root.appendChild(ruler);
+    }
     var frac = savedTop();
     placeFab(frac);
     addEventListener('resize', function () { placeFab(frac); });
@@ -288,13 +297,13 @@
       if (!moved && Math.abs(dy) < 8) return;
       moved = true;
       var h = fab.offsetHeight;
-      fab.style.top = Math.max(60, Math.min(innerHeight - h - 70, startTop + dy)) + 'px';
+      fab.style.top = Math.max(60, Math.min(screenH() - h - 70, startTop + dy)) + 'px';
     });
     function end() {
       if (!dragging) return;
       dragging = false;
       if (moved) {
-        frac = (fab.offsetTop + fab.offsetHeight / 2) / innerHeight;
+        frac = (fab.offsetTop + fab.offsetHeight / 2) / screenH();
         try { localStorage.setItem(POS_KEY, String(frac)); } catch (x) {}
       }
     }
