@@ -4538,7 +4538,7 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
     <div class="card" id="sec-halls" data-folder="halls">
       <div id="hallsListView">
         <div class="hl-head"><div><div class="hl-count" id="hlCount"></div><h2>Пространства</h2></div><button class="btn primary" type="button" id="hlNew">Новое пространство</button></div>
-        <div class="muted" style="margin-bottom:14px" id="hallsListHint">Всё про пространство — цели, цены, фото, удобства — на его странице. Общее для площадки (название, адрес, часы, Wi-Fi, парковка) — в разделе «Площадка».</div>
+        <div class="muted" style="margin-bottom:14px" id="hallsListHint">Всё про пространство — цены, фото, удобства — на его странице. Общее для площадки (название, адрес, часы, Wi-Fi, парковка) — в разделе «Площадка».</div>
         <div id="hallsGrid" class="halls-list"></div>
         <div class="note" id="hallNoteList"></div>
       </div>
@@ -4682,7 +4682,7 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 
     <div class="card" id="sec-equip" data-folder="equipment">
       <span class="save-st" data-save-st role="status"></span><h2>Допы за плату</h2>
-      <div class="muted">Что клиент может взять сверху за отдельную плату. Что входит в аренду бесплатно — в цели пространства.</div>
+      <div class="muted">Что клиент может взять сверху за отдельную плату. Что входит в аренду бесплатно — на странице пространства.</div>
       <input class="name" id="eqSearch" type="search" placeholder="Найти позицию" aria-label="Поиск позиции" autocomplete="off" hidden>
       <div id="equipEd"></div>
       <div class="eq-foot">
@@ -5387,7 +5387,21 @@ var PF = (function(){
     for(var k=0;k<HALL_PURPOSE_LIST.length;k++){ if(HALL_PURPOSE_LIST[k].v === code) return HALL_PURPOSE_LIST[k].label; }
     return code;
   }
-  function hallPurposes(h){ return Array.isArray(h.purposes) ? h.purposes : (h.purposes = []); }
+  function hallPurposes(h){
+    if(!Array.isArray(h.purposes)) h.purposes = [];
+    // выбор цели скрыт, а у старого пространства её нет — заводим сами, иначе цену не задать
+    if(!purposeChoiceOn() && !h.purposes.length && h.id && h.rentalMode !== 'nightly') h.purposes.push(pmNew(typePurpose(hallTypeLabel(h.hallType)) || 'photo', h));
+    return h.purposes;
+  }
+  // Подпись цели у брони. Выбор целей скрыт — подписываем только старую бронь под цель,
+  // которая сейчас выключена: у неё своя цена, и это единственное объяснение.
+  function bookingPurpose(b){
+    if(!b.purpose) return '';
+    if(purposeChoiceOn()) return purposeLabel(b.purpose);
+    var h = HALLS_BY_ID[b.hallId], list = h && Array.isArray(h.purposes) ? h.purposes : [];
+    var p = list.filter(function(x){ return x.code === b.purpose; })[0];
+    return p && p.active === false && list.length > 1 ? purposeLabel(b.purpose) : '';
+  }
   // Иконки назначений — те же контуры, что и у клиента (index.html
   // HALL_PURPOSE_ICONS): владелец должен узнавать цель по тому же значку,
   // что видит потом в своей карточке студии.
@@ -5588,7 +5602,11 @@ var PF = (function(){
   function dateLabel(iso){ return new Date(String(iso).slice(0,10)+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'}); }
 
   var HALLS_BY_ID = {};
-  var FEATURES = {};   // включённые функции площадки (консоль → «Функции»): { nightly }
+  var FEATURES = {};   // включённые функции площадки (консоль → «Функции»): { nightly, purposeChoice… }
+  // Выбор «Для чего сдаётся» на запуске скрыт (консоль → «Функции» → purposeChoice). Цена, минимум
+  // и «что входит» по-прежнему хранятся в цели, но у пространства она одна и владельцу не видна:
+  // код подбираем по типу пространства. Остальные цели, если были, сервер отдаёт выключенными и хранит.
+  function purposeChoiceOn(){ return !!FEATURES.purposeChoice; }
   var blocksList = [];
   // Телефон клиента — активная ссылка: клик набирает номер с устройства.
   // href чистим до «+» и цифр (в брони номер может быть с пробелами/дефисами),
@@ -6245,7 +6263,7 @@ var PF = (function(){
     var k = pmIdx(id); if(k < 0) return '';
     var h = hallsDraft[k], codes = pmChangedCodes(h);
     if(!codes.length) return '';
-    return codes.map(purposeLabel).join(', ') + (hallsDraft.length > 1 ? ' — «' + (h.title || h.name) + '»' : '');
+    return (purposeChoiceOn() ? codes.map(purposeLabel).join(', ') : 'Цена и условия') + (hallsDraft.length > 1 ? ' — «' + (h.title || h.name) + '»' : '');
   }
   function pmToast(msg){
     var el = document.getElementById('pmToast');
@@ -6257,9 +6275,11 @@ var PF = (function(){
 
   // ---------- проверки (те же правила, что на сервере) ----------
   function pmErrors(h, p){
+    // выбор цели скрыт: выключенную цель владелец не видит и поправить не может — не проверяем
+    if(!purposeChoiceOn() && p.active === false && hallPurposes(h).length > 1) return {};
     var e = {}, g = p.guestPricing, model = pmModel(p), cap = pmCap(h, p);
     if(pmRent(p) && !(p.rate > 0 && p.rate <= 100000)){
-      e.rate = model === 'hour' ? 'Укажите цену за час — без неё цель не показать клиенту' : 'Укажите аренду за час или выберите «Только за гостей»';
+      e.rate = model === 'hour' ? 'Укажите цену за час — без неё пространство не показать клиентам' : 'Укажите аренду за час или выберите «Только за гостей»';
     }
     if(p.capacity != null && !(Number.isInteger(p.capacity) && p.capacity >= 1 && p.capacity <= 1000)) e.capacity = 'Гостей максимум — целое от 1 до 1000';
     if(p.minBookingMin != null && !(Number.isInteger(p.minBookingMin) && p.minBookingMin >= 1 && p.minBookingMin <= 480)) e.minM = 'Минимальная бронь — от 1 до 480 минут';
@@ -6396,11 +6416,11 @@ var PF = (function(){
     (p.extras || []).forEach(function(x, xi){ out.push({ kind:'o', key:xi, label:x.label, group:'своё', q:true, v:x.qty }); });
     return out;
   }
-  function pmPopular(p, n){
+  function pmPopular(p, n, code){
     var have = {}; (p.equipment || []).forEach(function(c){ have[c] = 1; });
     var out = [];
     [true, false].forEach(function(primary){
-      var qs = (EQ_CAT || []).map(function(g){ return g.items.filter(function(it){ var k = (it.purposes || []).indexOf(p.code);
+      var qs = (EQ_CAT || []).map(function(g){ return g.items.filter(function(it){ var k = (it.purposes || []).indexOf(code);
         return !it.legacy && !have[it.code] && (primary ? k === 0 : k > 0); }); }).filter(function(q){ return q.length; });
       while(out.length < n && qs.some(function(q){ return q.length; })) qs.forEach(function(q){ if(q.length && out.length < n) out.push(q.shift()); });
     });
@@ -6417,7 +6437,7 @@ var PF = (function(){
   // целей на странице пространства карточки «Для чего сдаётся», «Цена», «Брони в этом
   // пространстве» и «Что входит в аренду» правят единственную цель. Пространство, у которого
   // целей уже несколько, остаётся с плитками (у такой площадки флажок и так включён).
-  function pmSingle(h){ return !FEATURES.multiPurpose && !!h && hallPurposes(h).length <= 1; }
+  function pmSingle(h){ return !purposeChoiceOn() ? !!h : !FEATURES.multiPurpose && !!h && hallPurposes(h).length <= 1; }
   function pmNew(code, h){
     return { code:code, rate:h && h.rate > 0 ? h.rate : null, minBookingMin:null, capacity:null, standingCapacity:null, seatedCapacity:null, bufferMin:null, prepMin:null,
       equipment:[], equipmentQty:{}, extras:[], packages:[], priceRules:null, guestPricing:null, autoConfirm:null, fullDayDiscountPct:null, active:true };
@@ -6627,15 +6647,15 @@ var PF = (function(){
   }
   function pmEqBody(i){
     var h = hallsDraft[i], code = PM.code, p = pmCur(i, code), gen = purposeGen(code);
-    var have = pmEqList(p), others = hallPurposes(h).filter(function(x){ return x.code !== code && ((x.equipment || []).length + (x.extras || []).length); });
-    var pop = EQ_CAT ? pmPopular(p, PM.popMore ? 24 : 10) : [];
+    var have = pmEqList(p), others = hallPurposes(h).filter(function(x){ return purposeChoiceOn() && x.code !== code && ((x.equipment || []).length + (x.extras || []).length); });
+    var pop = EQ_CAT ? pmPopular(p, PM.popMore ? 24 : 10, (!purposeChoiceOn() && typePurpose(hallTypeLabel(h.hallType))) || code) : [];
     return (others.length ? '<div class="eq-blk-t"><span></span><span>Скопировать из: ' + others.map(function(x){ return '<button type="button" class="linkish" data-pm-act="copy" data-v="' + x.code + '">' + esc(purposeLabel(x.code).toLowerCase()) + '</button>'; }).join(' · ') + '</span></div>' : '') +
       (have.length ? '<div class="eq-have">' + have.map(function(x){
         var key = x.kind + ':' + x.key;
         return '<div class="eq-hv"><span class="eq-hv-l">' + esc(x.label) + '<span class="eq-hv-g">' + esc(x.group) + '</span></span>' + (x.q ? pmStep(key, x.v) : '<span class="eq-step-ph"></span>') +
           '<button type="button" class="eq-x" data-pm-act="rm" data-k="' + esc(key) + '" aria-label="Убрать «' + esc(x.label) + '»">×</button></div>';
       }).join('') + '</div>' : '<div class="eq-empty">Отметьте, что получает клиент вместе с арендой — это сильно помогает выбрать.</div>') +
-      (pop.length ? '<div class="eq-blk-t" style="margin-top:14px"><span>Часто добавляют для ' + gen + '</span><button type="button" class="linkish" data-pm-act="popmore">' + (PM.popMore ? 'меньше' : 'ещё') + '</button></div>' +
+      (pop.length ? '<div class="eq-blk-t" style="margin-top:14px"><span>Часто добавляют' + (purposeChoiceOn() ? ' для ' + gen : '') + '</span><button type="button" class="linkish" data-pm-act="popmore">' + (PM.popMore ? 'меньше' : 'ещё') + '</button></div>' +
         '<div class="eq-chips">' + pop.map(function(it){ return '<button type="button" class="eq-chip" data-pm-act="add" data-v="' + esc(it.code) + '">' + esc(it.label) + '</button>'; }).join('') + '</div>' : '') +
       '<div class="eq-blk-t" style="margin-top:14px"><span>Найти или добавить своё</span></div>' +
       '<div class="eq-srch"><input class="fr-in" id="pmEqQ" placeholder="Проектор, хромакей, аэрохоккей…" autocomplete="off" aria-label="Поиск оснащения"><div class="eq-sugg" id="pmEqS" hidden></div></div>';
@@ -6710,7 +6730,7 @@ var PF = (function(){
         pmRule(p).map(function(s){ return '<p>' + esc(s) + '</p>'; }).join('') +
         (pks.length ? '<div class="pm-ptiers">' + pks.map(function(x){ return '<span>Пакет ' + String(x.hours).replace('.', ',') + ' ч — <b>' + gpMoney(x.price) + ' ' + CUR + '</b></span>'; }).join('') + '</div>' : '') +
       '</div></div>' +
-      (have.length ? '<div><div class="pm-cl-sl">Оснащение для ' + purposeGen(code) + '</div><ul class="pm-ck">' + show.map(function(x){
+      (have.length ? '<div><div class="pm-cl-sl">' + (purposeChoiceOn() ? 'Оснащение для ' + purposeGen(code) : 'Что входит в аренду') + '</div><ul class="pm-ck">' + show.map(function(x){
         return '<li>' + esc(x.label) + (x.q && Number.isInteger(x.v) ? ' <span>· ' + x.v + ' шт.</span>' : '') + '</li>'; }).join('') + '</ul>' +
         (have.length > 6 ? '<button type="button" class="pm-more" data-pv="all">' + (PM.pv.all ? 'Свернуть' : 'Показать всё · ' + have.length) + '</button>' : '') + '</div>' : '') +
       '</div>' +
@@ -7038,7 +7058,7 @@ var PF = (function(){
       renderHallPurposes(i);
       var el = document.querySelector('.hall-purposes[data-i="' + i + '"] .pm-in.bad, .hall-purposes[data-i="' + i + '"] .pm-pk-i.bad input');
       if(el) el.scrollIntoView({ block:'center', behavior: scReduced() ? 'auto' : 'smooth' });
-      pmToast('Проверьте отмеченные поля в «' + purposeLabel(bad.code) + '»');
+      pmToast('Проверьте отмеченные поля' + (purposeChoiceOn() ? ' в «' + purposeLabel(bad.code) + '»' : ''));
       return Promise.reject(new Error('validation'));
     }
     var clean = pmClean(h), sent = JSON.stringify(clean);
@@ -7086,7 +7106,7 @@ var PF = (function(){
       var err = pmApplyGrid(i);
       if(err){ if(n) flash(n, err); return; }
       renderHallPurposes(i);
-      pmToast('Цены по часам применены — сохраните цель кнопкой внизу');
+      pmToast('Цены по часам применены — сохраните кнопкой внизу');
       return;
     }
     api('PUT', '/admin/halls/' + encodeURIComponent(h.id) + '/price-rules', clean)
@@ -8166,7 +8186,7 @@ var PF = (function(){
     var mi = document.createElement('div'); mi.appendChild(more); mw.appendChild(mi);
     more.innerHTML =
       '<div class="who">' + (b.phone ? telHtml(b.phone) : 'Телефона нет') +
-        (b.purpose ? ' <span class="muted">· ' + esc(purposeLabel(b.purpose)) + '</span>' : '') + '</div>' +
+        (bookingPurpose(b) ? ' <span class="muted">· ' + esc(bookingPurpose(b)) + '</span>' : '') + '</div>' +
       (b.status === 'pending' && !b.customerTelegramId ? '<div class="muted" style="font-size:var(--fs-xs);margin-top:4px">Клиент без Telegram — ответ ему не уйдёт сам, сообщите по телефону.</div>' : '') +
       (b.customerTgLink ? '<div class="bk-tg">' + tgBtnHtml(b.customerTgLink) + '</div>' : '');
     d.appendChild(mw);
@@ -8774,7 +8794,7 @@ var PF = (function(){
       if(b.customerTgLink) rows.push(['Telegram', tgBtnHtml(b.customerTgLink)]);
       else if(!b.customerTelegramId && b.source !== 'cabinet') rows.push(['Telegram', 'нет — сообщения о брони ему не приходят, сообщите по телефону']);
       rows.push(['Гостей', esc(b.people != null ? b.people : '—')]);
-      if(b.purpose) rows.push(['Цель', esc(purposeLabel(b.purpose))]);
+      if(bookingPurpose(b)) rows.push(['Цель', esc(bookingPurpose(b))]);
       if(exLine(b)) rows.push(['Допы', esc(exLine(b))]);
       rows.push(['Комментарий', b.comment ? esc(b.comment) : '—']);
       rows.push(['Сумма', esc(b.price) + ' ' + CUR]);
@@ -9636,8 +9656,9 @@ var PF = (function(){
   // брони без назначения; у зала без назначений строки нет вовсе.
   function qbRenderPurposes(){
     var hall = qpHall(), act = (hall && Array.isArray(hall.purposes) ? hall.purposes : []).filter(function(p){ return p.active !== false; });
-    $('qbPurposeRow').hidden = !act.length;
-    if(!act.length){ QB.purpose = null; return; }
+    var ask = act.length > 0 && purposeChoiceOn();
+    $('qbPurposeRow').hidden = !ask;
+    if(!ask){ QB.purpose = null; return; }
     if(!act.some(function(p){ return p.code === QB.purpose; })) QB.purpose = act[0].code;
     $('qbPurposeChips').innerHTML = act.map(function(p){
       return '<button type="button" class="chip-tog' + (p.code === QB.purpose ? ' on' : '') + '" data-code="' + esc(p.code) + '" aria-pressed="' + (p.code === QB.purpose) + '">' + esc(purposeLabel(p.code)) + '</button>';
@@ -11285,7 +11306,7 @@ var PF = (function(){
     // общего редактора. «Для чего сдаётся», «Брони…» и «Что входит» — только у пространства
     // с одной целью (pmSingle); с несколькими целями всё это — внутри «Цели и цены».
     {key:'purpose', grp:'Главное', title:'Для чего сдаётся', need:'req', card:'pm',
-      skip:function(h){ return h.rentalMode === 'nightly' || !pmSingle(h); },
+      skip:function(h){ return !purposeChoiceOn() || h.rentalMode === 'nightly' || !pmSingle(h); },
       done:function(h){ return hallPurposes(h).length > 0; },
       miss:function(){ return ['для чего сдаётся']; }},
     {key:'pricing', grp:'Главное', title:'Цели и цены', need:'req', card:'pm',
@@ -12207,18 +12228,24 @@ var PF = (function(){
     });
   }
 
+  // Подсказки типа: по целям пространства; когда выбор цели скрыт — по типу, который уже указан.
+  function hallTypeHints(h){
+    var guess = typePurpose(hallTypeLabel(h.hallType)), out = [];
+    var codes = purposeChoiceOn() ? hallPurposes(h).map(function(p){ return p.code; }) : guess ? [guess] : [];
+    if(!codes.length && !purposeChoiceOn()) return PURP_NONE_TYPES;
+    OB_PURPOSES.forEach(function(op){
+      if(codes.length && codes.indexOf(op.v) < 0) return;
+      (codes.length ? op.types : op.types.slice(0, 1)).forEach(function(t){ if(out.indexOf(t) < 0) out.push(t); });
+    });
+    return out;
+  }
   // тип пространства — чипы под цели пространства, ниже поиск по всему справочнику.
   function paperTypeChips(){
     var inp = document.getElementById('wzHallType');
     if(!inp || inp.hasAttribute('data-chips')) return;
     inp.setAttribute('data-chips', '');
     var h = wzHall(); if(!h) return;
-    var codes = hallPurposes(h).map(function(p){ return p.code; }), labels = [];
-    OB_PURPOSES.forEach(function(op){
-      if(codes.length && codes.indexOf(op.v) < 0) return;
-      (codes.length ? op.types : op.types.slice(0, 1)).forEach(function(t){ if(labels.indexOf(t) < 0) labels.push(t); });
-    });
-    labels = labels.slice(0, 5);
+    var labels = hallTypeHints(h).slice(0, 5);
     if(!labels.length) return;
     var box = document.createElement('div');
     box.className = 'type-chips chip-row';
@@ -12882,6 +12909,26 @@ var PF = (function(){
   // Ничего не выбрано — нейтральные подсказки.
   var PURP_NONE = { v:'other', key:'', purposes:[], other:'', label:'', step:60, cap:10, price:30, hours:'daily',
     types:[], spaceType:'', bizPh:'Название', spacePh:'Название пространства' };
+  // Выбор цели скрыт — подсказки сразу обо всём.
+  var PURP_NONE_TYPES = ['Фотостудия', 'Зал для праздников', 'Баня', 'Игровая комната', 'Переговорная в офисе', 'Лофт для мероприятий', 'Учебный класс', 'Танцевальный зал'];
+  // Цель по названию типа: «Баня» → отдых. null — непонятно, что это.
+  var TYPE_PURPOSE = [
+    ['photo', /фото|циклорам|подкаст|звукозапис|съ[её]м|видео|хромаке|зел[её]ным экраном|бесшовн|медиа|вещательн|естественным светом|затемн[её]нн/],
+    ['leisure', /игров|бан[яию]|саун|караоке|кино|квест|бильярд|боулинг|кальян|бассейн|купел|спа(?![а-я])|vr/],
+    ['meeting', /переговорн|класс|учебн|лекци|конференц|коворкинг|офис|танц|репетиц|йог|пилатес|тренинг|для встреч|мастерск/],
+    ['event', /праздн|банкет|мероприят|детск|свадьб|свадебн|ресторан|кафе|лофт|вечерин/],
+  ];
+  function typePurpose(label){
+    var t = String(label || '').toLowerCase();
+    var hit = t && TYPE_PURPOSE.filter(function(x){ return x[1].test(t); })[0];
+    return hit ? hit[0] : null;
+  }
+  // Профиль мастера без выбора цели: общие подсказки, часы работы — по типу, если он понятен.
+  function typeProfile(label){
+    var c = typePurpose(label), d = c ? purpDef(c) : null;
+    return Object.assign({}, PURP_NONE, { key:'type:' + (c || ''), types:PURP_NONE_TYPES, bizPh:'Студия «Свет»', spacePh:'Белый зал', hours:d ? d.hours : PURP_NONE.hours,
+      cap:d ? d.cap : PURP_NONE.cap, price:d ? d.price : PURP_NONE.price });
+  }
   // Старый выбор «типа» из localStorage (до 2026-10-28) — в цели.
   var OB_LEGACY = { shoot:['photo'], event:['event'], sauna:['leisure'], meeting:['meeting'], loft:['photo', 'event'], other:[] };
   // Готовые расписания: [с, до] на Пн…Вс (null — выходной).
@@ -12913,7 +12960,13 @@ var PF = (function(){
   var PUBLIC_PAGE_BASE = 'https://poont.space/s/';   // короткий адрес; /s/* отдаёт тот же сервер через Cloudflare
   function obSave(){ try{ localStorage.setItem(OB_KEY, JSON.stringify({ step:OB.step, max:OB.max, purps:OB.purps, other:OB.other, appliedType:OB.appliedType,
     photosLater:OB.photosLater, hoursSet:OB.hoursSet, hoursFor:OB.hoursFor })); }catch(e){} }
-  function obType(){ return purpProfile(OB.purps, OB.other); }
+  function obType(){
+    if(purposeChoiceOn()) return purpProfile(OB.purps, OB.other);
+    var h = hallsDraft[obHallIdx()];
+    return typeProfile(OBD.typeText || (h ? hallTypeLabel(h.hallType) : ''));
+  }
+  // Шаг «Для чего» (1) пропускаем, пока выбор цели скрыт. Номера шагов при этом не сдвигаются.
+  function obSkip(i){ return i === 1 && !purposeChoiceOn(); }
   function obHallIdx(){ var ri = readyHallIndex(); return ri >= 0 ? ri : (hallsDraft.length ? 0 : -1); }
   function obProfileOk(){ return (profileDraft.name || '').trim().length >= 2 && !!(profileDraft.city || '').trim() && !!(profileDraft.address || '').trim() && profileDraft.lat != null; }
   function obWeekFromHours(){   // hoursDraft по getDay → сетка Пн…Вс
@@ -12953,13 +13006,13 @@ var PF = (function(){
 
   // ---- экраны ----
   function obIntro(){
-    var now = [['Для чего приходят', 'от этого зависят подсказки'], ['Название и адрес', 'чтобы вас нашли'], ['Пространство и цена за час', 'одно, остальные — потом'],
-      ['Фото', 'можно добавить позже'], ['Часы работы', 'готовым вариантом или на сетке'], ['Как принимать брони и отмену', 'выбрать из трёх вариантов']];
+    var now = (purposeChoiceOn() ? [['Для чего приходят', 'от этого зависят подсказки']] : []).concat([['Название и адрес', 'чтобы вас нашли'], ['Пространство и цена за час', 'одно, остальные — потом'],
+      ['Фото', 'можно добавить позже'], ['Часы работы', 'готовым вариантом или на сетке'], ['Как принимать брони и отмену', 'выбрать из трёх вариантов']]);
     var later = ['Цены в часы пик', 'Оплата за гостей', 'Пакеты часов', 'Брони по 15 и 30 минут', 'Перерывы в расписании', 'Свои часы у пространства',
       'Отмена по ступеням', 'Что входит в аренду', 'Допы за плату', 'Скидка на горящие окна', 'Напоминания клиентам', 'Команда и администраторы'];
     return '<div class="ob-eyebrow">Настройка площадки · около 5 минут</div><h2 class="ob-h">Сначала — главное. Тонко настроите потом</h2>' +
       '<p class="ob-lead">Сейчас спросим только то, без чего клиент не сможет забронировать. Остальное заполним разумно и покажем, что именно. Всё это можно поменять в кабинете в любой момент.</p>' +
-      '<div class="ob-intro"><div class="ob-col now"><div class="ob-col-h"><span class="ob-badge">Сейчас</span>6 коротких шагов</div><ol class="ob-list">' +
+      '<div class="ob-intro"><div class="ob-col now"><div class="ob-col-h"><span class="ob-badge">Сейчас</span>' + now.length + ' коротких шагов</div><ol class="ob-list">' +
         now.map(function(x){ return '<li><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></li>'; }).join('') + '</ol></div>' +
       '<div class="ob-col"><div class="ob-col-h"><span class="ob-badge soft">Потом</span>в кабинете, когда понадобится</div><div class="ob-tags">' +
         later.map(function(x){ return '<span>' + esc(x) + '</span>'; }).join('') + '</div><p class="ob-note">Ничего из этого не нужно, чтобы начать принимать брони.</p></div></div>' +
@@ -13014,7 +13067,7 @@ var PF = (function(){
   var SPACE_NAMES = { photo:['Белый зал', 'Тёмный зал', 'Лофт'], event:['Зал для праздников', 'Банкетный зал', 'Лофт'],
     leisure:['Игровая комната', 'Кинозал', 'Баня'], meeting:['Переговорная', 'Учебный класс', 'Танцевальный зал'] };
   function spaceFormHtml(P, t, D){
-    var code = D.purposes[0] || null, pd = code ? purpDef(code) : null, e = D.err || {};
+    var ask = purposeChoiceOn(), code = (ask && D.purposes[0]) || null, pd = code ? purpDef(code) : null, e = D.err || {};
     if(code && !(t.types || []).length) t = purpProfile([code], '');   // цель взята у готового пространства — подсказки по ней
     if(!D.model) D.model = 'hour';
     if(!D.gunit) D.gunit = 'booking';
@@ -13025,7 +13078,7 @@ var PF = (function(){
     };
     var bad = function(k){ return e[k] ? ' bad' : ''; };
     var mdl = function(v, ti, s){ return '<button type="button" class="ob-opt' + (D.model === v ? ' on' : '') + '" data-' + P + 'model="' + v + '" aria-pressed="' + (D.model === v) + '"><i></i><span><b>' + ti + '</b><span>' + s + '</span></span></button>'; };
-    var line = pd
+    var line = !ask ? '' : pd
       ? '<div class="ob-purp"><span class="ob-purp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + OB_ICONS[code] + '</svg></span>' +
           '<span><b>' + esc(pd.label) + '</b> · ' + esc(pd.sub) + '</span><button type="button" class="linkish" data-' + P + 'purpgo>Сменить</button></div>'
       : '<div class="ob-warn">Сначала выберите, для чего сдаётся пространство. <button type="button" class="linkish" data-' + P + 'purpgo>Выбрать</button></div>';
@@ -13036,7 +13089,7 @@ var PF = (function(){
     return line +
       '<div class="ob-sect"><h3>Что за пространство</h3>' +
         fld('Title', 'Название', '<input class="name' + bad('title') + '" id="' + P + 'Title" maxlength="120" placeholder="Например, ' + esc(t.spacePh) + '" value="' + esc(D.title) + '">' +
-          '<div class="hint-chips">' + (SPACE_NAMES[code] || SPACE_NAMES.photo).map(function(x){ return '<button type="button" data-' + P + 'name="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>', 'title', 'Клиенты увидят его в карточке') +
+          '<div class="hint-chips">' + (SPACE_NAMES[code] || (ask ? SPACE_NAMES.photo : ['Белый зал', 'Банкетный зал', 'Игровая комната', 'Переговорная'])).map(function(x){ return '<button type="button" data-' + P + 'name="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>', 'title', 'Клиенты увидят его в карточке') +
         fld('SpaceType', 'Тип', '<div style="position:relative"><input class="name' + bad('type') + '" id="' + P + 'SpaceType" autocomplete="off" placeholder="Начните печатать" value="' + esc(D.typeText) + '"><div id="' + P + 'SpaceTypeSuggest" class="addr-suggest" hidden></div></div>' +
           ((t.types || []).length ? '<div class="ob-tsug">' + t.types.map(function(x){ return '<button type="button" class="ob-tsug-b' + (x === D.typeText ? ' on' : '') + '" data-' + P + 'tsug="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>' : ''),
           'type', 'Выберите или напишите свой — так пространство найдут в поиске') +
@@ -13053,7 +13106,7 @@ var PF = (function(){
         '<p class="ob-note">Цена по дням и часам, пакеты, доплата за гостей и скидки — потом, на странице пространства в «Ещё настройки цены».</p></div>';
   }
   function spaceMinHint(D){
-    var m = parseInt(D.min, 10), c = D.purposes[0];
+    var m = parseInt(D.min, 10), c = purposeChoiceOn() && D.purposes[0];
     return m >= 1 ? '= ' + durLabel(m) + (c && m === purpMin(c) && m > 60 ? ' · так обычно бронируют для этой цели' : '') : '';
   }
   // «Клиент увидит»: цена в каталоге и пример — самая короткая бронь или компания из 10 человек.
@@ -13186,9 +13239,9 @@ var PF = (function(){
     var t = obType();
     if(!t) return '<div class="ob-panel"><h3>Заполнено за вас</h3><p>Здесь появится то, что мы подставим сами по вашему выбору: минимальная бронь, часы. Видно сразу — и всё меняется в кабинете.</p></div>';
     var pp = OBD.purposes || t.purposes;
-    return '<div class="ob-panel"><h3>Заполнено за вас</h3><p>По выбору: ' + esc(t.label) + '. Поменять — в кабинете, в любой момент.</p><dl class="ob-kv">' +
-      '<dt>Для чего</dt><dd>' + (pp.length ? esc(pp.map(purposeLabel).join(', ')) : 'выберете сами') + '</dd>' +
-      '<dt>Мин. бронь</dt><dd>' + esc(OBD.min ? durLabel(+OBD.min) : purpMinsText(pp, 60)) + '</dd>' +
+    return '<div class="ob-panel"><h3>Заполнено за вас</h3><p>' + (purposeChoiceOn() ? 'По выбору: ' + esc(t.label) + '. ' : '') + 'Поменять — в кабинете, в любой момент.</p><dl class="ob-kv">' +
+      (purposeChoiceOn() ? '<dt>Для чего</dt><dd>' + (pp.length ? esc(pp.map(purposeLabel).join(', ')) : 'выберете сами') + '</dd>' : '') +
+      '<dt>Мин. бронь</dt><dd>' + esc(OBD.min ? durLabel(+OBD.min) : purpMinsText(purposeChoiceOn() ? pp : [], 60)) + '</dd>' +
       '<dt>Время</dt><dd>' + esc(stepsPhrase(t.step, t.step)) + '</dd>' +
       '<dt>Часы</dt><dd>' + esc(fmtWeek(hoursDraft)) + '</dd>' +
       '</dl><p class="ob-note">Уведомления о бронях придут вам в Telegram. Тексты для клиентов — стандартные.</p></div>';
@@ -13205,17 +13258,20 @@ var PF = (function(){
     if(!$('obScreen') || ROLE !== 'owner') return;
     var tt = obType();
     // Часы — по типу пространства, один раз: их видно на сетке, сохраняются по «Дальше».
-    if(OB.step === 5 && tt && !OB.hoursSet && OB.hoursFor !== tt.key){ obApplyHours(tt.hours); OB.hoursFor = tt.key; }
+    // Без выбора цели — только если мастер начали в этом браузере: иначе затёрли бы уже заданные часы.
+    if(OB.step === 5 && tt && !OB.hoursSet && OB.hoursFor !== tt.key && (purposeChoiceOn() || OB.appliedType != null)){ obApplyHours(tt.hours); OB.hoursFor = tt.key; }
     OB.max = Math.max(OB.max, obDerivedMax());
     if(ONB.reviewRequestedAt && OB.step < 8 && !OB.reviewing) OB.step = 8;
     // Заявки нет (вернули на доработку) — шаг «Готово» из прошлого раза снова закрыт.
     if(!ONB.reviewRequestedAt && ONB.status !== 'published') OB.max = Math.min(OB.max, OB_STEPS.length - 2);
     if(OB.step > OB.max) OB.step = OB.max;
+    if(obSkip(OB.step)) OB.step++;
     var last = OB.step === OB_STEPS.length - 1, check = OB.step === OB_STEPS.length - 2;
     $('obSteps').innerHTML = OB_STEPS.map(function(t, i){
+      if(obSkip(i)) return '';
       var reach = i <= OB.max && !(i === OB_STEPS.length - 1 && !ONB.reviewRequestedAt);
       return '<button type="button" class="ob-st' + (i === OB.step ? ' cur' : i < OB.max ? ' done' : '') + '" data-obstep="' + i + '"' +
-        (reach && i !== OB.step ? '' : ' disabled') + (i === OB.step ? ' aria-current="step"' : '') + '><i>' + (i !== OB.step && i < OB.max ? '✓' : i + 1) + '</i>' + esc(t) + '</button>';
+        (reach && i !== OB.step ? '' : ' disabled') + (i === OB.step ? ' aria-current="step"' : '') + '><i>' + (i !== OB.step && i < OB.max ? '✓' : i + (obSkip(1) && i > 1 ? 0 : 1)) + '</i>' + esc(t) + '</button>';
     }).join('');
     var nextLabel = check ? (ONB.reviewRequestedAt ? 'Дальше' : 'Отправить на публикацию') : OB.step === 0 ? 'Начать' : 'Дальше';
     $('obScreen').innerHTML = (obReturned() ? '<div class="ob-back"><b>Площадку вернули на доработку</b><div>' + esc(ONB.reviewNote) + '</div><span class="ob-note">Исправьте это и отправьте на публикацию снова: шаг «Проверка».</span></div>' : '') +
@@ -13255,7 +13311,7 @@ var PF = (function(){
       (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function(){ btn.textContent = 'Скопировано'; }, function(){ $('obUrl').select(); });
     };
     obDrawQr(0);
-    if($('obBack')) $('obBack').onclick = function(){ OB.step--; obRender(); window.scrollTo(0, 0); };
+    if($('obBack')) $('obBack').onclick = function(){ OB.step--; if(obSkip(OB.step)) OB.step--; obRender(); window.scrollTo(0, 0); };
     if($('obToDash')) $('obToDash').onclick = function(){ goFolder('dashboard'); };
     if($('obNext')) $('obNext').onclick = obNext;
   }
@@ -13299,7 +13355,10 @@ var PF = (function(){
         if(!addr) return Promise.reject(new Error('Укажите адрес'));
         if(profileDraft.lat == null) return Promise.reject(new Error('Выберите адрес из подсказок — так мы поставим метку на карте'));
         var payload = { name:name, city:city, address:addr, phone:PF.e164($('obPhone')), country:profileDraft.country || 'BY', lat:profileDraft.lat, lon:profileDraft.lon };
-        return api('PUT', '/admin/profile', payload).then(function(u){
+        // Шага «Для чего» нет — начальные шаги времени новой площадке ставим здесь, один раз.
+        var first = !purposeChoiceOn() && OB.appliedType == null && obHallIdx() < 0
+          ? saveSettingsPatch({ slotStepMin:t.step, durationStepMin:t.step, minBookingMin:60 }).then(function(){ OB.appliedType = t.key; }) : Promise.resolve();
+        return first.then(function(){ return api('PUT', '/admin/profile', payload); }).then(function(u){
           profileDraft.name = u.name || name; profileDraft.city = u.city || ''; profileDraft.address = u.address || '';
           profileDraft.phone = u.phone || ''; profileDraft.extraPhones = u.extraPhones || []; profileDraft.lat = Number.isFinite(u.lat) ? u.lat : profileDraft.lat; profileDraft.lon = Number.isFinite(u.lon) ? u.lon : profileDraft.lon;
           $('sName').textContent = profileDraft.name; setPageHead(profileDraft.name, profileDraft.city, profileDraft.address);
@@ -13342,7 +13401,8 @@ var PF = (function(){
     var pre = OB.step === 3 && $('obSpaceType') && $('obSpaceType').value.trim() ? wzComboResolve('obSpaceType', 'space_type', OBD, 'hallType') : Promise.resolve();
     pre.then(obAction).then(function(){
       OB.busy = false;
-      OB.step++; OB.max = Math.max(OB.max, OB.step); obRender(); window.scrollTo(0, 0);
+      OB.step++; if(obSkip(OB.step)) OB.step++;
+      OB.max = Math.max(OB.max, OB.step); obRender(); window.scrollTo(0, 0);
     }).catch(function(e){
       OB.busy = false; if(btn) btn.disabled = false;
       if(e && e.fields){ OBD.err = e.fields; obRender(); var f = $('obScreen').querySelector('.bad'); if(f) f.focus(); }
@@ -13366,7 +13426,7 @@ var PF = (function(){
   }
   function spaceErrors(P, D){
     var e = {}, title = ($(P + 'Title').value || '').trim(), cap = parseInt($(P + 'Cap').value, 10), min = parseInt(D.min, 10);
-    if(!D.purposes.length) e.purpose = 'Выберите, для чего сдаётся пространство';
+    if(purposeChoiceOn() && !D.purposes.length) e.purpose = 'Выберите, для чего сдаётся пространство';
     if(!D.hallType) e.type = 'Выберите тип или напишите свой — например, «баня»';
     if(title.length < 2) e.title = 'Как пространство называется у вас — хотя бы 2 буквы';
     if(!(cap >= 1 && cap <= 1000)) e.cap = 'От 1 до 1000 человек';
@@ -13384,7 +13444,9 @@ var PF = (function(){
     var e = spaceErrors(P, D);
     if(Object.keys(e).length){ var er = new Error(e.purpose || 'Проверьте отмеченные поля'); er.fields = e; return Promise.reject(er); }
     D.err = {};
-    var title = ($(P + 'Title').value || '').trim(), cap = parseInt($(P + 'Cap').value, 10), code = D.purposes[0], min = parseInt(D.min, 10);
+    // Выбор цели скрыт — у готового пространства она остаётся, новому подбираем по типу.
+    var title = ($(P + 'Title').value || '').trim(), cap = parseInt($(P + 'Cap').value, 10),
+      code = purposeChoiceOn() ? D.purposes[0] : D.pcode || typePurpose($(P + 'SpaceType').value) || 'photo', min = parseInt(D.min, 10);
     var rate = D.model === 'hour' ? pmNum(D.rate) : null, gp = D.model === 'guest' ? pmNum(D.gprice) : null;
     var old = idx >= 0 ? hallsDraft[idx] : null;
     var hallRate = rate || (old ? old.rate : 0) || 0;
@@ -13392,6 +13454,7 @@ var PF = (function(){
     // «за гостя», состав аренды остаются. Сменили цель — переименовываем ту же.
     var applyPurpose = function(list){
       var p = list.filter(function(x){ return x.code === (D.pcode || code); })[0] || list.filter(function(x){ return x.code === code; })[0];
+      if(!p && !purposeChoiceOn()) p = list[0];
       if(!p){ p = mapPurpose({ code:code, active:true }); list.push(p); }
       p.code = code; p.active = true;
       p.minBookingMin = min === pmStudioMin() ? null : min;
@@ -13470,7 +13533,8 @@ var PF = (function(){
   var NH = null;
   var NH_STEPS = ['Для чего', 'Пространство и цена', 'Фото', 'Проверка'];
   var NH_TITLES = ['Для чего сдаётся?', 'Пространство и цена', 'Фото', 'Проверка'];
-  function nhType(){ return NH && purpProfile(NH.purps, NH.other); }
+  function nhType(){ return NH && (purposeChoiceOn() ? purpProfile(NH.purps, NH.other) : typeProfile(NH.d.typeText)); }
+  function nhFirst(){ return purposeChoiceOn() ? 0 : 1; }   // первый шаг: без выбора цели — сразу «Пространство и цена»
   // Шаг времени по типу — своим у пространства, только если он отличается от общего у площадки.
   function nhOwnSteps(t){
     if(!t || t.v === 'other') return {};
@@ -13484,7 +13548,7 @@ var PF = (function(){
   function nhOpen(){
     if(ED.key) paperLeave();
     WZ.open = false;
-    NH = { step:0, max:0, idx:-1, purps:[], other:'',
+    NH = { step:nhFirst(), max:nhFirst(), idx:-1, purps:[], other:'',
       d:{ title:'', typeText:'', cap:'', purposes:null, hallType:null, model:'hour', rate:'', gprice:'', gunit:'booking', min:'', err:{} } };
     $('hallsListView').hidden = true; $('wzView').hidden = true; $('nhView').hidden = false;
     window.scrollTo(0, 0);
@@ -13523,7 +13587,7 @@ var PF = (function(){
     var min = parseInt(NH.d.min, 10);
     return '<p class="ob-lead">Так пространство появится у клиентов. Описание, удобства и правила добавите на его странице.</p>' +
       '<div class="nh-cks">' +
-        row('Для чего', pd ? pd.label : 'не выбрано', 'data-nhstep="0"', 'Изменить', !pd) +
+        (purposeChoiceOn() ? row('Для чего', pd ? pd.label : 'не выбрано', 'data-nhstep="0"', 'Изменить', !pd) : '') +
         row('Название', h.title || h.name || 'не указано', 'data-nhstep="1"', 'Изменить') +
         row('Тип', type || 'не указан', 'data-nhstep="1"', 'Изменить', !type) +
         row('Вмещает', h.capacity ? 'до ' + h.capacity + ' чел.' : 'не указано', 'data-nhstep="1"', 'Изменить', !h.capacity) +
@@ -13569,15 +13633,16 @@ var PF = (function(){
   // «← Пространства»: созданное пространство остаётся черновиком, несозданное — просто выходим.
   function nhLeave(){ $('nhView').hidden = true; $('hallsListView').hidden = false; renderHalls(); window.scrollTo(0, 0); }
   function nhRender(){
-    $('nhStepCap').textContent = 'Новое пространство · шаг 0' + (NH.step + 1) + ' из 0' + NH_STEPS.length;
+    $('nhStepCap').textContent = 'Новое пространство · шаг 0' + (NH.step + 1 - nhFirst()) + ' из 0' + (NH_STEPS.length - nhFirst());
     $('nhHead').textContent = NH_TITLES[NH.step];
     $('nhSteps').innerHTML = NH_STEPS.map(function(title, i){
+      if(i < nhFirst()) return '';
       var reach = i <= NH.max;
       return '<button type="button" class="ob-st' + (i === NH.step ? ' cur' : i < NH.max ? ' done' : '') + '" data-nhstep="' + i + '"' +
-        (reach && i !== NH.step ? '' : ' disabled') + (i === NH.step ? ' aria-current="step"' : '') + '><i>' + (i !== NH.step && i < NH.max ? '✓' : i + 1) + '</i>' + esc(title) + '</button>';
+        (reach && i !== NH.step ? '' : ' disabled') + (i === NH.step ? ' aria-current="step"' : '') + '><i>' + (i !== NH.step && i < NH.max ? '✓' : i + 1 - nhFirst()) + '</i>' + esc(title) + '</button>';
     }).join('');
     $('nhScreen').innerHTML = nhScreenHtml() +
-      '<div class="ob-foot"><button type="button" class="btn" id="nhBack">' + (NH.step > 0 ? 'Назад' : 'Отмена') + '</button>' +
+      '<div class="ob-foot"><button type="button" class="btn" id="nhBack">' + (NH.step > nhFirst() ? 'Назад' : 'Отмена') + '</button>' +
         '<span class="ob-msg" id="nhMsg" role="alert"></span>' + nhFootRight() + '</div>';
     $('nhSide').innerHTML = nhSide();
     nhWire();
@@ -13589,7 +13654,7 @@ var PF = (function(){
     spaceFormWire('nh', scr, NH.d, nhRender, function(){ nhGo(0); });
     var ph = scr.querySelector('.hall-photos[data-i]'); if(ph) renderHallPhotos(+ph.dataset.i);
     $('nhBack').onclick = function(){
-      if(NH.step === 0){ nhLeave(); return; }
+      if(NH.step === nhFirst()){ nhLeave(); return; }
       nhGo(NH.step - 1);
     };
     if($('nhNext')) $('nhNext').onclick = nhNext;
@@ -13735,7 +13800,7 @@ var PF = (function(){
         if(Number.isInteger(pp.minBookingMin) && pp.minBookingMin !== settingsDraft.minBookingMin) w.push('минимум ' + durLabel(pp.minBookingMin));
         if(Number.isInteger(pp.bufferMin) && pp.bufferMin !== settingsDraft.bufferMin) w.push(pp.bufferMin ? 'сборы ' + durLabel(pp.bufferMin) : 'без сборов');
         if(Number.isInteger(pp.prepMin) && pp.prepMin !== settingsDraft.prepMin) w.push(pp.prepMin ? 'подготовка ' + durLabel(pp.prepMin) : 'без подготовки');
-        if(w.length) out.push({ who:hallNm(h) + ' · ' + purposeLabel(pp.code), what:w.join(', ') });
+        if(w.length) out.push({ who:hallNm(h) + (purposeChoiceOn() ? ' · ' + purposeLabel(pp.code) : ''), what:w.join(', ') });
       });
     });
     return out;
@@ -13745,7 +13810,7 @@ var PF = (function(){
     (hallsDraft || []).forEach(function(h){
       (h.purposes || []).forEach(function(pp){
         if(pp.active !== false && typeof pp.autoConfirm === 'boolean' && pp.autoConfirm !== !!settingsDraft.autoConfirm)
-          out.push({ who:hallNm(h) + ' · ' + purposeLabel(pp.code), what:pp.autoConfirm ? 'сразу' : 'вручную' });
+          out.push({ who:hallNm(h) + (purposeChoiceOn() ? ' · ' + purposeLabel(pp.code) : ''), what:pp.autoConfirm ? 'сразу' : 'вручную' });
       });
     });
     return out;
@@ -13978,11 +14043,11 @@ var PF = (function(){
     var timeLens = function(){ var m = Number(s.minBookingMin); return 'бронь ' + [m, m + 60, m + 120].map(durLabel).join(', ') + '…'; };
     $('wzBody').innerHTML =
       frow('Минимальная бронь', frNum('bkMinDur', s.minBookingMin, 'мин', ' type="number" inputmode="numeric" min="1" max="480" step="1"') + '<div id="bkMinWarn"></div>',
-        { note:'Клиент не сможет забронировать меньше. У отдельной цели пространства минимум может быть больше — это в ценах пространства.' }) +
+        { note:'Клиент не сможет забронировать меньше. У отдельного пространства минимум может быть больше — это на его странице, рядом с ценой.' }) +
       frow('Время на сборы', frNum('bkPack', s.bufferMin, 'мин', ' type="number" inputmode="numeric" min="0" max="120" step="1"'),
         { hint:'в конце брони клиента', note:'Входит в бронь: клиент платит за всё время, но освобождает пространство раньше. Клиент видит это при бронировании. 0 — без сборов.' }) +
       frow('Подготовка', frNum('bkPrep', s.prepMin, 'мин', ' type="number" inputmode="numeric" min="0" max="240" step="1"') + '<div id="bkPrepWarn"></div>',
-        { hint:'между бронями', note:'Перерыв после каждой брони: это время нельзя забронировать, следующий клиент начнёт не раньше. У цели пространства можно задать своё — в её ценах.' }) +
+        { hint:'между бронями', note:'Перерыв после каждой брони: это время нельзя забронировать, следующий клиент начнёт не раньше. У отдельного пространства можно задать своё — на его странице.' }) +
       '<div id="bkPackPrep" class="bk-prev"></div>' +
       fineHtml('bkFine', own(), own(), fineSum(),
         frow('Удлинять бронь', frSeg('bkDurStep', DUR_OPTS, s.durationStep), { note:'Сверх минимальной брони — на это время за раз.' }) +
@@ -15099,11 +15164,7 @@ var PF = (function(){
 
   // ---------- «О пространстве» ----------
   function spAboutBody(h){
-    var codes = hallPurposes(h).map(function(p){ return p.code; }), types = [];
-    OB_PURPOSES.forEach(function(op){
-      if(codes.length && codes.indexOf(op.v) < 0) return;
-      (codes.length ? op.types : op.types.slice(0, 1)).forEach(function(t){ if(types.indexOf(t) < 0) types.push(t); });
-    });
+    var types = hallTypeHints(h);
     var typeLabel = SP.typeText != null ? SP.typeText : hallTypeLabel(h.hallType) || '';
     var main =
       spRow('Название', spIn('title', h.title || h.name || '', { max:120, ph:'Например, Белая циклорама' }), { req:true, forId:'sp_title', f:'title', hint:'Так пространство подписано в каталоге и в сетке броней.' }) +
