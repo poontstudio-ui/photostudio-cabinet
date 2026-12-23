@@ -3489,7 +3489,8 @@ input.stp-in:focus{background:var(--hover) !important;}
 .side-panel .modal-box{width:460px;max-width:100%;max-height:none;height:100%;padding:0;display:flex;flex-direction:column;overflow:hidden;
   border:0;border-left:1px solid var(--line);border-radius:0;animation:side-in .24s cubic-bezier(.32,.72,0,1);}
 @keyframes side-in{from{transform:translateX(40px);opacity:0;}to{transform:none;opacity:1;}}
-.sp-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:28px 32px 32px;}
+/* .side-panel в селекторе обязателен: ниже есть свои .sp-body и .sp-foot у страницы пространства */
+.side-panel .sp-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:28px 32px 32px;}
 .side-panel .modal-head{margin-bottom:26px;}
 .side-panel .modal-head h3{font-size:24px;font-weight:500;letter-spacing:-.01em;}
 .side-panel .modal-close{width:40px;height:40px;padding:0;border:1px solid var(--line-strong);border-radius:8px;font-size:13px;color:var(--text-2);}
@@ -3512,7 +3513,9 @@ input.name + .chip-row{margin-top:14px;}
 .sp-hint{margin-top:12px;font-size:13px;line-height:1.5;color:var(--text-3);}
 .sp-hint:empty{display:none;}
 .sp-warn{color:var(--text);}
-.sp-foot{flex:none;padding:20px 32px calc(24px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);}
+.side-panel .sp-foot[hidden]{display:none;}
+.side-panel .sp-foot:not([hidden]){display:block;}
+.side-panel .sp-foot{flex:none;margin:0;padding:20px 32px calc(24px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);}
 .sp-foot .note{margin:0 0 10px;min-height:0;font-size:13px;} .sp-foot .note:empty{display:none;}
 .sp-sum{font-family:var(--f-mono);font-size:12px;line-height:1.5;color:var(--text-2);margin-bottom:14px;}
 .sp-foot .btn{width:100%;min-height:52px;font-size:15px;}
@@ -3635,7 +3638,7 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
   #qbGrid .qb-booked{padding:0 7px;}
   .qb-bar{padding:12px 20px;} .qb-bar-sum{flex:1 1 100%;} .qb-bar .btn{flex:1;padding:0 12px;}
   .side-panel .modal-box{width:100%;border:0;animation:sheet-up .22s cubic-bezier(.32,.72,0,1);}
-  .sp-body{padding:20px 20px 28px;} .sp-foot{padding:16px 20px calc(16px + env(safe-area-inset-bottom,0px));}
+  .side-panel .sp-body{padding:20px 20px 28px;} .side-panel .sp-foot{padding:16px 20px calc(16px + env(safe-area-inset-bottom,0px));}
   .sp-two{gap:20px 14px;} .sp-step button{width:40px;} .sp-step select{width:66px !important;} #qpDur{width:92px !important;}
 }
 /* На невысоком окне меню прокручивается, а не сжимает название площадки */
@@ -3746,6 +3749,21 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 @media (max-width:360px){ .cl-r{grid-template-columns:minmax(0,1fr);gap:0;padding-top:10px;} .cl-err{margin-left:0;} }
 /* окна */
 #clStatsModal .modal-box{max-width:420px;} #clStatsModal .modal-close{display:grid;place-items:center;width:44px;height:44px;margin:-8px -12px -8px 0;padding:0;}
+.cl-head-acts{display:flex;flex-wrap:wrap;gap:12px;} #imOpen{border:1px solid var(--line-strong);color:var(--text);} #imOpen[hidden]{display:none;}
+#imModal .modal-box{width:560px;}
+.im-lead{margin:0 0 20px;font-size:14px;line-height:1.55;color:var(--text-2);}
+.im-how{border-top:1px solid var(--line);} .im-how:last-of-type{border-bottom:1px solid var(--line);margin-bottom:24px;}
+.im-how summary{padding:14px 0;font-size:15px;font-weight:500;cursor:pointer;} .im-how ul{margin:0 0 16px;padding-left:20px;font-size:14px;line-height:1.6;color:var(--text-2);}
+.im-f{margin-top:20px;padding:18px 0 0;border-top:1px solid var(--line);}
+.im-f-h{display:flex;justify-content:space-between;gap:12px;} .im-f-h b{font-weight:500;overflow-wrap:anywhere;}
+.im-link{padding:4px 0;border:0;background:none;font:inherit;font-size:13px;color:var(--text-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;} .im-link:hover{color:var(--text);}
+.im-acts{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px;}
+.im-sum{margin-top:6px;font-size:14px;line-height:1.5;color:var(--text-2);} .im-err{color:var(--red);}
+.im-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:16px;border-top:1px solid var(--line);font-size:14px;} .im-row span{overflow-wrap:anywhere;} .im-row i{font-style:normal;font-family:var(--f-mono);font-size:12px;color:var(--text-3);}
+#imModal .im-row select{width:100%;border-bottom:0;font-size:14px;}
+.im-h{margin:32px 0 10px;font-size:16px;font-weight:500;}
+.im-list{margin:8px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.5;color:var(--text-2);} .im-list li{padding:6px 0;border-top:1px solid var(--line);}
+.im-msg:empty{display:none;} .im-msg{margin-bottom:12px;font-size:14px;color:var(--text-2);}
 .cl-stats{margin:0;} .cl-stats > div{display:flex;align-items:baseline;justify-content:space-between;gap:20px;padding:14px 0;border-top:1px solid var(--line);}
 .cl-stats dt{font-size:14px;color:var(--text-2);} .cl-stats dd{margin:0;font-family:var(--f-mono);font-size:15px;text-align:right;}
 .cl-hy{margin:28px 0 8px;font-family:var(--f-mono);font-size:12px;color:var(--text-3);} .cl-hy:first-child{margin-top:0;}
@@ -4583,7 +4601,7 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
          прокручивалось. -->
     <div class="card" id="sec-clients" data-folder="clients">
       <div id="clListView">
-        <div class="hl-head"><div><h2>Клиенты</h2><div class="muted" id="clLead">Карточка появляется сама после первой брони.</div></div><button class="btn primary" id="clAdd" type="button">Новый клиент</button></div>
+        <div class="hl-head"><div><h2>Клиенты</h2><div class="muted" id="clLead">Карточка появляется сама после первой брони.</div></div><div class="cl-head-acts"><button class="btn ghost" id="imOpen" type="button">Перенести из DIKIDI или YClients</button><button class="btn primary" id="clAdd" type="button">Новый клиент</button></div></div>
         <div class="cl-tools" id="clTools" hidden>
           <input class="name" id="clSearch" type="search" placeholder="Имя, телефон или метка" aria-label="Поиск клиента" autocomplete="off">
           <div class="chip-row" id="clFilter" role="group" aria-label="Показать"></div>
@@ -4772,6 +4790,24 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
         <button class="modal-close" id="clHistClose" type="button" aria-label="Закрыть">✕</button>
       </div>
       <div id="clHistBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Перенос клиентов и записей из файлов DIKIDI и YClients. Логика — IM ниже. -->
+<div class="modal-backdrop side-panel" id="imModal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="imTitle">
+    <div class="sp-body">
+      <div class="modal-head">
+        <h3 id="imTitle">Перенос из другого сервиса</h3>
+        <button class="modal-close" id="imClose" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <input type="file" id="imFile" accept=".xlsx,.csv" multiple hidden>
+      <div id="imBody"></div>
+    </div>
+    <div class="sp-foot" id="imFoot" hidden>
+      <div class="im-msg" id="imMsg" role="status"></div>
+      <button class="btn primary" id="imRun" type="button">Перенести</button>
     </div>
   </div>
 </div>
@@ -8839,6 +8875,7 @@ var PF = (function(){
     if(e.key !== 'Escape') return;
     // clHistModal/clStatsModal — поверх карточки клиента, поэтому проверяем
     // их раньше: Escape должен сначала закрыть окно, а не сразу уйти к списку.
+    if(!$('imModal').hidden) return imClose();
     if(!$('clHistModal').hidden) return clCloseHistory();
     if(!$('clStatsModal').hidden) return clCloseStats();
     // Карточка клиента — не модалка, а отдельный вид секции, но Escape из неё
@@ -9942,6 +9979,7 @@ var PF = (function(){
       var b = document.querySelector('.nav-folder[data-folder="' + f + '"]');
       if(b) b.hidden = ROLE !== 'owner';
     });
+    $('imOpen').hidden = ROLE !== 'owner';
     // У администратора из «Настроек» ничего нет — подпись группы тоже прячем.
     $('navSettingsLabel').hidden = ROLE !== 'owner';
     if(window.PS_RESELECT_FOLDER) window.PS_RESELECT_FOLDER();
@@ -10688,6 +10726,187 @@ var PF = (function(){
       btn.disabled = false;
       return loadClients();
     }).catch(function(e){ flash($('clDetailNote'), e.message); btn.disabled = false; });
+  });
+
+  // ---------- Перенос из DIKIDI и YClients ----------
+  // Файл читает сервер: сначала показывает, что нашёл, потом переносит. Здесь —
+  // только выбор файлов, столбцов и пространств. Файлы живут в памяти до закрытия окна.
+  var IM = { files:[], places:{}, dur:null, busy:false, log:[], done:null };
+  var IM_FIELD = { name:'Имя клиента', phone:'Телефон', email:'Эл. почта', birthday:'День рождения', note:'Заметка', tags:'Метки',
+    instagram:'Instagram', telegram:'Telegram', date:'Дата', time:'Время начала', end:'Время конца', duration:'Длительность',
+    place:'Пространство', price:'Стоимость', status:'Статус' };
+  var IM_FIELDS = { clients:['name','phone','email','birthday','note','tags','instagram','telegram'],
+    bookings:['date','time','end','duration','name','phone','place','price','status','note'] };
+  function imN(n, w){ return n + ' ' + plural(n, w[0], w[1], w[2]); }
+  var IM_CL = ['клиент','клиента','клиентов'], IM_BK = ['запись','записи','записей'];
+  function imHalls(){ return Object.keys(HALLS_BY_ID).map(function(k){ return HALLS_BY_ID[k]; }).filter(function(h){ return h.active !== false; }); }
+  function imOpen(){
+    IM = { files:[], places:{}, dur:null, busy:false, log:IM.log, done:null };
+    $('imMsg').textContent = '';
+    $('imModal').hidden = false; imRender(); imLoadLog();
+    $('imClose').focus({ preventScroll:true });
+  }
+  function imClose(){ if(IM.busy) return; IM.files = []; $('imModal').hidden = true; }
+  function imLoadLog(){
+    return api('GET', '/admin/imports').then(function(l){ IM.log = Array.isArray(l) ? l : []; if(!$('imModal').hidden) imRender(); }).catch(function(){});
+  }
+  function imAddFiles(list){
+    IM.done = null; $('imMsg').textContent = '';
+    Array.prototype.forEach.call(list, function(file){
+      var f = { name:file.name, columns:null, kind:null, seq:0 };
+      IM.files.push(f);
+      if(file.size > 8 * 1024 * 1024){ f.error = 'Файл больше 8 МБ — разделите выгрузку на части'; return; }
+      var rd = new FileReader();
+      rd.onload = function(){ f.data = String(rd.result).split(',')[1] || ''; imPreview(f); };
+      rd.onerror = function(){ f.error = 'Не получилось открыть файл'; imRender(); };
+      rd.readAsDataURL(file);
+    });
+    imRender();
+  }
+  function imReq(f){ return { fileName:f.name, data:f.data, kind:f.kind || undefined, columns:f.columns || undefined, defaultDuration:IM.dur || undefined }; }
+  function imPreview(f){
+    var seq = ++f.seq; f.loading = true; f.error = null; imRender();
+    return api('POST', '/admin/import/preview', imReq(f)).then(function(pv){
+      if(seq !== f.seq) return;
+      f.pv = pv; f.loading = false;
+      var halls = imHalls(), key = function(s){ return String(s || '').trim().toLowerCase(); };
+      (pv.places || []).forEach(function(p){
+        if(IM.places[p.name] !== undefined) return;
+        var same = halls.filter(function(h){ return key(h.name) === key(p.name); })[0];
+        if(same) IM.places[p.name] = same.id; else if(halls.length === 1) IM.places[p.name] = halls[0].id;
+      });
+      imRender();
+    }).catch(function(e){
+      if(seq !== f.seq) return;
+      f.loading = false; f.pv = null; f.error = e && e.status ? e.message : 'Нет связи — уберите файл и добавьте ещё раз'; imRender();
+    });
+  }
+  function imReady(){ return IM.files.filter(function(f){ return f.pv && !f.loading && !f.error; }); }
+  function imPlaces(){
+    var n = {};
+    imReady().forEach(function(f){ (f.pv.places || []).forEach(function(p){ n[p.name] = (n[p.name] || 0) + p.count; }); });
+    return Object.keys(n).map(function(k){ return { name:k, count:n[k] }; }).sort(function(a, b){ return b.count - a.count; });
+  }
+  function imOpt(v, label, on){ return '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(label) + '</option>'; }
+  function imSkipHtml(list, total){
+    return '<details><summary class="im-link">Не перенесём ' + imN(total, ['строку','строки','строк']) + '</summary><ul class="im-list">'
+      + list.map(function(s){ return '<li>Строка ' + s.row + (s.name ? ', ' + esc(s.name) : '') + ': ' + esc(s.reason) + '</li>'; }).join('')
+      + (total > list.length ? '<li>И ещё ' + (total - list.length) + '</li>' : '') + '</ul></details>';
+  }
+  function imFileHtml(f, i){
+    var pv = f.pv, h = '<div class="im-f"><div class="im-f-h"><b>' + esc(f.name) + '</b><button type="button" class="im-link" data-im-del="' + i + '">Убрать</button></div>';
+    if(f.loading || (!pv && !f.error)) return h + '<div class="im-sum">Читаю файл…</div></div>';
+    if(f.error) h += '<div class="im-sum im-err">' + esc(f.error) + '</div>';
+    if(!pv) return h + '</div>';
+    var bk = pv.kind === 'bookings';
+    h += '<div class="im-sum">' + (bk ? imN(pv.ready, IM_BK) + (pv.from ? ', с ' + esc(clFmtDate(pv.from)) + ' по ' + esc(clFmtDate(pv.to)) + ' Предстоящих: ' + pv.upcoming : '') : imN(pv.ready, IM_CL)) + '</div>';
+    if(pv.skippedTotal) h += imSkipHtml(pv.skipped, pv.skippedTotal);
+    h += '<div class="im-acts"><button type="button" class="im-link" data-im-cols="' + i + '" aria-expanded="' + !!f.edit + '">' + (f.edit ? 'Скрыть столбцы' : 'Проверить столбцы') + '</button></div>';
+    if(f.edit){
+      h += '<label class="im-row"><span>Что в файле</span><select data-im-kind="' + i + '">' + imOpt('clients', 'Клиенты', !bk) + imOpt('bookings', 'Записи', bk) + '</select></label>';
+      IM_FIELDS[pv.kind].forEach(function(k){
+        h += '<label class="im-row"><span>' + IM_FIELD[k] + '</span><select data-im-col="' + i + ':' + k + '">' + imOpt(-1, 'Нет в файле', pv.columns[k] < 0)
+          + pv.headers.map(function(t, n){ return imOpt(n, t, pv.columns[k] === n); }).join('') + '</select></label>';
+      });
+    }
+    return h + '</div>';
+  }
+  function imDoneHtml(){
+    var d = IM.done, bits = [];
+    var h = '<h4 class="im-h">' + (d.clients || d.bookings || d.updated ? 'Готово' : 'Ничего нового') + '</h4><div class="im-sum">Добавлено: ' + imN(d.clients, IM_CL) + ' и ' + imN(d.bookings, IM_BK) + '.';
+    if(d.updated) bits.push('Дополнили карточек: ' + d.updated + '.');
+    if(d.duplicates) bits.push('Уже были перенесены: ' + imN(d.duplicates, IM_BK) + '.');
+    if(d.unmapped) bits.push('Не переносили по вашему выбору: ' + imN(d.unmapped, IM_BK) + '.');
+    h += (bits.length ? ' ' + bits.join(' ') : '') + (d.bookings ? ' Прошедшие видны в карточках клиентов, предстоящие — в расписании.' : '') + '</div>';
+    if(d.clashTotal){
+      h += '<h4 class="im-h">Время уже занято: ' + imN(d.clashTotal, IM_BK) + '</h4><div class="im-sum">Эти записи не перенесены. Проверьте их и добавьте вручную.</div><ul class="im-list">'
+        + d.clashes.slice(0, 100).map(function(b){ return '<li>' + esc(clFmtDate(b.date)) + ', ' + minLabel(b.start) + '–' + minLabel(b.end) + ', ' + esc((HALLS_BY_ID[b.hallId] || {}).name || '') + ': ' + esc(b.name || 'без имени') + (b.phone ? ', ' + esc(phonePretty(b.phone)) : '') + '</li>'; }).join('') + '</ul>';
+    }
+    return h;
+  }
+  function imRender(){
+    var h = '', ready = imReady(), halls = imHalls(), places = imPlaces();
+    if(IM.done) h += imDoneHtml();
+    if(!IM.files.length && !IM.done) h += '<p class="im-lead">Скачайте файлы с клиентами и записями в старом сервисе и добавьте их сюда. Клиентам ничего не отправим.</p>'
+      + '<details class="im-how"><summary>Как скачать из DIKIDI</summary><ul><li>Клиенты: «Клиенты» → «Список клиентов» → три точки справа вверху → Excel или CSV. Нужен доступ «Создатель».</li><li>Записи: «Журнал записей» → «Экспорт». За один раз — до 31 дня, поэтому скачайте несколько файлов и добавьте все сразу.</li></ul></details>'
+      + '<details class="im-how"><summary>Как скачать из YClients</summary><ul><li>Клиенты: «Клиентская база» → «Операции с Excel» → «Выгрузить в Excel». Нужна двухэтапная аутентификация.</li><li>Записи: «Обзор» → «Записи» → «Операции с Excel». За один раз — до 5 000 записей.</li><li>Ссылка на файл придёт на почту.</li></ul></details>';
+    h += IM.files.map(imFileHtml).join('');
+    var noEnd = ready.reduce(function(n, f){ return n + (f.pv.noEnd || 0); }, 0);
+    if(noEnd) h += '<h4 class="im-h">Длительность</h4><label class="im-row"><span>Не указана: ' + imN(noEnd, IM_BK) + '</span><select id="imDur">' + imOpt('', 'Не переносить', !IM.dur)
+      + [30,60,90,120,180,240].map(function(m){ return imOpt(m, 'Считать ' + (m < 60 ? m + ' мин' : String(m / 60).replace('.', ',') + ' ч'), IM.dur === m); }).join('') + '</select></label>';
+    if(places.length){
+      h += '<h4 class="im-h">Куда перенести записи</h4>' + (halls.length ? '' : '<div class="im-sum im-err">Сначала добавьте пространство.</div>');
+      h += places.map(function(p, n){
+        var v = IM.places[p.name];
+        return '<label class="im-row"><span>' + esc(p.name || 'Без названия') + ' <i>' + p.count + '</i></span><select data-im-place="' + n + '">' + (v === undefined ? imOpt('', 'Выберите', true) : '')
+          + halls.map(function(x){ return imOpt(x.id, x.name || 'Без названия', v === x.id); }).join('') + imOpt('-', 'Не переносить', v === null) + '</select></label>';
+      }).join('');
+    }
+    h += '<div class="sp-f"><button type="button" class="btn' + (IM.files.length || IM.done ? '' : ' primary') + '" id="imAdd">' + (IM.files.length || IM.done ? 'Добавить ещё файлы' : 'Выбрать файлы') + '</button></div>';
+    if(IM.log.length && !IM.files.length) h += '<h4 class="im-h">Что уже переносили</h4><ul class="im-list">' + IM.log.map(function(l){
+      return '<li>' + esc(clFmtDate(l.createdAt)) + ', ' + esc(l.fileName || 'файл') + ': ' + imN(l.clients, IM_CL) + (l.kind === 'bookings' ? ', ' + imN(l.bookings, IM_BK) : '')
+        + (l.undoneAt ? '. Отменён' : ' <button type="button" class="im-link" data-im-undo="' + esc(l.id) + '">Отменить перенос</button>') + '</li>'; }).join('') + '</ul>';
+    $('imBody').innerHTML = h;
+    var c = 0, b = 0;
+    ready.forEach(function(f){ if(f.pv.kind === 'clients') c += f.pv.ready; });
+    places.forEach(function(p){ if(IM.places[p.name]) b += p.count; });
+    $('imFoot').hidden = !IM.files.length;
+    $('imRun').textContent = IM.busy ? 'Переношу…' : 'Перенести' + (c ? ' ' + imN(c, ['клиента','клиентов','клиентов']) : '') + (b ? (c ? ' и ' : ' ') + imN(b, ['запись','записи','записей']) : '');
+    $('imRun').disabled = IM.busy || !(c || b) || IM.files.some(function(f){ return f.loading; });
+    $('imBody').inert = IM.busy;
+  }
+  // Сначала клиенты, потом записи: имя и заметки из базы полнее, чем в журнале.
+  function imRun(){
+    var miss = imPlaces().filter(function(p){ return IM.places[p.name] === undefined; })[0];
+    if(miss){ $('imMsg').textContent = 'Выберите пространство для «' + (miss.name || 'без названия') + '» или «Не переносить»'; return; }
+    var queue = imReady().sort(function(a, b){ return (a.pv.kind === 'clients' ? 0 : 1) - (b.pv.kind === 'clients' ? 0 : 1); });
+    var sum = { clients:0, updated:0, bookings:0, duplicates:0, unmapped:0, clashTotal:0, clashes:[] };
+    IM.busy = true; $('imMsg').textContent = ''; imRender();
+    queue.reduce(function(p, f){
+      return p.then(function(){
+        var body = imReq(f); body.kind = f.pv.kind; body.places = IM.places;
+        return api('POST', '/admin/import/run', body).then(function(r){
+          ['clients','updated','bookings','duplicates','unmapped','clashTotal'].forEach(function(k){ sum[k] += r[k] || 0; });
+          sum.clashes = sum.clashes.concat(r.clashes || []);
+          IM.files.splice(IM.files.indexOf(f), 1);
+        });
+      });
+    }, Promise.resolve()).catch(function(e){
+      $('imMsg').textContent = 'Не всё перенесено: ' + (e && e.status ? e.message : 'нет связи') + '. Нажмите ещё раз — дублей не будет.';
+    }).then(function(){
+      IM.busy = false; IM.done = sum;
+      imRender(); imLoadLog(); load();
+      $('imBody').parentNode.scrollTop = 0;
+    });
+  }
+  $('imOpen').addEventListener('click', imOpen);
+  $('imClose').addEventListener('click', imClose);
+  $('imModal').addEventListener('click', function(e){ if(e.target === e.currentTarget && !IM.files.length) imClose(); });
+  $('imRun').addEventListener('click', imRun);
+  $('imFile').addEventListener('change', function(){ if(this.files.length) imAddFiles(this.files); this.value = ''; });
+  $('imBody').addEventListener('click', function(e){
+    var t = e.target.closest('button'); if(!t) return;
+    if(t.id === 'imAdd') return $('imFile').click();
+    if(t.dataset.imDel){ IM.files.splice(Number(t.dataset.imDel), 1); return imRender(); }
+    if(t.dataset.imCols){ var f = IM.files[Number(t.dataset.imCols)]; f.edit = !f.edit; return imRender(); }
+    if(t.dataset.imUndo){
+      if(!confirm('Отменить перенос? Уберём клиентов и записи из этого файла. То, что вы уже меняли в Poont, останется.')) return;
+      t.disabled = true;
+      api('POST', '/admin/imports/' + encodeURIComponent(t.dataset.imUndo) + '/undo', {}).then(function(){ IM.done = null; imLoadLog(); load(); })
+        .catch(function(err){ t.disabled = false; t.textContent = err && err.status ? err.message : 'Нет связи — повторить'; });
+    }
+  });
+  $('imBody').addEventListener('change', function(e){
+    var t = e.target, d = t.dataset, f;
+    $('imMsg').textContent = '';
+    if(t.id === 'imDur'){ IM.dur = Number(t.value) || null; imReady().forEach(function(x){ if(x.pv.kind === 'bookings') imPreview(x); }); return; }
+    if(d.imPlace !== undefined){ if(t.value) IM.places[imPlaces()[Number(d.imPlace)].name] = t.value === '-' ? null : t.value; return imRender(); }
+    if(d.imKind !== undefined){ f = IM.files[Number(d.imKind)]; f.kind = t.value; f.columns = null; return void imPreview(f); }
+    if(d.imCol){
+      var k = d.imCol.split(':'); f = IM.files[Number(k[0])];
+      f.kind = f.pv.kind; f.columns = Object.assign({}, f.pv.columns); f.columns[k[1]] = Number(t.value);
+      imPreview(f);
+    }
   });
 
   function rootApi(method, path){
