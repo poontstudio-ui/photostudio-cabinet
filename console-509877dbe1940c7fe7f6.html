@@ -401,6 +401,7 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
       <a class="nav-item" href="#overview">Сводка</a>
       <a class="nav-item" href="#studios">Площадки<span class="nav-n" id="navReview" hidden></span></a>
       <a class="nav-item" href="#users">Пользователи</a>
+      <a class="nav-item" href="#referrals">Приглашения</a>
       <a class="nav-item" href="#broadcasts">Рассылки</a>
       <div class="nav-label">Настройки</div>
       <a class="nav-item" href="#features">Функции</a>
@@ -511,6 +512,23 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
         </div>
       </section>
 
+      <section data-sec="referrals" hidden>
+        <div class="sec-head"><div>
+          <h1>Приглашения</h1>
+          <p>Кто привёл в Poont новых владельцев по личной ссылке. Ссылка есть у каждого в его кабинете.</p>
+        </div></div>
+        <h2>Кто приглашает</h2>
+        <div class="scroll"><table class="rows" id="refTop">
+          <thead><tr><th>Человек</th><th class="num">Вошли</th><th class="num">Создали площадку</th><th class="num">Опубликованы</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+        <h2>Последние</h2>
+        <div class="scroll"><table class="rows" id="refRecent">
+          <thead><tr><th>Кого привели</th><th>Статус</th><th>Кто пригласил</th><th>Когда</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </section>
+
       <section data-sec="broadcasts" hidden>
         <div class="sec-head">
           <div>
@@ -578,7 +596,7 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
   function money(minor, cur){ return (Number(minor)/100).toLocaleString('ru-RU') + ' ' + cur; }
 
   // ---------- Разделы: адрес #studios и т. п. — работают «назад» и обновление страницы ----------
-  var SECS = ['overview','studios','review','users','broadcasts','features'];
+  var SECS = ['overview','studios','review','users','referrals','broadcasts','features'];
   function showSec(){
     var parts = location.hash.slice(1).split('/'), cur = parts[0];     // #review/<id площадки>
     if(cur === 'review' && !parts[1]) cur = 'studios';
@@ -1157,9 +1175,32 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
     });
   }
 
+  // ---------- Приглашения: кто кого привёл ----------
+  function personName(first, username, phone){ return first || (username ? '@' + username : '') || phone || 'без имени'; }
+  function loadReferrals(){
+    return api('GET', '/api/platform/referrals').then(function(d){
+      $('refTop').querySelector('tbody').innerHTML = d.referrers.map(function(r){
+        return '<tr><td class="main"><span class="name">' + esc([r.firstName, r.lastName].filter(Boolean).join(' ') || personName('', r.username, r.phone)) + '</span>' +
+            '<div class="muted">' + esc([r.username ? '@' + r.username : '', r.phone].filter(Boolean).join(' · ')) + '</div></td>' +
+          '<td class="num" data-l="вошли">' + esc(r.people) + '</td>' +
+          '<td class="num" data-l="создали площадку">' + esc(r.studios) + '</td>' +
+          '<td class="num" data-l="опубликованы">' + esc(r.published) + '</td></tr>';
+      }).join('') || '<tr><td colspan="4" class="muted none">Пока никто никого не привёл</td></tr>';
+      $('refRecent').querySelector('tbody').innerHTML = d.recent.map(function(r){
+        var who = personName(r.invitedName, r.invitedUsername, r.invitedPhone);
+        return '<tr><td class="main">' + (r.studioId
+            ? '<a class="name" href="' + reviewHref(r.studioId) + '">' + esc(r.studioName || r.studioId) + '</a><div class="muted">' + esc([who, r.city].filter(Boolean).join(' · ')) + '</div>'
+            : '<span class="name">' + esc(who) + '</span>') + '</td>' +
+          '<td><div class="st ' + (STATUS_DOT[r.status] || '') + '">' + esc(r.studioId ? STATUS_RU[r.status] || r.status : 'площадки нет') + '</div></td>' +
+          '<td data-l="кто пригласил:">' + esc(personName(r.referrerName, r.referrerUsername, r.referrerPhone)) + '</td>' +
+          '<td data-l="когда">' + esc(fmtDate(r.studioAt || r.createdAt)) + '</td></tr>';
+      }).join('') || '<tr><td colspan="4" class="muted none">Здесь появятся новые владельцы, пришедшие по ссылкам</td></tr>';
+    }).catch(function(e){ $('refTop').querySelector('tbody').innerHTML = '<tr><td colspan="4" class="err none">' + esc(e.message) + '</td></tr>'; });
+  }
+
   function load(keepPage){
     if(!keepPage) sPage = 0;
-    loadFeatures();
+    loadFeatures(); loadReferrals();
     return Promise.all([ api('GET','/api/platform/overview'), loadStudios() ])
       .then(function(r){
         renderOverview(r[0]);

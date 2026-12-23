@@ -328,6 +328,13 @@ a{color:var(--text);}
 .s-dot{width:6px;height:6px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1px var(--text-3);}
 .s-dot.published{background:var(--green);box-shadow:none;} .s-dot.suspended{background:var(--red);box-shadow:none;}
 .badge,.badge.owner{padding:4px 8px;border:1px solid var(--line-strong);border-radius:6px;background:none;color:var(--text-2);font-size:10px;letter-spacing:.06em;}
+/* пригласить коллегу */
+#refLink{font-family:var(--f-mono);font-size:14px;text-overflow:ellipsis;}
+#refCard{border:1px solid var(--line-strong);border-radius:12px;padding:22px 24px;}
+#refCard h2{font-size:18px;letter-spacing:0;} #refCard p{margin-bottom:0;}
+#refList{margin-top:32px;border-top:1px solid var(--line);}
+.ref-row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);font-size:14px;}
+.ref-row span:first-child{min-width:0;overflow-wrap:anywhere;} .ref-row span:last-child{flex:none;font-size:13px;color:var(--text-2);}
 /* аккаунт */
 #account{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-top:24px;border-top:1px solid var(--line);margin-bottom:0;}
 .who{flex:1 1 200px;margin:0;}
@@ -359,6 +366,12 @@ a{color:var(--text);}
       <p class="muted" id="inviteWho" style="margin:10px 0 0"></p>
     </div>
     <div id="inviteErr" class="err" hidden></div>
+  </div>
+
+  <!-- Пришли по реферальной ссылке (?ref=…), ещё не вошли -->
+  <div id="refCard" class="card" hidden>
+    <h2 id="refTitle"></h2>
+    <p>Онлайн-запись для тех, кто сдаёт пространства: клиенты сами выбирают время, а вы видите все брони в одном расписании. Войдите и создайте свою площадку.</p>
   </div>
 
   <!-- ВХОД -->
@@ -426,6 +439,20 @@ a{color:var(--text);}
       </div>
       <button class="btn full" id="newStudioBtn" type="button">Создать площадку</button>
       <div id="newStudioErr" class="err" hidden></div>
+    </div>
+
+    <div class="card" id="invite" hidden>
+      <h2>Пригласить коллегу</h2>
+      <p>Отправьте эту ссылку тому, кто сдаёт своё пространство. Когда человек создаст по ней площадку, она появится здесь.</p>
+      <div class="field">
+        <label for="refLink">Ваша ссылка</label>
+        <input id="refLink" type="text" readonly>
+      </div>
+      <div class="rowbtns">
+        <button class="btn" id="refCopy" type="button">Скопировать</button>
+        <a class="btn ghost" id="refShare" href="#" target="_blank" rel="noopener">Отправить в Telegram</a>
+      </div>
+      <div id="refList" hidden></div>
     </div>
 
     <div class="card" id="account">
@@ -839,7 +866,7 @@ var PF = (function(){
     // точку на карте, сервер сам уточнит пояс по ней.
     var tz = '';
     try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e){}
-    api('POST', '/api/studios', { id: slugify(name), name: name, timezone: tz || undefined }, true).then(function(studio){
+    refClaimed.then(function(){ return api('POST', '/api/studios', { id: slugify(name), name: name, timezone: tz || undefined }, true); }).then(function(studio){
       location.href = './studio.html?id=' + encodeURIComponent(studio.id);
     }).catch(function(e){
       err.textContent = e.message || 'Не удалось создать площадку'; show(err);
@@ -848,7 +875,8 @@ var PF = (function(){
   });
 
   function renderApp(me, user){
-    hide($('loading')); hide($('loginCard')); show($('app'));
+    hide($('loading')); hide($('loginCard')); hide($('refCard')); show($('app'));
+    loadMyRef();
     $('uName').textContent = (user && (user.firstName || user.username)) || ('id ' + me.userId);
     $('uId').textContent = 'id ' + me.userId + (user && user.username ? ' · @' + user.username : '');
     if(user && user.photoUrl){ $('uPhoto').src = user.photoUrl; } else { hide($('uPhoto')); }
@@ -949,11 +977,75 @@ var PF = (function(){
     show($('inviteJoin'));
   }
 
+  // ---------- Реферальная ссылка (?ref=…) ----------
+  // Код переживает вход и ждёт до 90 дней: человек может открыть ссылку сегодня,
+  // а войти через неделю. После входа сервер записывает, кто его привёл, и код
+  // больше не нужен. Площадку создаём только после этой записи (refClaimed).
+  var REF_KEY = 'ps_pending_ref';
+  var REF_MAX_AGE = 90 * 24 * 3600 * 1000;
+  var refClaimed = Promise.resolve();
+  function clearPendingRef(){ try{ localStorage.removeItem(REF_KEY); }catch(e){} }
+  function readPendingRef(){
+    var url = new URL(location.href), code = url.searchParams.get('ref');
+    if(code){
+      try{ localStorage.setItem(REF_KEY, JSON.stringify({ code: code, at: Date.now() })); }catch(e){}
+      url.searchParams.delete('ref');
+      try{ history.replaceState(null, '', url.pathname + url.search + url.hash); }catch(e){}
+      return code;
+    }
+    var saved = null;
+    try{ saved = JSON.parse(localStorage.getItem(REF_KEY) || 'null'); }catch(e){}
+    return saved && saved.code && Date.now() - saved.at < REF_MAX_AGE ? saved.code : null;
+  }
+  var refCode = readPendingRef();
+  function showRefCard(){
+    if(!refCode || invite) return;               // приглашение в команду важнее
+    api('GET', '/api/referrals/' + encodeURIComponent(refCode)).then(function(d){
+      if(getToken()) return;                     // пока грузили, уже вошли
+      $('refTitle').textContent = d.name ? d.name + ' приглашает вас в Poont' : 'Вас приглашают в Poont';
+      show($('refCard'));
+    }).catch(function(e){ if(e.status === 404){ refCode = null; clearPendingRef(); } });
+  }
+  function claimRef(){
+    if(!refCode) return;
+    refClaimed = api('POST', '/api/referrals/' + encodeURIComponent(refCode) + '/claim', null, true)
+      .then(function(){ refCode = null; clearPendingRef(); })
+      .catch(function(e){ if(e.status === 404){ refCode = null; clearPendingRef(); } });   // нет связи — повторим в следующий раз
+  }
+
+  function refDate(v){ return new Date(v).toLocaleDateString('ru-RU', { day:'numeric', month:'long' }); }
+  function loadMyRef(){
+    api('GET', '/api/referrals/mine', null, true).then(function(d){
+      $('refLink').value = d.url;
+      $('refShare').href = 'https://t.me/share/url?url=' + encodeURIComponent(d.url) +
+        '&text=' + encodeURIComponent('Веду брони в Poont: клиенты сами выбирают время. Попробуйте для своей площадки.');
+      var box = $('refList'); box.innerHTML = '';
+      d.invited.forEach(function(x){
+        var row = document.createElement('div'), a = document.createElement('span'), b = document.createElement('span');
+        row.className = 'ref-row';
+        a.textContent = x.studioName || (x.hasStudio ? 'Площадка готовится к запуску' : 'Человек вошёл, площадки пока нет');
+        b.textContent = refDate(x.at);
+        row.appendChild(a); row.appendChild(b); box.appendChild(row);
+      });
+      box.hidden = !d.invited.length;
+      show($('invite'));
+      if(location.hash === '#invite') $('invite').scrollIntoView();
+    }).catch(function(){});                      // раздел необязательный: не загрузился — не показываем
+  }
+  $('refLink').addEventListener('focus', function(){ this.select(); });
+  $('refCopy').addEventListener('click', function(){
+    var inp = $('refLink'), btn = $('refCopy');
+    function done(){ btn.textContent = 'Скопировано'; setTimeout(function(){ btn.textContent = 'Скопировать'; }, 1600); }
+    function manual(){ inp.focus(); inp.select(); if(document.execCommand('copy')) done(); }
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, manual); else manual();
+  });
+
   // fresh — вход только что состоялся (по боту или коду): приглашение принимаем
   // сразу; при уже открытой сессии — только по кнопке.
   function loadMe(user, fresh){
     return api('GET', '/api/session/me', null, true).then(function(me){
       var u = user || me.user || null;
+      claimRef();
       if(invite && fresh) return acceptInvite().then(function(went){ if(!went) renderApp(me, u); });
       renderApp(me, u);
       offerInvite(me, u);
@@ -1216,6 +1308,7 @@ var PF = (function(){
   }
   function showLoginCard(){
     hide($('loading')); show($('loginCard'));
+    showRefCard();
     if(!resumeBotLogin()) prepareBotLogin();
   }
 
