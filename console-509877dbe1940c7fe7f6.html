@@ -157,6 +157,7 @@ button,input,select,textarea{font-family:inherit;}
 .nav-item{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 12px;border-radius:8px;
   font-size:15px;font-weight:500;color:var(--text-2);text-decoration:none;}
 .nav-item:hover,.nav-item.active{background:var(--hover);color:var(--text);}
+.nav-n{min-width:24px;padding:2px 7px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-family:var(--f-mono);font-size:12px;line-height:20px;text-align:center;}
 .nav-label{padding:24px 12px 8px;font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;
   text-transform:uppercase;color:var(--text-3);}
 .nav-foot{margin-top:auto;padding-top:24px;display:flex;flex-direction:column;gap:2px;}
@@ -398,7 +399,7 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
     <div class="brand-name">Кабинет платформы</div>
     <nav class="nav" id="nav">
       <a class="nav-item" href="#overview">Сводка</a>
-      <a class="nav-item" href="#studios">Площадки</a>
+      <a class="nav-item" href="#studios">Площадки<span class="nav-n" id="navReview" hidden></span></a>
       <a class="nav-item" href="#users">Пользователи</a>
       <a class="nav-item" href="#broadcasts">Рассылки</a>
       <div class="nav-label">Настройки</div>
@@ -616,7 +617,20 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
     });
   }
 
+  // Сколько заявок ждут решения — видно из любого раздела.
+  function navReview(n){
+    var b = $('navReview');
+    b.hidden = !n; b.textContent = n || '';
+    b.setAttribute('aria-label', n ? 'ждут проверки: ' + n : ''); b.title = n ? 'Ждут проверки: ' + n : '';
+  }
+  // Вернулись на вкладку — могли прийти новые заявки.
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden || $('app').hidden) return;
+    api('GET', '/api/platform/overview').then(renderOverview).catch(function(){});
+  });
+
   function renderOverview(ov){
+    navReview(ov.awaitingReview || 0);
     var s = ov.studios || {}, b = ov.bookings || {};
     var tiles = [
       { v: (s.published||0), l: 'Опубликовано' },
