@@ -3050,9 +3050,12 @@ input.stp-in:focus{background:var(--hover) !important;}
   background:currentColor;border-radius:1px;transform:rotate(45deg);}
 .bk-del::after{transform:rotate(-45deg);}
 .bk-del:hover{color:var(--red);border-color:color-mix(in oklch, var(--red) 45%, transparent);}
-#bkTierAdd{margin-top:12px;min-height:40px;padding:0 14px;border:1px dashed var(--line-strong);border-radius:10px;
+#wzPhoneAdd[hidden]{display:none;}
+.ph-x{display:flex;align-items:center;gap:10px;margin-top:10px;}
+.ph-x .bk-del{flex:none;}
+#bkTierAdd,#wzPhoneAdd{margin-top:12px;min-height:40px;padding:0 14px;border:1px dashed var(--line-strong);border-radius:10px;
   color:var(--text-2);text-decoration:none;font-size:13px;}
-#bkTierAdd:hover{color:var(--text);border-color:var(--text-3);}
+#bkTierAdd:hover,#wzPhoneAdd:hover{color:var(--text);border-color:var(--text-3);}
 
 /* Страница пространства: детали */
 @media (min-width:761px){ .shell[data-folder="halls"] .page-head{display:none;} }
@@ -5699,7 +5702,7 @@ var PF = (function(){
     lastminuteEnabled:false, lastminuteHours:24, lastminutePct:20,
     reminderEnabled:true, reminderMinutesBefore:60, extendOfferEnabled:true,
     noShowFeePct:100, rescheduleFeePct:25, debtBlocksAutoconfirm:true };
-  var profileDraft = { name:'', subtitle:'', city:'', address:'', phone:'', country:'BY', postalCode:'', lat:null, lon:null };
+  var profileDraft = { name:'', subtitle:'', city:'', address:'', phone:'', extraPhones:[], country:'BY', postalCode:'', lat:null, lon:null };
   var policyDraft = [
     { hoursBefore:24, refundPct:100, rescheduleFree:true },
     { hoursBefore:0,  refundPct:50,  rescheduleFree:false },
@@ -11417,7 +11420,7 @@ var PF = (function(){
       case 'studioLocation': return kvHtml([
         ['Адрес', [profileDraft.city, profileDraft.address].filter(Boolean).join(', ')],
         ['На карте', profileDraft.lat != null ? 'метка стоит' : '', 'метки нет — клиенты не найдут вход'],
-        ['Телефон', profileDraft.phone ? phonePretty(profileDraft.phone) : ''] ]);
+        [profileDraft.extraPhones.length ? 'Телефоны' : 'Телефон', [profileDraft.phone].concat(profileDraft.extraPhones).filter(Boolean).map(phonePretty).join(', ')] ]);
       case 'amenities':
         var am = STUDIO_AMENITY_GROUPS[0].items.filter(function(x){ return amenitiesDraft[x.f]; }).map(function(x){ return x.label; });
         var ownWifi = (hallsDraft || []).filter(function(h){ return (h.wifiSsid || '').trim(); }).map(hallNm);
@@ -13063,7 +13066,7 @@ var PF = (function(){
         var payload = { name:name, city:city, address:addr, phone:PF.e164($('obPhone')), country:profileDraft.country || 'BY', lat:profileDraft.lat, lon:profileDraft.lon };
         return api('PUT', '/admin/profile', payload).then(function(u){
           profileDraft.name = u.name || name; profileDraft.city = u.city || ''; profileDraft.address = u.address || '';
-          profileDraft.phone = u.phone || ''; profileDraft.lat = Number.isFinite(u.lat) ? u.lat : profileDraft.lat; profileDraft.lon = Number.isFinite(u.lon) ? u.lon : profileDraft.lon;
+          profileDraft.phone = u.phone || ''; profileDraft.extraPhones = u.extraPhones || []; profileDraft.lat = Number.isFinite(u.lat) ? u.lat : profileDraft.lat; profileDraft.lon = Number.isFinite(u.lon) ? u.lon : profileDraft.lon;
           $('sName').textContent = profileDraft.name; setPageHead(profileDraft.name, profileDraft.city, profileDraft.address);
           qbSetTz(u.timezone);
         });
@@ -14039,6 +14042,7 @@ var PF = (function(){
   }
 
   // ---------- Адрес и телефон студии (раздел «Студия») ----------
+  var EXTRA_PHONES_MAX = 4;   // как на сервере (lib/phone.js)
   WZ_RENDERERS.studioLocation = function(){
     $('wzBody').innerHTML =
       frow('Страна', '<select class="fr-in fr-sel" id="wzCountry">' +
@@ -14051,24 +14055,51 @@ var PF = (function(){
         { forId:'wzAddr', note:'Общий для всех пространств. Если пространство в другом здании — задайте ему свой адрес в его карточке.' }) +
       frow('Город', frInput('wzCity', profileDraft.city, ' placeholder="Город"'), { forId:'wzCity', req:true }) +
       frow('Индекс', frInput('wzPostal', profileDraft.postalCode || '', ' placeholder="220000" style="max-width:160px"'), { forId:'wzPostal' }) +
-      frow('Телефон', frInput('wzPhone', profileDraft.phone, ' type="tel" autocomplete="off"'), { forId:'wzPhone' });
+      frow('Телефон', frInput('wzPhone', profileDraft.phone, ' type="tel" autocomplete="off"') +
+        '<div id="wzPhones"></div><button class="linkish" type="button" id="wzPhoneAdd">+ Добавить номер</button>',
+        { forId:'wzPhone', hint:'Клиенты увидят все номера, первым — основной.' });
     wzAddrHelper({ addr:'wzAddr', box:'wzAddrSuggest', map:'wzMap', mapHint:'wzMapHint' }, profileDraft);
     wzWirePhoneMask('wzPhone');
+    // Дополнительные номера: строка = поле со страной и «×».
+    var phSeq = 0, box = $('wzPhones');
+    function phSync(){ $('wzPhoneAdd').hidden = box.children.length >= EXTRA_PHONES_MAX; }
+    function phAdd(value){
+      var id = 'wzPhoneX' + (++phSeq), row = document.createElement('div');
+      row.className = 'ph-x';
+      row.innerHTML = frInput(id, value, ' type="tel" autocomplete="off" aria-label="Дополнительный телефон"') +
+        '<button class="bk-del" type="button" data-ph-del aria-label="Убрать номер">×</button>';
+      box.appendChild(row);
+      wzWirePhoneMask(id);
+      phSync();
+      return $(id);
+    }
+    profileDraft.extraPhones.forEach(phAdd);
+    phSync();
+    $('wzPhoneAdd').addEventListener('click', function(){ phAdd('').focus(); });
+    box.addEventListener('click', function(e){
+      var b = e.target.closest('[data-ph-del]'); if(!b) return;
+      b.parentNode.remove(); phSync(); $('wzPhoneAdd').focus();
+    });
   };
   WZ_SAVERS.studioLocation = function(){
     var city = $('wzCity').value.trim();
     if(city.length < 2 || city.length > 120) return bad('Город — от 2 до 120 символов', '#wzCity');
     if($('wzAddr').value.length > 200) return bad('Адрес — до 200 символов', '#wzAddr');
     if($('wzPhone').value.length > 30) return bad('Телефон — до 30 символов', '#wzPhone');
+    // Пустую строку не сохраняем, недописанный номер — ошибка.
+    var extra = [].filter.call(document.querySelectorAll('#wzPhones input'), function(el){ return !PF.isBlank(el); });
+    var part = extra.filter(function(el){ return !PF.isValid(el); })[0];
+    if(part) return bad('Введите номер полностью', '#' + part.id);
     var payload = {
       city: city, address: $('wzAddr').value.trim(), phone: PF.e164($('wzPhone')),
+      extraPhones: extra.map(PF.e164),
       country: $('wzCountry').value, postalCode: $('wzPostal').value.trim(),
     };
     var sentLat = profileDraft.lat, sentLon = profileDraft.lon;
     if(profileDraft.lat != null){ payload.lat = profileDraft.lat; payload.lon = profileDraft.lon; }
     return api('PUT', '/admin/profile', payload).then(function(u){
       profileDraft.city = u.city || ''; profileDraft.address = u.address || '';
-      profileDraft.phone = u.phone || ''; profileDraft.country = u.country || 'BY';
+      profileDraft.phone = u.phone || ''; profileDraft.extraPhones = u.extraPhones || []; profileDraft.country = u.country || 'BY';
       profileDraft.postalCode = u.postalCode || '';
       // Метку успели передвинуть, пока шёл запрос, — оставляем новую.
       if(profileDraft.lat === sentLat && profileDraft.lon === sentLon){
@@ -15281,7 +15312,7 @@ var PF = (function(){
         PF.setStudio(cfg.country);
         profileDraft = {
           name: cfg.name || '', subtitle: cfg.subtitle || '',
-          city: cfg.city || '', address: cfg.address || '', phone: cfg.phone || '',
+          city: cfg.city || '', address: cfg.address || '', phone: cfg.phone || '', extraPhones: cfg.extraPhones || [],
           country: cfg.country || 'BY', postalCode: cfg.postalCode || '',
           lat: Number.isFinite(cfg.lat) ? cfg.lat : null,
           lon: Number.isFinite(cfg.lon) ? cfg.lon : null,
