@@ -8643,6 +8643,9 @@ var PF = (function(){
     // «Целый день»: скидка назначения на аренду и гостей при брони от 8 часов (зеркало сервера).
     if(Number.isInteger(hall.fullDayDiscountPct) && hall.fullDayDiscountPct > 0 && (end-start) >= 480) base = base*(100-hall.fullDayDiscountPct)/100;
     (extras || []).forEach(function(e){ base += e.price * (e.unit === 'hour' ? (end-start)/60 : 1) * (e.qty || 1); });
+    // Порядок как на сервере (priceFor → applyLastMinute): сначала до копеек, потом
+    // скидка «горящего» окна и снова до копеек — иначе на дробных ставках копейка расходится.
+    base = +base.toFixed(2);
     if(QB.lastMinute.enabled && QB.lastMinute.pct>=1 && QB.lastMinute.pct<=90 && QB.lastMinute.hours>=1){
       var now = qbWallClock();
       var dayDiff = Math.round((new Date(QB.date+'T00:00:00') - new Date(now.date+'T00:00:00')) / 86400000);
