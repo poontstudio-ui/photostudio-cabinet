@@ -5814,6 +5814,7 @@ var PF = (function(){
   var settingsDraft = { autoConfirm:false, bufferMin:5, prepMin:0, minBookingMin:60, slotStep:60,
     lastminuteEnabled:false, lastminuteHours:24, lastminutePct:20,
     reminderEnabled:true, reminderMinutesBefore:60, extendOfferEnabled:true,
+    extendDiscountEnabled:false, extendDiscountPct:10,
     noShowFeePct:100, rescheduleFeePct:25, debtBlocksAutoconfirm:true };
   var profileDraft = { name:'', subtitle:'', city:'', address:'', phone:'', extraPhones:[], country:'BY', postalCode:'', lat:null, lon:null };
   var policyDraft = [
@@ -12432,7 +12433,8 @@ var PF = (function(){
         break;
       case 'bkExtend':
         rows = s.extendOfferEnabled
-          ? [['Когда', 'за 30 мин до конца'], ['Варианты', '+30 мин, +1 час'], ['Подтверждение', s.autoConfirm ? 'сразу' : 'вручную, кнопкой в Telegram']]
+          ? [['Когда', 'за 30 мин до конца'], ['Варианты', '+30 мин, +1 час'],
+             ['Скидка', s.extendDiscountEnabled ? '−' + s.extendDiscountPct + '%' : 'выключена'], ['Подтверждение', s.autoConfirm ? 'сразу' : 'вручную, кнопкой в Telegram']]
           : [['Продление', 'выключено']];
         break;
     }
@@ -13992,7 +13994,7 @@ var PF = (function(){
       case 'bkCancel': var f = (policyDraft || [])[0]; return chip('inh', !f ? 'не задано' : f.refundPct >= 100 ? 'бесплатно за ' + f.hoursBefore + ' ч' : 'платная отмена');
       case 'bkLastminute': return s.lastminuteEnabled ? chip('ok', '−' + s.lastminutePct + '%') : chip('inh', 'выключено');
       case 'bkReminder': return s.reminderEnabled ? chip('ok', 'за ' + durLabel(s.reminderMinutesBefore)) : chip('inh', 'выключено');
-      case 'bkExtend': return s.extendOfferEnabled ? chip('ok', 'включено') : chip('inh', 'выключено');
+      case 'bkExtend': return s.extendOfferEnabled ? chip('ok', s.extendDiscountEnabled ? 'со скидкой ' + s.extendDiscountPct + '%' : 'включено') : chip('inh', 'выключено');
     }
     return '';
   }
@@ -14043,6 +14045,8 @@ var PF = (function(){
         reminderEnabled: !!rem.enabled,
         reminderMinutesBefore: Number.isInteger(rem.minutesBefore) ? rem.minutesBefore : 60,
         extendOfferEnabled: typeof u.extendOfferEnabled === 'boolean' ? u.extendOfferEnabled : prev.extendOfferEnabled,
+        extendDiscountEnabled: typeof u.extendDiscountEnabled === 'boolean' ? u.extendDiscountEnabled : prev.extendDiscountEnabled,
+        extendDiscountPct: Number.isInteger(u.extendDiscountPct) ? u.extendDiscountPct : prev.extendDiscountPct,
         noShowFeePct: Number.isInteger(u.noShowFeePct) ? u.noShowFeePct : settingsDraft.noShowFeePct,
         rescheduleFeePct: Number.isInteger(u.rescheduleFeePct) ? u.rescheduleFeePct : settingsDraft.rescheduleFeePct,
         debtBlocksAutoconfirm: typeof u.debtBlocksAutoconfirm === 'boolean' ? u.debtBlocksAutoconfirm : prev.debtBlocksAutoconfirm,
@@ -14328,18 +14332,36 @@ var PF = (function(){
       frow('Предлагать продлить', frSeg('bkExtSeg', [[0, 'Выключено'], [1, 'Включено']], s.extendOfferEnabled ? 1 : 0) +
         '<input type="checkbox" id="bkExtOn" hidden' + (s.extendOfferEnabled ? ' checked' : '') + '>',
         { note:'За 30 минут до конца брони клиент получит в Telegram кнопки «+30 мин» и «+1 час» — только если следующее время свободно и пространство ещё работает. Приходит только клиентам, вошедшим через Telegram.' }) +
-      '<div id="bkExtWrap"><div class="bk-prev">' +
-        '<div class="bk-line">Цена — по вашей сетке цен, без скидки на горящие окна' + (r ? ': например, +1 час — <b>+' + r + ' ' + CUR + '</b>' : '') + '. Оплата напрямую площадке.</div>' +
+      '<div id="bkExtWrap">' +
+        frow('Скидка на продление', frSeg('bkExtDiscSeg', [[0, 'Выключена'], [1, 'Включена']], s.extendDiscountEnabled ? 1 : 0) +
+          '<input type="checkbox" id="bkExtDiscOn" hidden' + (s.extendDiscountEnabled ? ' checked' : '') + '>',
+          { note:'Клиент увидит «Продлить со скидкой» и новую цену. Скидка только на добавленное время, допы — по полной цене. С личной скидкой клиента не складывается: действует большая.' }) +
+        '<div id="bkExtDiscWrap">' + frow('Размер скидки', frNum('bkExtPct', s.extendDiscountPct, '%', ' type="number" min="1" max="90"'), { forId:'bkExtPct' }) + '</div>' +
+      '<div class="bk-prev">' +
+        '<div class="bk-line" id="bkExtPrice"></div>' +
         '<div class="bk-line">' + (s.autoConfirm
           ? 'Брони подтверждаются автоматически — продление тоже сразу, а вам придёт сообщение.'
           : 'Брони подтверждаются вручную — вам придёт запрос с кнопками «Подтвердить» и «Отклонить».') + '</div>' +
       '</div></div>';
-    function sync(){ $('bkExtWrap').hidden = !$('bkExtOn').checked; }
+    function sync(){
+      var on = $('bkExtDiscOn').checked, p = parseInt($('bkExtPct').value, 10) || 0;
+      $('bkExtWrap').hidden = !$('bkExtOn').checked;
+      $('bkExtDiscWrap').hidden = !on;
+      $('bkExtPrice').innerHTML = 'Цена — по вашей сетке цен, без скидки на горящие окна' +
+        (r ? ': например, +1 час — ' + (on ? '<s>' + r + '</s> → ' : '') + '<b>+' + (on ? Math.round(r * (100 - p)) / 100 : r) + ' ' + CUR + '</b>' : '') +
+        '. Оплата напрямую площадке.';
+    }
     wireSeg('bkExtSeg', function(v){ $('bkExtOn').checked = v === '1'; sync(); });
+    wireSeg('bkExtDiscSeg', function(v){ $('bkExtDiscOn').checked = v === '1'; sync(); });
+    $('bkExtPct').addEventListener('input', sync);
     sync();
   };
   WZ_SAVERS.bkExtend = function(){
-    return saveSettingsPatch({ extendOfferEnabled: $('bkExtOn').checked });
+    var on = $('bkExtOn').checked, disc = $('bkExtDiscOn').checked, p = parseInt($('bkExtPct').value, 10);
+    if(on && disc && !(p >= 1 && p <= 90)) return bad('Скидка — от 1 до 90%', '#bkExtPct');
+    var patch = { extendOfferEnabled: on, extendDiscountEnabled: disc };
+    if(p >= 1 && p <= 90) patch.extendDiscountPct = p;
+    return saveSettingsPatch(patch);
   };
   WZ_SAVERS.bkReminder = function(){
     var on = $('bkRemOn').checked, m = parseInt($('bkRemMin').value, 10);
@@ -15729,6 +15751,8 @@ var PF = (function(){
           reminderEnabled: rem.enabled !== undefined ? !!rem.enabled : true,
           reminderMinutesBefore: Number.isInteger(rem.minutesBefore) ? rem.minutesBefore : 60,
           extendOfferEnabled: cfg.extendOfferEnabled !== false,
+          extendDiscountEnabled: !!cfg.extendDiscountEnabled,
+          extendDiscountPct: Number.isInteger(cfg.extendDiscountPct) ? cfg.extendDiscountPct : 10,
           noShowFeePct: Number.isInteger(cfg.noShowFeePct) ? cfg.noShowFeePct : 100,
           rescheduleFeePct: Number.isInteger(cfg.rescheduleFeePct) ? cfg.rescheduleFeePct : 25,
           debtBlocksAutoconfirm: cfg.debtBlocksAutoconfirm !== undefined ? !!cfg.debtBlocksAutoconfirm : true,
