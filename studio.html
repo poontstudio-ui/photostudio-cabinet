@@ -576,7 +576,8 @@ var EP = (function(){
   //   onDragEnd()  — блок отпустили после перетаскивания;
   //   tip          — показывать подсказки: { scroller() };
   //   autoScroll   — прокрутка у краёв: { x(), y(), insets() → {top, bottom} };
-  //   haptic(style).
+  //   haptic(style);
+  //   onGrab()     — палец или мышь взялись за блок выбора.
   function create(o){
     var el = o.el, cls = o.cls, AX = o.axis === 'x';
     var sel = { key:null, start:null, end:null, want:null };   // end не включается
@@ -848,7 +849,10 @@ var EP = (function(){
       if(tap(hit.key, hit.slot)){ haptic('light'); renderBlock(true); if(o.onChange) o.onChange('tap'); }
     }
     el.addEventListener('pointerdown', function(e){
-      if(e.button > 0 || g) return;
+      if(e.button > 0) return;
+      // Второй палец текущему жесту не мешает. А новое первое касание значит, что
+      // прошлое кончилось, даже если браузер об этом не сообщил, — завершаем его.
+      if(g){ if(!e.isPrimary) return; finish(null); }
       var onBlock = has() && e.target.closest && e.target.closest('.' + cls + '-sel');
       g = { id:e.pointerId, mode:'tap', x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY, grab:0, len:0, moved:false };
       if(onBlock){
@@ -856,8 +860,16 @@ var EP = (function(){
         var hit = slotAt(e.clientX, e.clientY);
         g.len = sel.end - sel.start;
         g.grab = hit ? Math.max(0, Math.min(hit.slot - sel.start, g.len - 1)) : 0;
+        // Захват указателя: конец жеста придёт сетке, где бы палец ни отпустили.
+        try{ el.setPointerCapture(e.pointerId); }catch(err){}
+        if(o.onGrab) o.onGrab();
       }
     });
+    // Палец на блоке ведёт блок — стандартную реакцию на касание отменяем, чтобы
+    // его не забрали прокрутка или окно Telegram. Мимо блока ничего не трогаем.
+    function dragging(){ return !!g && g.mode !== 'tap'; }
+    el.addEventListener('touchstart', function(e){ if(dragging() && e.cancelable) e.preventDefault(); }, { passive:false });
+    el.addEventListener('touchmove', function(e){ if(dragging() && e.cancelable) e.preventDefault(); }, { passive:false });
     window.addEventListener('pointermove', function(e){
       if(!g || e.pointerId !== g.id) return;
       g.x = e.clientX; g.y = e.clientY;
@@ -874,16 +886,25 @@ var EP = (function(){
       e.preventDefault();
       dragStep();
     }, { passive:false });
-    function end(e){
-      if(!g || e.pointerId !== g.id) return;
+    // e — событие отпускания; null — жест обрываем сами, это не тап.
+    function finish(e){
       var done = g; g = null;
-      if(done.mode === 'tap'){ if(e.type === 'pointerup') tapAt(e); return; }
+      if(done.mode === 'tap'){ if(e && e.type === 'pointerup') tapAt(e); return; }
       delete el.dataset.dragging;
       if(o.tip) hideTip();
       if(done.moved && o.onDragEnd) o.onDragEnd();
     }
+    function end(e){ if(g && e.pointerId === g.id) finish(e); }
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
+    // Отпускание может не прийти, если касание перехватила система или Telegram. Без
+    // запасных сигналов жест оставался бы открытым, а автопрокрутка держала бы страницу.
+    function drop(){ if(dragging()) finish(null); }
+    el.addEventListener('lostpointercapture', function(e){ if(e.target === el) end(e); });
+    window.addEventListener('touchend', function(e){ if(!e.touches.length) drop(); });
+    window.addEventListener('touchcancel', drop);
+    window.addEventListener('blur', drop);
+    document.addEventListener('visibilitychange', function(){ if(document.hidden) drop(); });
 
     return {
       sel: sel, has: has, clear: clear, set: set, spanFree: spanFree, fit: fit,
