@@ -2576,17 +2576,16 @@ a:hover{text-decoration-color:var(--text);}
 #sStatus.suspended::before{background:var(--red);box-shadow:none;}
 .badge.published,.badge.suspended{color:var(--text-2);}
 
-.nav-dashboard,.nav-folder{min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;font-weight:500;
+.nav-dashboard,.nav-folder{min-height:38px;padding:0 12px;border-radius:8px;font-size:15px;font-weight:500;
   color:var(--text-2);gap:12px;margin:0;}
-.nav-dashboard{margin-bottom:2px;}
 .nav-dashboard:hover,.nav-folder:hover{background:var(--hover);color:var(--text);}
 .nav-dashboard.active,.nav-folder.active{background:var(--hover);color:var(--text);font-weight:500;}
 .nav-folder .ic,.nav-dashboard .ic{width:16px;height:16px;opacity:.55;stroke-width:1.6;}
 .nav-folder.active .ic,.nav-dashboard.active .ic{opacity:.9;}
 .nav-label{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;color:var(--text-3);
-  padding:24px 12px 8px;}
+  padding:20px 12px 6px;}
 .nav-launch{color:var(--text);}
-.nav-logout,.nav-back{font-size:13px;color:var(--text-2);min-height:40px;padding:0 12px;display:flex;align-items:center;gap:10px;}
+.nav-logout,.nav-back{font-size:13px;color:var(--text-2);min-height:34px;padding:0 12px;display:flex;align-items:center;gap:10px;}
 .nav-logout:hover{background:var(--hover);color:var(--text);}
 .nav-revoke{padding:4px 12px 8px;}
 
@@ -2709,7 +2708,8 @@ a:hover{text-decoration-color:var(--text);}
 
 /* Главный заголовок, вложенный в «вид» карточки; второй блок той же страницы — заголовок группы */
 #hallsListView > h2{font-size:42px;font-weight:500;letter-spacing:-.015em;line-height:1.1;margin:0 0 14px;}
-.shell .card#sec-notify > h2{font-size:24px;line-height:1.3;margin-bottom:20px;}
+.shell .card#sec-notify > h2,.shell .card#sec-load > h2{font-size:24px;line-height:1.3;margin-bottom:20px;}
+#sec-summary > h3{font-size:24px;font-weight:500;letter-spacing:-.015em;line-height:1.3;margin:36px 0 20px;}
 /* Сетка расписания лежит прямо на странице, без подложки */
 #qbGridHeadWrap,#qbGridScroll{--surface:var(--p-page);}
 /* Нативные флажки — в цвет акцента; роль в команде — место под стрелку списка */
@@ -2738,9 +2738,10 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent);}
   .sidebar{width:100%;flex-basis:auto;padding:84px 20px 28px;z-index:45;box-shadow:none !important;}
   .shell[data-nav="open"]::after{opacity:0;}
   .sidebar .brand,.sidebar .brand-studio,.sidebar #sStatus{display:none !important;}
-  .nav-dashboard,.nav-folder{min-height:52px;font-size:22px;gap:14px;}
+  .nav-dashboard,.nav-folder{min-height:46px;font-size:22px;gap:14px;}
+  .nav-logout,.nav-back{min-height:40px;}
   .nav-folder .ic,.nav-dashboard .ic{width:20px;height:20px;}
-  .nav-label{padding-top:28px;}
+  .nav-label{padding-top:24px;}
   .shell[data-nav="open"] .page-head{z-index:46;}
 }
 
@@ -2762,7 +2763,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent);}
 .sc.open .sc-h{padding-bottom:20px;border-bottom:0;}
 .sc-t{display:flex;align-items:center;gap:14px;min-width:0;font-size:16px;font-weight:500;letter-spacing:-.005em;}
 .sc-sum{padding:0 24px 20px;font-size:13px;color:var(--text-2);}
-/* Загрузка по дням и часам (в «Расписании») — сетка как у цен, интенсивность — акцентом */
+/* Загрузка по дням и часам (в «Аналитике») — сетка как у цен, интенсивность — акцентом */
 .hl-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;}
 .hl-top:empty{display:none;}
 .hl-card{cursor:default;}
@@ -4424,6 +4425,7 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
     <button class="nav-dashboard" id="dashboardBtn" data-folder="dashboard" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Расписание</button>
     <nav class="nav" id="nav">
       <button class="nav-folder" data-folder="clients" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>Клиенты</button>
+      <button class="nav-folder" data-folder="analytics" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Аналитика</button>
       <div class="nav-label" id="navSettingsLabel">Настройки</div>
       <button class="nav-folder" data-folder="main" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Площадка</button>
       <button class="nav-folder" data-folder="halls" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>Пространства</button>
@@ -4508,19 +4510,35 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
       <div class="note" id="clearNote"></div>
     </div>
 
-    <!-- Загрузка по дням и часам (была на странице пространства): сколько времени
-         занято и подсказки по цене. Считается только когда карточку видно. -->
-    <div class="card" id="sec-load" data-folder="dashboard">
-      <h2>Загрузка по дням и часам</h2>
-      <div class="hl-top"><div id="hlHalls"></div><div id="hlWeeksBox"></div></div>
-      <div class="hl-out"></div>
-      <div class="note" id="hlNote"></div>
-    </div>
-
     <div class="card" id="sec-block" data-folder="dashboard">
       <h2>Закрытое время</h2>
       <div class="note" id="blkNoteMsg"></div>
       <div id="blkList"></div>
+    </div>
+
+    <!-- «Аналитика»: сводка по броням и тепловая карта занятости.
+         Видна и владельцу, и администратору. -->
+    <div class="card" id="sec-summary" data-folder="analytics">
+      <h2>Аналитика</h2>
+      <h3>Сводка</h3>
+      <div class="stats">
+        <div class="stat"><div class="v" id="stCount">—</div><div class="l">Активных броней</div></div>
+        <!-- Две цифры, а не одна «выручка»: состоявшееся и предстоящее живут
+             по разным правилам (первое — по итоговым суммам с допродажами,
+             второе — по договорным) и смешивать их в одну значит врать. -->
+        <div class="stat"><div class="v" id="stEarned">—</div><div class="l">Заработано, <span id="stRevCur">BYN</span></div></div>
+        <div class="stat"><div class="v" id="stUpcoming">—</div><div class="l">Предстоит, <span id="stUpcCur">BYN</span></div></div>
+        <div class="stat"><div class="v" id="stAvg">—</div><div class="l">Средний чек</div></div>
+      </div>
+    </div>
+
+    <!-- Загрузка по дням и часам (тепловая карта): сколько времени
+         занято и подсказки по цене. Считается только когда карточку видно. -->
+    <div class="card" id="sec-load" data-folder="analytics">
+      <h2>Загрузка по дням и часам</h2>
+      <div class="hl-top"><div id="hlHalls"></div><div id="hlWeeksBox"></div></div>
+      <div class="hl-out"></div>
+      <div class="note" id="hlNote"></div>
     </div>
 
     <!-- Запуск площадки (0051): что осталось до публикации, по шагам. -->
@@ -4537,19 +4555,6 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
       <div class="muted" style="margin:-6px 0 18px">Общее для всех пространств: меняется здесь — применяется везде.</div>
       <div id="stSecs"></div>
       <div class="note" id="stNote"></div>
-    </div>
-
-    <div class="card" id="sec-summary" data-folder="dashboard">
-      <h2>Сводка</h2>
-      <div class="stats">
-        <div class="stat"><div class="v" id="stCount">—</div><div class="l">Активных броней</div></div>
-        <!-- Две цифры, а не одна «выручка»: состоявшееся и предстоящее живут
-             по разным правилам (первое — по итоговым суммам с допродажами,
-             второе — по договорным) и смешивать их в одну значит врать. -->
-        <div class="stat"><div class="v" id="stEarned">—</div><div class="l">Заработано, <span id="stRevCur">BYN</span></div></div>
-        <div class="stat"><div class="v" id="stUpcoming">—</div><div class="l">Предстоит, <span id="stUpcCur">BYN</span></div></div>
-        <div class="stat"><div class="v" id="stAvg">—</div><div class="l">Средний чек</div></div>
-      </div>
     </div>
 
     <!-- Список и полноценная страница — два вида одной карточки-секции
@@ -12644,7 +12649,7 @@ var PF = (function(){
     try{ var c = (typeof profileDraft !== 'undefined' && profileDraft && profileDraft.city) || ''; return c ? ' · ' + c : ''; }catch(e){ return ''; }
   }
   // ---------- Тепловая карта загрузки (GET /admin/halls/:id/load) ----------
-  // Карточка в «Расписании»: «день недели × час», сколько процентов времени было
+  // Карточка в «Аналитике»: «день недели × час», сколько процентов времени было
   // занято за 4/8/12 недель, и подсказки по цене. Пространство — переключателем
   // сверху. Цену меняет только нажатие «Применить» — дальше, как всё в кабинете,
   // она сохраняется сама; рядом остаётся «Вернуть как было».
@@ -12678,17 +12683,18 @@ var PF = (function(){
         ' недели броней (сейчас ' + d.historyWeeks + ').</div>';
     }
     if(!d.hints.length) return '<div class="hl-note">Загрузка ровная — менять цены пока незачем.</div>';
+    var own = ROLE === 'owner';   // цены и правила меняет только владелец — администратору подсказка без кнопки
     return '<div class="hl-hints">' + d.hints.map(function(x, k){
       if(x.kind === 'raise'){
         return '<div class="hl-hint"><div><b>' + esc(hlDows(x.dows)) + ' ' + hhmm(x.from) + '–' + hhmm(x.to) + '</b> заняты на ' + x.pct + '%. ' +
           'Можно поднять цену' + (d.purpose && !pmSingle(hallsDraft[HL.i]) ? ' цели «' + esc(d.purpose.label) + '»' : '') +
           ' с ' + esc(gpMoney(x.rate)) + ' до <b>' + esc(gpMoney(x.suggestedRate)) + ' ' + CUR + '/ч</b>.</div>' +
-          '<button type="button" class="btn small" data-hl-apply="' + k + '">Применить</button></div>';
+          (own ? '<button type="button" class="btn small" data-hl-apply="' + k + '">Применить</button>' : '') + '</div>';
       }
       if(x.kind === 'lastminute'){
         return '<div class="hl-hint"><div>Около <b>' + x.lowHoursPerWeek + ' ч в неделю</b> почти не бронируют. ' +
           'Скидка на горящие окна продаёт такое время дешевле в последний момент, а обычная цена не меняется.</div>' +
-          '<button type="button" class="btn small ghost" data-hl-lastminute="1">Включить скидку</button></div>';
+          (own ? '<button type="button" class="btn small ghost" data-hl-lastminute="1">Включить скидку</button>' : '') + '</div>';
       }
       return '';
     }).join('') + '</div>';
@@ -12747,7 +12753,7 @@ var PF = (function(){
           goFolder('booking'); BKE = { s:clone(settingsDraft), pol:clone(policyDraft), remTpl:null }; edOpen('booking', 'bkLastminute');
         }
       });
-      // считаем, только когда карточку видно: открыли «Расписание» и долистали
+      // считаем, только когда карточку видно: открыли «Аналитику» и долистали
       if('IntersectionObserver' in window){
         new IntersectionObserver(function(es){
           if(es.some(function(x){ return x.isIntersecting; })){ HL_SEEN = true; hlSchedMount(); }
