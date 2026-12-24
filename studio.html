@@ -10784,7 +10784,11 @@ var PF = (function(){
   // если внутри уже открыта чья-то карточка — см. подписку в первом скрипте.
   window.PS_FOLDER_RESET = window.PS_FOLDER_RESET || {};
   window.PS_FOLDER_RESET.clients = clClose;
-  window.PS_FOLDER_RESET.halls = function(){ if(WZ.open || !$('nhView').hidden) wzClose(); };
+  // Страница пространства — через spClose, как «← Пространства»: он дописывает несохранённое.
+  window.PS_FOLDER_RESET.halls = function(){
+    if(!$('spView').hidden) spClose();
+    else if(WZ.open || !$('nhView').hidden) wzClose();
+  };
   function clBody(){
     return {
       name: $('clName').value.trim(),
@@ -15174,7 +15178,12 @@ var PF = (function(){
     SP.busy = true; SP.err = ''; spState();
     return spResolveType(h).then(function(){ return saveHallsNow(); }).then(function(){
       SP.busy = false;
-      if(SP.again){ SP.again = false; return spSaveNow(); }
+      if(SP.again){
+        SP.again = false;
+        // Страницу уже закрыли, а правка ждала очереди: открытого пространства нет, дописываем весь черновик.
+        if(!spH()) return saveHallsSilently().catch(function(){});
+        return spSaveNow();
+      }
       spRefresh();
     }, function(e){
       SP.busy = false; SP.again = false;
