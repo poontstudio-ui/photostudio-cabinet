@@ -14166,7 +14166,7 @@ var PF = (function(){
     }
     $('wzBody').innerHTML =
       frow('Условия отмены', '<div id="bkTiers" class="bk-tiers"></div><button class="linkish" type="button" id="bkTierAdd">+ Добавить ступень</button>',
-        { hint:'Чем ближе к началу брони, тем большую долю стоимости площадка вправе потребовать. Ступени — от ранней отмены к поздней.' }) +
+        { hint:'Чем ближе к началу брони, тем большую долю стоимости площадка вправе потребовать. Ступени — от ранней отмены к поздней. Изменения касаются только новых броней: уже созданные считаются по условиям, которые действовали при бронировании.' }) +
       frow('Неявка — вправе потребовать', '<span class="fr-unit"><input class="num" type="number" min="0" max="100" step="5" id="bkNoShow" value="' + esc(s.noShowFeePct) + '"><span>% стоимости</span></span>',
         { hint:'0% — ничего не требовать. Сумма записывается клиенту как предложенная — вы подтверждаете её или списываете.' }) +
       frow('Платный перенос — вправе потребовать', '<span class="fr-unit"><input class="num" type="number" min="0" max="100" step="5" id="bkResched" value="' + esc(s.rescheduleFeePct) + '"><span>% стоимости</span></span>') +
