@@ -3620,6 +3620,14 @@ input[type=date]{color-scheme:light;} :root[data-theme="dark"] input[type=date]{
 #dashVerdictBody > .verdict-row:has(+ :not(.verdict-row)){border-bottom:0;} #dashVerdict .note:empty{display:none;}
 #dashVerdict .verdict-row .btn{height:34px;min-height:0;padding:0 14px;border-radius:10px;border:1px solid var(--line-strong);background:transparent;color:var(--text);font-size:13px;font-weight:500;}
 #dashVerdict .verdict-row .btn.go{background:var(--text);color:var(--bg);border-color:var(--text);}
+#dashCall{margin:20px 0 0;padding:14px 16px;border:1px solid var(--line-strong);border-radius:10px;}
+#dashCall[hidden]{display:none;}
+#dashCall .verdict-head{font-size:14px;font-weight:600;}
+#dashCall .verdict-row{padding:10px 0;border-bottom:1px solid var(--line);gap:12px;}
+#dashCall .verdict-row:has(+ .note){border-bottom:0;}
+#dashCall .vd-what:hover{text-decoration:none;}
+#dashCall .note:empty{display:none;}
+#dashCall .verdict-row .btn{height:34px;min-height:0;padding:0 14px;border-radius:10px;border:1px solid var(--text);background:var(--text);color:var(--bg);font-size:13px;font-weight:500;}
 #dashVerdict .verdict-row .btn.go::before{display:none;}
 #bookings .bk-arch .bk-arch-body{margin:0 20px;padding:18px 0 16px;border-top:1px solid var(--line);}
 /* «Закрытое время» — те же карточки в рамке */
@@ -4523,6 +4531,8 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
       <!-- Прошедшие брони, которые владелец ещё не разобрал: сверить сумму
            (на съёмке бывают допродажи), поставить оценку, закрыть. Отсюда же
            берётся статистика прогулов. -->
+      <!-- Связаться вручную: клиент без Telegram не узнал о решении площадки. -->
+      <div id="dashCall" hidden></div>
       <div id="dashVerdict" hidden></div>
       <div id="bookings"><div class="empty">—</div></div>
       <div id="clearHistPark" hidden><div class="actions" id="clearHistBar" style="margin-top:14px">
@@ -8010,6 +8020,74 @@ var PF = (function(){
     box.appendChild(fw);
   }
 
+  // ---------- Связаться вручную ----------
+  // Клиент вошёл по телефону без Telegram (или заблокировал бота): о том, что
+  // площадка подтвердила или отклонила заявку, перенесла или отменила бронь,
+  // что заявка сгорела, ему сообщить нечем. Сервер кладёт такие события в
+  // очередь (0091), здесь — кому позвонить, о чём и до какого срока.
+  // В отличие от закрытия броней, список развёрнут: звонок срочный.
+  var callQueue = [];
+  var CALL_EVENT_RU = {
+    'booking.confirmed': 'заявка подтверждена',
+    'booking.declined': 'заявка отклонена',
+    'booking.expired': 'заявка сгорела без ответа',
+    'booking.cancelled': 'бронь отменена площадкой',
+    'booking.rescheduled': 'бронь перенесена',
+  };
+  function loadCallQueue(){
+    return api('GET', '/admin/manual-contacts').then(function(list){
+      callQueue = Array.isArray(list) ? list : [];
+      renderCallQueue();
+    }).catch(function(){ /* не критично для загрузки страницы */ });
+  }
+  function renderCallQueue(){
+    var box = $('dashCall');
+    if(!box) return;
+    box.hidden = !callQueue.length;
+    box.innerHTML = '';
+    if(!callQueue.length) return;
+    var head = document.createElement('div');
+    head.className = 'verdict-head';
+    head.innerHTML = '<span>' + (callQueue.length === 1 ? 'Сообщите клиенту сами' : ('Сообщите клиентам сами: ' + callQueue.length)) + '</span>';
+    box.appendChild(head);
+    var hint = document.createElement('div');
+    hint.className = 'muted';
+    hint.style.cssText = 'font-size:var(--fs-xs);margin:2px 0 8px';
+    hint.textContent = 'У этих клиентов нет Telegram, уведомление до них не дошло. Позвоните и отметьте.';
+    box.appendChild(hint);
+    callQueue.forEach(function(c){
+      var hall = (HALLS_BY_ID[c.hallId] || {}).name || '';
+      var row = document.createElement('div');
+      row.className = 'verdict-row';
+      var what = document.createElement('div');
+      what.className = 'vd-what';
+      what.innerHTML = '<b>' + esc(CALL_EVENT_RU[c.event] || 'изменение брони') + '</b> · ' +
+        esc(dateLabel(c.date)) + ' ' + minLabel(c.start) + '–' + minLabel(c.end) +
+        ' · ' + esc(c.name || '—') + ' · ' + telHtml(c.phone) + (hall ? ' · ' + esc(hall) : '');
+      row.appendChild(what);
+      var ok = document.createElement('button');
+      ok.type = 'button';
+      ok.className = 'btn small go';
+      ok.textContent = 'Связались';
+      ok.addEventListener('click', function(){
+        ok.disabled = true;
+        api('POST', '/admin/manual-contacts/' + encodeURIComponent(c.id) + '/done').then(function(){
+          callQueue = callQueue.filter(function(x){ return x.id !== c.id; });
+          renderCallQueue();
+        }).catch(function(e){
+          ok.disabled = false;
+          flash($('dashCallNote'), e.message);
+        });
+      });
+      row.appendChild(ok);
+      box.appendChild(row);
+    });
+    var note = document.createElement('div');
+    note.className = 'note';
+    note.id = 'dashCallNote';
+    box.appendChild(note);
+  }
+
   // ---------- Окно закрытия брони ----------
   var BC = { booking: null, rating: null };
 
@@ -10192,6 +10270,7 @@ var PF = (function(){
     // Очередь закрытия рисуется сама, как только придёт: она не зависит ни от
     // залов, ни от списка броней — в строке только дата, время и имя.
     loadCloseQueue();
+    loadCallQueue();
     var blocksP = api('GET', '/admin/blocks').catch(function(){ return null; });
     return api('GET', '/admin/overview').then(function(ov){
       (ov.halls||[]).forEach(function(h){ HALLS_BY_ID[h.id] = h; });
@@ -10240,6 +10319,7 @@ var PF = (function(){
       // Ещё раз — уже с названиями залов: очередь приходит своим запросом и
       // могла отрисоваться раньше overview, когда HALLS_BY_ID ещё пуст.
       renderCloseQueue();
+      renderCallQueue();
       return blocksP.then(function(list){
         // null — запрос не удался; блокировки не критичны для загрузки
         // страницы, ведём себя как прежний loadBlocks с его пустым catch.
