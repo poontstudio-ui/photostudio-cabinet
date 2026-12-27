@@ -10353,24 +10353,28 @@ var PF = (function(){
 
   // ---------- Обновление само по себе ----------
   // Клиент забронировал или отменил, пока кабинет открыт или вкладка была в фоне:
-  // перечитываем брони и расписание при возврате и раз в 30 секунд. Перерисовываем
-  // только изменившееся; настройки и черновики не трогаем вовсе — в отличие от load().
-  // false — не удалось связаться с сервером.
+  // перечитываем брони и расписание при возврате и когда сервер говорит, что они
+  // изменились (autoCheck). Перерисовываем только изменившееся; настройки и черновики
+  // не трогаем вовсе — в отличие от load(). Ответ: true — на экране свежее; 'later' —
+  // показать пока нельзя, повторить; false — не удалось связаться с сервером.
   // fresh — запрос, начатый до сна компьютера, мог зависнуть: не ждём его, а начинаем новый.
   var autoRun = null;
   function autoSync(fresh){
     if(autoRun && !fresh) return autoRun;
-    if(document.hidden || $('app').hidden || !QB.date || apiWriting) return Promise.resolve(true);
+    if(document.hidden || $('app').hidden || !QB.date || apiWriting) return Promise.resolve('later');
     var writes = apiWrites, runs = loadRuns, month = QB.date.slice(0, 7), run;
     if(fresh && SCH[month]) SCH[month].p = null;
     // Пока шёл запрос, владелец что-то изменил: ответ мог устареть, экран обновит load().
     var stale = function(){ return run !== autoRun || writes !== apiWrites || runs !== loadRuns; };
     return run = autoRun = Promise.all([api('GET', '/admin/overview'), schFetch(month)]).then(function(r){
-      if(stale()) return true;
+      if(stale()) return 'later';
+      loadCallQueue();   // звонок добавляется чуть позже самой брони
+      var asking = $('bookings').querySelector('[data-ask-cancel]'), done = true;
       // Открыт вопрос «Кто отменяет?» — список обновим, когда на него ответят.
-      if(ovSig(r[0]) !== ovShown && !$('bookings').querySelector('[data-ask-cancel]')){
+      if(ovSig(r[0]) !== ovShown && asking) done = 'later';
+      else if(ovSig(r[0]) !== ovShown){
         applyLive(r[0]);
-        loadCloseQueue(); loadCallQueue();
+        loadCloseQueue();
         var rs = QB.reschedule, b = rs && lastBookings.find(function(x){ return x.id === rs.id; });
         if(b && b.status !== 'pending' && b.status !== 'confirmed'){
           qbExitReschedule();
@@ -10378,11 +10382,11 @@ var PF = (function(){
         }
       }
       var e = SCH[month];
-      if(QB.date.slice(0, 7) !== month || !e || !e.data || e.json === QB.shown) return true;
+      if(QB.date.slice(0, 7) !== month || !e || !e.data || e.json === QB.shown) return done;
       // Закрытое время могли поменять с другого устройства: без списка оно выглядело бы чужим календарём.
       return loadBlocks().catch(function(){}).then(function(){
-        if(stale() || QB.date.slice(0, 7) !== month || SCH[month] !== e) return true;
-        if(QBD.pointerId != null || $('qbGrid').dataset.dragging) return true;   // не под пальцем — в следующий раз
+        if(stale() || QB.date.slice(0, 7) !== month || SCH[month] !== e) return 'later';
+        if(QBD.pointerId != null || $('qbGrid').dataset.dragging) return 'later';   // не под пальцем — в следующий раз
         schApply();
         if(QP.s){   // открыта панель брони: введённое не трогаем, но о занятом времени говорим
           var bad = QP.s.mode === 'book' ? qpProblem() : '';
@@ -10392,7 +10396,7 @@ var PF = (function(){
           pmToast('Выбранное время уже заняли');
         }
         qbRenderGrid();
-        return true;
+        return done;
       });
     }).catch(function(){ return false; }).then(function(ok){ if(run === autoRun) autoRun = null; return ok; });
   }
@@ -10400,6 +10404,7 @@ var PF = (function(){
   var autoTimer = null;
   function autoReturn(){
     if(document.hidden) return;
+    autoBusy = false;   // запрос, начатый до сна, мог зависнуть
     clearTimeout(autoTimer);
     var delays = [2000, 5000];
     (function run(){
@@ -10412,8 +10417,27 @@ var PF = (function(){
   }
   document.addEventListener('visibilitychange', autoReturn);
   window.addEventListener('pageshow', function(e){ if(e.persisted) autoReturn(); });
-  // Скрытую вкладку не опрашиваем: autoSync сам проверяет document.hidden.
-  setInterval(function(){ autoSync(); }, 30000);
+  // Раз в 10 секунд спрашиваем только номер последнего изменения площадки: сервер
+  // отвечает из памяти, без базы. Номер прежний — ничего не грузим. Раз в 5 минут
+  // перечитываем в любом случае: внешний календарь подтягивается только при загрузке.
+  // Скрытую вкладку не опрашиваем. Рост нагрузки — photostudio-backend/docs/SCALING.md.
+  var autoMark = null, autoFullAt = Date.now(), autoBusy = false, AUTO_FULL_MS = 300000;
+  function autoCheck(){
+    if(document.hidden || $('app').hidden || autoBusy) return;
+    autoBusy = true;
+    fetch(API_BASE + '/api/changes?ids=' + encodeURIComponent(STUDIO_ID)).then(function(r){
+      if(r.ok) return r.json().then(function(d){ return d[STUDIO_ID]; });
+      return r.status === 404 ? null : autoMark;   // сервер без этого роута — грузим как раньше
+    }).catch(function(){ return autoMark; }).then(function(mark){
+      if(mark && mark === autoMark && Date.now() - autoFullAt < AUTO_FULL_MS) return;
+      if(!mark && Date.now() - autoFullAt < 30000) return;
+      return autoSync(true).then(function(ok){
+        if(ok) autoFullAt = Date.now();
+        if(ok === true) autoMark = mark;   // не показали — номер прежний, проверим ещё раз
+      });
+    }).catch(function(){}).then(function(){ autoBusy = false; });
+  }
+  setInterval(autoCheck, 10000);
 
   // ---------- клиенты ----------
   // Список держим в памяти целиком: карточек у студии сотни, не тысячи, а
