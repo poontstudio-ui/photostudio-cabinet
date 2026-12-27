@@ -5643,7 +5643,17 @@ var PF = (function(){
     apiQ = r.catch(function(){});
     return r;
   }
+  // Записи на сервер: сколько началось и сколько ещё идёт (см. autoSync).
+  var apiWrites = 0, apiWriting = 0;
   function apiSend(method, path, body){
+    if(method === 'GET') return apiFetch(method, path, body);
+    apiWrites++; apiWriting++;
+    var done = function(){ apiWriting--; };
+    var r = apiFetch(method, path, body);
+    r.then(done, done);
+    return r;
+  }
+  function apiFetch(method, path, body){
     return fetch(API_BASE + '/api/t/' + encodeURIComponent(STUDIO_ID) + path, {
       method: method,
       headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + token },
@@ -7863,6 +7873,7 @@ var PF = (function(){
     var q = document.createElement('span');
     q.className = 'muted'; q.style.fontSize = '12px'; q.style.marginRight = '2px';
     q.textContent = 'Кто отменяет?';
+    q.dataset.askCancel = '1';   // пока вопрос открыт, список сам не перерисовывается (autoSync)
     bar.appendChild(q);
     [['client', 'Отказался клиент', 'stop'], ['studio', 'Отменяем сами', '']].forEach(function(o){
       var b = document.createElement('button');
@@ -9269,6 +9280,7 @@ var PF = (function(){
   // Разложить выбранный день из загруженного месяца в QB.busy / QB.dayBookings.
   function schApply(){
     var d = SCH[QB.date.slice(0, 7)].data, date = QB.date;
+    QB.shown = SCH[QB.date.slice(0, 7)].json;
     QB.busy = Object.assign({}, d.busy[date]);
     QB.dayBookings = d.bookings.filter(function(b){ return b.date <= date && (b.endDate || b.date) >= date; });
     // Переносимая бронь не должна мешать сама себе: на СВОЕЙ текущей дате
@@ -10264,7 +10276,22 @@ var PF = (function(){
   // Блокировки — единственные, кого нельзя нарисовать сразу: renderBlocks
   // берёт названия залов из HALLS_BY_ID, а их приносит overview. Поэтому
   // запрос стартует вместе со всеми, а отрисовка ждёт overview.
+  // Брони, счётчики и суммы из overview — всё, что меняется без участия владельца.
+  var ovShown = '';   // что сейчас на экране (см. autoSync)
+  function ovSig(ov){ return JSON.stringify([ov.bookings, ov.bookingsTotal, ov.pendingCount, ov.stats]); }
+  function applyLive(ov){
+    ovShown = ovSig(ov);
+    $('stCount').textContent = ov.stats.count;
+    $('stEarned').textContent = ov.stats.earned;
+    $('stUpcoming').textContent = ov.stats.upcoming;
+    $('stAvg').textContent = ov.stats.avgCheck;
+    dashTotal = Number.isFinite(ov.bookingsTotal) ? ov.bookingsTotal : (ov.bookings || []).length;
+    dashPendingTotal = Number.isFinite(ov.pendingCount) ? ov.pendingCount : 0;
+    renderBookings(ov.bookings || []);
+  }
+  var loadRuns = 0;
   function load(){
+    loadRuns++;
     loadCalendar();
     loadClients();
     // Очередь закрытия рисуется сама, как только придёт: она не зависит ни от
@@ -10307,15 +10334,9 @@ var PF = (function(){
         EQ.types = (ov.equipmentTypes || []).slice();
         svSnap('equipment');
       }
-      $('stCount').textContent = ov.stats.count;
-      $('stEarned').textContent = ov.stats.earned;
-      $('stUpcoming').textContent = ov.stats.upcoming;
-      $('stAvg').textContent = ov.stats.avgCheck;
-      dashTotal = Number.isFinite(ov.bookingsTotal) ? ov.bookingsTotal : (ov.bookings || []).length;
-      dashPendingTotal = Number.isFinite(ov.pendingCount) ? ov.pendingCount : 0;
       renderHalls(); renderEquip();
       renderSettings();   // «Отличается у» и пример цены берутся из пространств
-      renderBookings(ov.bookings || []);
+      applyLive(ov);
       // Ещё раз — уже с названиями залов: очередь приходит своим запросом и
       // могла отрисоваться раньше overview, когда HALLS_BY_ID ещё пуст.
       renderCloseQueue();
@@ -10329,6 +10350,77 @@ var PF = (function(){
       });
     });
   }
+
+  // ---------- Обновление само по себе ----------
+  // Клиент забронировал или отменил, пока кабинет открыт или вкладка была в фоне:
+  // перечитываем брони и расписание при возврате и раз в 30 секунд. Перерисовываем
+  // только изменившееся; настройки и черновики не трогаем вовсе — в отличие от load().
+  // false — не удалось связаться с сервером.
+  // fresh — запрос, начатый до сна компьютера, мог зависнуть: не ждём его, а начинаем новый.
+  var autoRun = null;
+  function autoSync(fresh){
+    if(autoRun && !fresh) return autoRun;
+    if(document.hidden || $('app').hidden || !QB.date || apiWriting) return Promise.resolve(true);
+    var writes = apiWrites, runs = loadRuns, month = QB.date.slice(0, 7), run;
+    if(fresh && SCH[month]) SCH[month].p = null;
+    // Пока шёл запрос, владелец что-то изменил: ответ мог устареть, экран обновит load().
+    var stale = function(){ return run !== autoRun || writes !== apiWrites || runs !== loadRuns; };
+    return run = autoRun = Promise.all([api('GET', '/admin/overview'), schFetch(month)]).then(function(r){
+      if(stale()) return true;
+      // Открыт вопрос «Кто отменяет?» — список обновим, когда на него ответят.
+      if(ovSig(r[0]) !== ovShown && !$('bookings').querySelector('[data-ask-cancel]')){
+        applyLive(r[0]);
+        loadCloseQueue(); loadCallQueue();
+        var rs = QB.reschedule, b = rs && lastBookings.find(function(x){ return x.id === rs.id; });
+        if(b && b.status !== 'pending' && b.status !== 'confirmed'){
+          qbExitReschedule();
+          pmToast('Эту бронь уже отменили');
+        }
+      }
+      var e = SCH[month];
+      if(QB.date.slice(0, 7) !== month || !e || !e.data || e.json === QB.shown) return true;
+      // Закрытое время могли поменять с другого устройства: без списка оно выглядело бы чужим календарём.
+      return loadBlocks().catch(function(){}).then(function(){
+        if(stale() || QB.date.slice(0, 7) !== month || SCH[month] !== e) return true;
+        if(QBD.pointerId != null || $('qbGrid').dataset.dragging) return true;   // не под пальцем — в следующий раз
+        schApply();
+        if(QP.s){   // открыта панель брони: введённое не трогаем, но о занятом времени говорим
+          var bad = QP.s.mode === 'book' ? qpProblem() : '';
+          if(bad){ $('qbFormNote').textContent = bad; $('qbFormNote').style.color = 'var(--red)'; }
+        } else if(qbHasSel() && !qbSelectionUsable()){
+          qbClearSel();
+          pmToast('Выбранное время уже заняли');
+        }
+        qbRenderGrid();
+        return true;
+      });
+    }).catch(function(){ return false; }).then(function(ok){ if(run === autoRun) autoRun = null; return ok; });
+  }
+  // Вернулись на вкладку: сеть после сна поднимается не сразу — повторяем через 2 и 5 секунд.
+  var autoTimer = null, usedAt = Date.now(), AUTO_IDLE_MS = 300000;
+  function autoReturn(){
+    if(document.hidden) return;
+    usedAt = Date.now();
+    clearTimeout(autoTimer);
+    var delays = [2000, 5000];
+    (function run(){
+      autoSync(true).then(function(ok){
+        if(ok || !delays.length || document.hidden) return;
+        clearTimeout(autoTimer);
+        autoTimer = setTimeout(run, delays.shift());
+      });
+    })();
+  }
+  document.addEventListener('visibilitychange', autoReturn);
+  window.addEventListener('pageshow', function(e){ if(e.persisted) autoReturn(); });
+  // Через 5 минут без действий перестаём опрашивать: забытая вкладка не давала бы базе
+  // уснуть. Первое же движение мыши, касание или клавиша обновляет сразу.
+  ['pointermove', 'pointerdown', 'keydown', 'wheel'].forEach(function(t){
+    window.addEventListener(t, function(){
+      if(Date.now() - usedAt >= AUTO_IDLE_MS) autoReturn(); else usedAt = Date.now();
+    }, { capture:true, passive:true });
+  });
+  setInterval(function(){ if(Date.now() - usedAt < AUTO_IDLE_MS) autoSync(); }, 30000);
 
   // ---------- клиенты ----------
   // Список держим в памяти целиком: карточек у студии сотни, не тысячи, а
