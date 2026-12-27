@@ -34,6 +34,57 @@
   var errors = [];
   var failed = [];
   function now() { return new Date().toISOString(); }
+
+  // ---------- Автосбор: сбои уходят на сервер сами, даже если человек ничего не напишет ----------
+  // Каждая ошибка — один раз за загрузку страницы, не больше 10 всего; пачкой через 3 секунды.
+  var origFetch = window.fetch;
+  var reported = {};
+  var reportedCount = 0;
+  var queue = [];
+  var queueTimer = null;
+  function report(item) {
+    var key = item.kind + '|' + (item.kind === 'request' ? item.method + item.url + item.status : item.message);
+    if (!origFetch || reported[key] || reportedCount >= 10) return;
+    reported[key] = 1;
+    reportedCount++;
+    queue.push(item);
+    if (!queueTimer) queueTimer = setTimeout(flushReports, 3000);
+  }
+  function flushReports() {
+    clearTimeout(queueTimer);
+    queueTimer = null;
+    if (!queue.length) return;
+    // Телефон без сети: подождём, пока она вернётся.
+    if (navigator.onLine === false) { queueTimer = setTimeout(flushReports, 30000); return; }
+    var batch = queue;
+    queue = [];
+    try {
+      var c = context();
+      origFetch.call(window, API + '/api/client-errors', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          app: APP, errors: batch,
+          context: { screen: c.screen, url: c.url, studioId: c.studioId, userAgent: c.userAgent, platform: c.platform, viewport: c.viewport },
+        }),
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  function stackOf(e) { return e && e.stack ? String(e.stack).slice(0, 1500) : ''; }
+  // Обрыв, когда вкладку закрыли, свернули или пропала сеть, — не наш сбой.
+  var leaving = false;
+  window.addEventListener('pagehide', function () { leaving = true; flushReports(); });
+  window.addEventListener('pageshow', function () { leaving = false; });
+  function reportRequest(method, url, status, err) {
+    if (url.indexOf(API) !== 0) return;
+    if (status === 0) {
+      if (leaving || document.visibilityState === 'hidden' || navigator.onLine === false) return;
+      if (err && err.name === 'AbortError') return;
+    } else if (status < 500 || status === 501) return;   // 501 — «не настроено», это не сбой
+    report({ kind: 'request', method: String(method).toUpperCase(), url: url, status: status, error: err ? short(err).slice(0, 300) : '' });
+  }
+
   function push(list, item) { list.push(item); if (list.length > 20) list.shift(); }
   function short(v) {
     try {
@@ -44,9 +95,14 @@
   }
   window.addEventListener('error', function (e) {
     if (e && e.message) push(errors, { at: now(), message: String(e.message).slice(0, 500), source: (e.filename || '') + ':' + (e.lineno || 0) });
+    if (e && e.message) report({ kind: 'js', message: String(e.message).slice(0, 500), source: pathOnly(e.filename || '') + ':' + (e.lineno || 0) + ':' + (e.colno || 0), stack: stackOf(e.error) });
   });
   window.addEventListener('unhandledrejection', function (e) {
     push(errors, { at: now(), message: 'Promise: ' + short(e && e.reason).slice(0, 480) });
+    var why = e && e.reason;
+    // Обрыв сети уже записан как сбойный запрос.
+    if (why && (why.name === 'AbortError' || /Failed to fetch|Load failed|NetworkError/i.test(String(why.message)))) return;
+    report({ kind: 'js', message: 'Promise: ' + short(why).slice(0, 480), stack: stackOf(why) });
   });
   if (window.console && console.error) {
     var origError = console.error;
@@ -59,16 +115,17 @@
     try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u).split('?')[0]; }
   }
   if (window.fetch) {
-    var origFetch = window.fetch;
     window.fetch = function (input, init) {
       var url = typeof input === 'string' ? input : (input && input.url) || '';
       var method = (init && init.method) || (input && input.method) || 'GET';
       var mine = url.indexOf('/api/feedback') !== -1;
       return origFetch.apply(this, arguments).then(function (res) {
         if (!mine && res && res.status >= 400) push(failed, { at: now(), method: method, url: pathOnly(url), status: res.status });
+        if (!mine && res) reportRequest(method, pathOnly(url), res.status);
         return res;
       }, function (err) {
         if (!mine) push(failed, { at: now(), method: method, url: pathOnly(url), status: 0, error: short(err).slice(0, 300) });
+        if (!mine) reportRequest(method, pathOnly(url), 0, err);
         throw err;
       });
     };
@@ -110,7 +167,8 @@
     return {
       screen: screenName(),
       title: document.title,
-      url: location.origin + location.pathname + (location.hash || ''),
+      // Telegram кладёт в hash данные для входа (tgWebAppData) — их никуда не отправляем.
+      url: location.origin + location.pathname + (/tgWebApp|=/.test(location.hash) ? '' : location.hash || ''),
       studioId: studioId(),
       userAgent: navigator.userAgent,
       platform: t && t.platform && t.platform !== 'unknown' ? 'telegram-' + t.platform : (navigator.platform || ''),
