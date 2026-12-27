@@ -10397,10 +10397,9 @@ var PF = (function(){
     }).catch(function(){ return false; }).then(function(ok){ if(run === autoRun) autoRun = null; return ok; });
   }
   // Вернулись на вкладку: сеть после сна поднимается не сразу — повторяем через 2 и 5 секунд.
-  var autoTimer = null, usedAt = Date.now(), AUTO_IDLE_MS = 300000;
+  var autoTimer = null;
   function autoReturn(){
     if(document.hidden) return;
-    usedAt = Date.now();
     clearTimeout(autoTimer);
     var delays = [2000, 5000];
     (function run(){
@@ -10413,14 +10412,8 @@ var PF = (function(){
   }
   document.addEventListener('visibilitychange', autoReturn);
   window.addEventListener('pageshow', function(e){ if(e.persisted) autoReturn(); });
-  // Через 5 минут без действий перестаём опрашивать: забытая вкладка не давала бы базе
-  // уснуть. Первое же движение мыши, касание или клавиша обновляет сразу.
-  ['pointermove', 'pointerdown', 'keydown', 'wheel'].forEach(function(t){
-    window.addEventListener(t, function(){
-      if(Date.now() - usedAt >= AUTO_IDLE_MS) autoReturn(); else usedAt = Date.now();
-    }, { capture:true, passive:true });
-  });
-  setInterval(function(){ if(Date.now() - usedAt < AUTO_IDLE_MS) autoSync(); }, 30000);
+  // Скрытую вкладку не опрашиваем: autoSync сам проверяет document.hidden.
+  setInterval(function(){ autoSync(); }, 30000);
 
   // ---------- клиенты ----------
   // Список держим в памяти целиком: карточек у студии сотни, не тысячи, а
