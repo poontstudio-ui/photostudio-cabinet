@@ -3240,6 +3240,7 @@ input.stp-in:focus{background:var(--hover) !important;}
 .ob-price-fields{display:flex;flex-direction:column;gap:26px;}
 .ob-card .unitwrap input.num:not(.stp-in){width:140px;text-align:left;font-family:var(--f-mono);}
 .ob-see{border:0;border-left:2px solid var(--accent);border-radius:0;background:none;padding:2px 0 2px 16px;margin-left:198px;font-size:13px;}
+.ob-checks .ob-see{margin-left:0;}
 .ob-see b{font-weight:500;}
 .ob-see-t{font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:.16em;color:var(--text-3);}
 .ob-card .bad{box-shadow:none !important;}
@@ -4310,8 +4311,8 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 #spView .sp-sum{font-family:inherit;margin-bottom:0;}
 @media (max-width:760px){ #spView .sp-body{padding:0 12px;} #spView .sp-more .sp-body{padding:0;} }
 #spView .sp-pv-card{background:var(--surface);}
-#spView .pv-photo{overflow:hidden;}
-#spView .pv-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
+.pv-photo{overflow:hidden;}
+.pv-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
 #spView .sp-hg{margin:0 0 16px 19px;}
 @media (max-width:760px){ #spView .sp-hg{margin-left:0;} }
 #spView .sp-card:not(.open){cursor:pointer;}
@@ -4348,7 +4349,7 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 #spView .sp-ask .sp-seg2 button.on{background:var(--accent);color:var(--on-accent);font-weight:500;box-shadow:none;}
 .sp-ask-own{display:flex;gap:8px;align-items:center;}
 .sp-ask-own .sp-in{flex:1;min-width:0;}
-#spView .sp-ask-owns .sp-row{border-top:1px solid var(--line);}
+#spView .sp-ask-owns .sp-row,#spView .sp-tprops .sp-row{border-top:1px solid var(--line);}
 #spView .sp-ask-owns:first-child .sp-row:first-child{border-top:0;}
 #spView .sp-more,#spView .sp-foot,#spView .sp-hg,#spView .sp-pm > .pm-head,#spView .sp-pm > .pm-tiles,#spView .sp-pm > .pm-work,#spView .sp-pm .pm-xm{margin-left:0;padding-left:0;}
 #spView .sp-pm .pm-solo .pm-row{padding-left:0;}
@@ -5930,6 +5931,7 @@ var PF = (function(){
       hallType:h.hallType||null,
       floor:h.floor!=null?h.floor:null,
       areaM2:h.areaM2!=null?h.areaM2:null,ceilingCm:h.ceilingCm!=null?h.ceilingCm:null,
+      typeProps:h.typeProps ? Object.assign({}, h.typeProps) : null,
       styles:Array.isArray(h.styles)?h.styles.slice():[],
       photos:Array.isArray(h.photos)?h.photos.slice():[],
       // Визард (0043) — новые поля зала. title/hours/address/... пустое =
@@ -5975,6 +5977,7 @@ var PF = (function(){
       floor:Number.isInteger(h.floor)?h.floor:null,
       areaM2:Number.isInteger(h.areaM2)?h.areaM2:null,
       ceilingCm:Number.isInteger(h.ceilingCm)?h.ceilingCm:null,
+      typeProps:h.typeProps || null,
       styles:Array.isArray(h.styles)?h.styles.slice():[],
       description:(h.description||'').trim(),
       title:(h.title||'').trim(),
@@ -12668,9 +12671,9 @@ var PF = (function(){
     var codes = activeHallPurposes(h).map(function(p){ return p.code; }), labels = [];
     OB_PURPOSES.forEach(function(op){
       if(codes.length && codes.indexOf(op.v) < 0) return;
-      (codes.length ? op.types : op.types.slice(0, 1)).forEach(function(t){ if(labels.indexOf(t) < 0) labels.push(t); });
+      purpTypeNames(op.v).slice(0, codes.length ? 6 : 1).forEach(function(t){ if(labels.indexOf(t) < 0) labels.push(t); });
     });
-    labels = labels.slice(0, 5);
+    labels = labels.slice(0, 6);
     if(!labels.length) return;
     var box = document.createElement('div');
     box.className = 'type-chips chip-row';
@@ -13279,16 +13282,16 @@ var PF = (function(){
   // types — подсказки поля «Тип» на шаге «Пространство» (подписи из справочника space_type).
   var OB_PURPOSES = [
     { v:'photo',   label:'Снимать',            sub:'фото, видео, подкасты, запись звука',
-      tags:['фотостудия', 'циклорама', 'подкаст-студия', 'студия звукозаписи'], types:['Фотостудия', 'Циклорама', 'Пространство для подкастов', 'Студия звукозаписи'],
+      types:['Фотостудия', 'Циклорама', 'Студия подкастов', 'Студия звукозаписи'],
       min:60,  step:60, cap:8,  price:40, hours:'daily', bizPh:'Студия «Свет»', spacePh:'Белый зал' },
     { v:'event',   label:'Праздновать',        sub:'дни рождения, банкеты, вечеринки',
-      tags:['банкетный зал', 'лофт', 'детский праздник'], types:['Зал для праздников', 'Банкетный зал', 'Лофт для мероприятий', 'Детское пространство'],
+      types:['Зал для праздников', 'Банкетный зал', 'Лофт для мероприятий', 'Детское пространство'],
       min:180, step:60, cap:40, price:90, hours:'late', bizPh:'Зал «Праздник»', spacePh:'Банкетный зал' },
     { v:'leisure', label:'Отдыхать компанией', sub:'игры, кино, пар — своим кругом',
-      tags:['игровая комната', 'баня', 'караоке', 'кинозал'], types:['Игровая комната', 'Баня', 'Караоке-бар', 'Кинозал', 'Квест-комната'],
+      types:['Игровая комната', 'Баня', 'Караоке-бар', 'Кинозал', 'Квест-комната'],
       min:120, step:60, cap:8,  price:60, hours:'late', bizPh:'Игровая «Пиксель»', spacePh:'Игровая комната' },
     { v:'meeting', label:'Работать и учиться', sub:'встречи, тренинги, занятия',
-      tags:['переговорная', 'учебный класс', 'танцевальный зал'], types:['Переговорная в офисе', 'Учебный класс', 'Танцевальный зал'],
+      types:['Переговорная', 'Учебный класс', 'Танцевальный зал'],
       min:60,   step:30, cap:10, price:25, hours:'weekdays', bizPh:'Коворкинг «Точка»', spacePh:'Переговорная на 10' },
   ];
   var OB_ICONS = {
@@ -13300,6 +13303,12 @@ var PF = (function(){
   function purpDef(c){ return OB_PURPOSES.filter(function(p){ return p.v === c; })[0] || null; }
   // Типы с готовыми настройками, которые живут в этом назначении.
   function purpTypes(c){ return SPACE_TYPES.filter(function(t){ return t.purpose === c; }); }
+  // Названия типов для подсказок: сначала с готовыми настройками, потом остальные из OB_PURPOSES.
+  function purpTypeNames(c){
+    var out = purpTypes(c).map(function(t){ return t.title; });
+    purpDef(c).types.forEach(function(x){ if(out.indexOf(x) < 0) out.push(x); });
+    return out;
+  }
   // Минимальная бронь, с которой новая цель заводится (у площадки минимум — до 1 ч).
   function purpMin(c){ var p = purpDef(c); return p ? p.min : 60; }
   // Профиль выбора: что подставить. Несколько целей — шаг по самому мелкому,
@@ -13312,7 +13321,7 @@ var PF = (function(){
     var max = function(f, d){ return ps.length ? Math.max.apply(null, ps.map(function(p){ return p[f]; })) : d; };
     // подсказки типа — по очереди от каждой цели, чтобы при нескольких целях были видны все
     var types = [];
-    for(var k = 0; k < 6; k++) ps.forEach(function(p){ var x = p.types.concat(purpTypes(p.v).map(function(t){ return t.title; }))[k]; if(x && types.indexOf(x) < 0) types.push(x); });
+    for(var k = 0; k < 6; k++) ps.forEach(function(p){ var x = purpTypeNames(p.v)[k]; if(x && types.indexOf(x) < 0) types.push(x); });
     return { v: sel.length ? 'purp' : 'other', key: sel.join(',') + (other ? '|' + other : ''),
       purposes: sel.slice(), other: other,
       label: sel.length ? sel.map(function(c){ return purposeLabel(c).toLowerCase(); }).join(', ') : '«' + other + '»',
@@ -13353,7 +13362,7 @@ var PF = (function(){
   var MINIAPP_URL = 'https://book.poont.space/';
   var PUBLIC_PAGE_BASE = 'https://poont.space/s/';   // короткий адрес; /s/* отдаёт тот же сервер через Cloudflare
   function obSave(){ try{ localStorage.setItem(OB_KEY, JSON.stringify({ step:OB.step, max:OB.max, purps:OB.purps, other:OB.other, appliedType:OB.appliedType,
-    photosLater:OB.photosLater, hoursSet:OB.hoursSet, hoursFor:OB.hoursFor })); }catch(e){} }
+    photosLater:OB.photosLater, hoursSet:OB.hoursSet, hoursOwn:OB.hoursOwn, hoursFor:OB.hoursFor })); }catch(e){} }
   function obType(){ return purpProfile(OB.purps, OB.other); }
   function obHallIdx(){ var ri = readyHallIndex(); return ri >= 0 ? ri : (hallsDraft.length ? 0 : -1); }
   function obProfileOk(){ return (profileDraft.name || '').trim().length >= 2 && !!(profileDraft.city || '').trim() && !!(profileDraft.address || '').trim() && profileDraft.lat != null; }
@@ -13418,7 +13427,7 @@ var PF = (function(){
       return '<button type="button" class="ob-choice' + (on ? ' on' : '') + '" data-' + P + 'pick="' + p.v + '" aria-pressed="' + on + '">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + OB_ICONS[p.v] + '</svg>' +
         '<b>' + esc(p.label) + '</b><span>' + esc(p.sub) + '</span>' +
-        '<span class="ob-examples">' + p.tags.concat(purpTypes(p.v).map(function(t){ return t.title.toLowerCase(); })).map(function(x){ return '<i>' + esc(x) + '</i>'; }).join('') + '</span>' +
+        '<span class="ob-examples">' + purpTypeNames(p.v).map(function(x){ return '<i>' + esc(x.toLowerCase()) + '</i>'; }).join('') + '</span>' +
         '<span class="ob-find">Клиенты найдут по фильтру «' + esc(purposeLabel(p.v)) + '»</span></button>';
     }).join('') + '</div>' +
       '<p class="ob-note">Не нашли своё? Выберите самое близкое — точный тип пространства укажете на следующем шаге.</p>';
@@ -13596,6 +13605,23 @@ var PF = (function(){
         OB_CANCEL.map(function(c){ return opt('data-obcancel', c.v, OBD.cancel === c.v, c.t, c.s); }).join('') +
       '</div><span class="ob-help">Подробно, по ступеням — в «Правилах брони». Клиент видит условия до брони и перед отменой.</span></div>';
   }
+  // «Пример брони»: ближайшая суббота, свободное время и сумма — считает сервер, как настоящую бронь.
+  var OB_EX = null;   // { id, html } — чтобы при перерисовке экрана пример не мигал
+  function obLoadExample(){
+    var hi = obHallIdx(), id = hi >= 0 ? hallsDraft[hi].id : null; if(!id) return;
+    api('GET', '/admin/halls/' + encodeURIComponent(id) + '/example').then(function(r){
+      OB_EX = { id:id, html:obExampleHtml(r && r.example, (r && r.currency) || CUR) };
+      var box = $('obExample'); if(box){ box.innerHTML = OB_EX.html; box.hidden = !OB_EX.html; }
+    }, function(){});   // не посчитался — экран работает и без примера
+  }
+  function obExampleHtml(e, cur){
+    if(!e) return '';
+    var d = new Date(e.date + 'T12:00:00');
+    return '<span class="ob-see-t">Пример брони</span>' +
+      '<span><b>' + esc(d.toLocaleDateString('ru-RU', { weekday:'long', day:'numeric', month:'long' })) + ', ' + hhmm(e.start) + '–' + hhmm(e.end) + '</b></span>' +
+      '<span>Клиент заплатит вам <b>' + gpMoney(e.price) + ' ' + esc(cur) + '</b> за ' + durLabel(e.end - e.start) + (e.people ? ', ' + e.people + ' ' + pmPl(e.people, 'человек', 'человека', 'человек') : '') + '.</span>' +
+      '<span>' + (e.autoConfirm ? 'Бронь сразу встанет в расписание.' : 'Заявка будет ждать вашего ответа.') + '</span>';
+  }
   function obCheckScreen(){
     var hi = obHallIdx(), h = hi >= 0 ? hallsDraft[hi] : null, photos = h ? (h.photos || []).length : 0;
     var ck = function(ok, t){ return '<div class="ob-ck ' + (ok ? 'ok' : 'no') + '"><span>' + (ok ? '✓' : '!') + '</span>' + esc(t) + '</div>'; };
@@ -13608,6 +13634,7 @@ var PF = (function(){
         ck(photos >= PHOTOS_MIN, photos >= PHOTOS_MIN ? 'Фото' : 'Фото: нужно ещё ' + (PHOTOS_MIN - photos)) +
         ck(hoursDraft.some(function(d){ return d.end > d.start; }), 'Часы работы') + ck(!!ONB.rulesConfirmedAt, 'Брони и отмена') +
         '<a class="btn ghost small ob-client" href="' + esc(MINIAPP_URL + '?tenant=' + encodeURIComponent(STUDIO_ID)) + '" target="_blank" rel="noopener">Открыть как клиент ↗</a>' +
+        (h ? '<div class="ob-see" id="obExample"' + (OB_EX && OB_EX.id === h.id ? '' : ' hidden') + '>' + (OB_EX && OB_EX.id === h.id ? OB_EX.html : '') + '</div>' : '') +
         (ONB.status === 'suspended' && !obReturned() ? '<div class="ob-warn">Площадка приостановлена платформой. Проверьте данные и отправьте её на публикацию снова.</div>' : '') +
         (pend ? '<div class="ob-ok">Уже отправлено на проверку.</div>'
           : obReady() ? '<p class="ob-note">После отправки мы проверим площадку — обычно в течение суток — и бот напишет вам в Telegram.</p>'
@@ -13637,7 +13664,7 @@ var PF = (function(){
     var pp = OBD.purposes || t.purposes;
     // До шага «Часы работы» показываем те часы, которые на нём подставим.
     var st = spaceTypeOf(OBD.hallType, OBD.typeText), week = hoursDraft;
-    if(!OB.hoursSet && OB.step < 5){
+    if(!OB.hoursSet && !OB.hoursOwn && OB.step < 5){
       var ph = OB_HOURS.filter(function(x){ return x.v === (st ? st.hours : t.hours); })[0];
       if(ph) week = [6,0,1,2,3,4,5].map(function(i){ var d = ph.days[i]; return d ? { start:d[0], end:d[1] } : { start:0, end:0 }; });
     }
@@ -13660,7 +13687,7 @@ var PF = (function(){
     if(!$('obScreen') || ROLE !== 'owner') return;
     var tt = obType();
     // Часы — по типу пространства, один раз: их видно на сетке, сохраняются по «Дальше».
-    if(OB.step === 5 && tt && !OB.hoursSet){
+    if(OB.step === 5 && tt && !OB.hoursSet && !OB.hoursOwn){
       var oh = hallsDraft[obHallIdx()], ost = oh ? spaceTypeOf(oh.hallType) : null, okey = tt.key + (ost ? '/' + ost.code : '');
       if(OB.hoursFor !== okey){ obApplyHours(ost ? ost.hours : tt.hours); OB.hoursFor = okey; }
     }
@@ -13685,6 +13712,7 @@ var PF = (function(){
           : '<button type="button" class="btn primary" id="obNext"' + (check && !ONB.reviewRequestedAt && !obReady() ? ' disabled' : '') + '>' + nextLabel + '</button>') + '</div>';
     $('obSide').innerHTML = obSide();
     obWire();
+    if(check) obLoadExample();
     obSave();
   }
   function obMsg(t){ var m = $('obMsg'); if(m) m.textContent = t || ''; }
@@ -13703,9 +13731,9 @@ var PF = (function(){
     var ph = scr.querySelector('.hall-photos[data-i]'); if(ph) renderHallPhotos(+ph.dataset.i);
     if($('obPhotosLater')) $('obPhotosLater').onclick = function(){ OB.photosLater = true; obRender(); };
     if($('obHoursGrid')){
-      hgRender($('obHoursGrid'), hoursDraft, function(){ obHoursMarks(); $('obSide').innerHTML = obSide(); });
+      hgRender($('obHoursGrid'), hoursDraft, function(){ OB.hoursOwn = true; obSave(); obHoursMarks(); $('obSide').innerHTML = obSide(); });
     }
-    all('[data-obhours]').forEach(function(b){ b.onclick = function(){ obApplyHours(b.dataset.obhours); obRender(); }; });
+    all('[data-obhours]').forEach(function(b){ b.onclick = function(){ obApplyHours(b.dataset.obhours); OB.hoursOwn = true; obRender(); }; });
     all('[data-obconfirm]').forEach(function(b){ b.onclick = function(){ OBD.confirm = b.dataset.obconfirm === '1'; obRender(); }; });
     all('[data-obcancel]').forEach(function(b){ b.onclick = function(){ OBD.cancel = b.dataset.obcancel; obRender(); }; });
     if($('obCopy')) $('obCopy').onclick = function(){
@@ -13786,7 +13814,8 @@ var PF = (function(){
     var changed = OB.purps.join() !== purps.join() || (OB.other || '') !== other;
     OB.purps = purps; OB.other = other;
     if(changed){
-      OBD.purposes = null; OBD.min = ''; OB.hoursSet = false;
+      OBD.purposes = null; OBD.min = '';
+      if(!OB.hoursOwn) OB.hoursSet = false;   // часы, которые владелец выбрал сам, другая цель не меняет
       if(obHallIdx() >= 0) OBD.forId = hallsDraft[obHallIdx()].id;
       else { OBD.typeText = ''; OBD.hallType = null; }
     }
@@ -15459,7 +15488,7 @@ var PF = (function(){
     if(h.hallType || SP.typeText == null) return Promise.resolve();
     if(!text){ h.hallType = null; return Promise.resolve(); }
     var same = (DICT_CACHE.space_type || []).find(function(d){ return (d.labelRu || '').trim().toLowerCase() === text.toLowerCase(); });
-    if(same){ h.hallType = same.code; return Promise.resolve(); }
+    if(same){ h.hallType = same.code; spTypePropsSync(); return Promise.resolve(); }
     return registerDictEntry('space_type', text).then(function(entry){ h.hallType = entry.code; SP.typeText = null; });
   }
 
@@ -15513,22 +15542,54 @@ var PF = (function(){
     description:function(h, v){ h.description = v; return ''; } };
   ['aboutLighting', 'aboutSound', 'aboutElectrical'].forEach(function(f){ SP_F[f] = function(h, v){ h[f] = v; return ''; }; });
 
+  // ---------- свойства своего типа: пол для танцев, рабочие места для класса ----------
+  // Поля приходят вместе с типом (/api/space-types, lib/space-props.js): другому типу их не видно.
+  function spTypeProps(h){
+    var st = spaceTypeOf(h.hallType, SP.typeText), saved = h.typeProps || {};
+    return ((st && st.props) || []).map(function(p){
+      var v = saved[p.id], f = 'tp_' + p.id, o = { f:f, hint:p.hint };
+      if(p.type === 'one') return spRow(p.label, '<div class="sp-chips">' + p.options.map(function(x){
+        return '<button type="button" class="sp-chip' + (v === x[0] ? ' on' : '') + '" data-sp="tprop" data-p="' + p.id + '" data-v="' + x[0] + '" aria-pressed="' + (v === x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>', o);
+      o.forId = 'sp_' + f;
+      SP_F[f] = function(h, t){ return spTypePropSet(h, p, t); };
+      return spRow(p.label, p.type === 'size'
+        ? '<span class="sp-num">' + spIn(f, v ? v.join(' × ').replace(/\./g, ',') : '', { ph:'8 × 12' }) + '<span class="sp-u">' + esc(p.unit) + '</span></span>'
+        : spNum(f, v || '', p.unit), o);
+    }).join('');
+  }
+  // Пустое поле убирает свойство. Текст ошибки или ''.
+  function spTypePropSet(h, p, t){
+    var set = function(v){ h.typeProps = Object.assign({}, h.typeProps); if(v == null) delete h.typeProps[p.id]; else h.typeProps[p.id] = v; return ''; };
+    t = t.trim(); if(!t) return set(null);
+    if(p.type === 'size'){
+      var m = /^(\d+(?:[.,]\d+)?)\s*(?:[x×х*]|на|\s)\s*(\d+(?:[.,]\d+)?)$/i.exec(t), a = m && [+m[1].replace(',', '.'), +m[2].replace(',', '.')];
+      return a && a.every(function(n){ return n >= 1 && n <= p.max; }) ? set(a) : 'Длина и ширина в метрах, например 8 × 12';
+    }
+    return /^\d+$/.test(t) && +t >= 1 && +t <= p.max ? set(+t) : 'Целое число от 1 до ' + p.max;
+  }
+  function spTypePropsSync(){
+    var box = spEl('.sp-tprops'); if(!box) return;
+    Object.keys(SP.bad).forEach(function(k){ if(/^tp_/.test(k)) delete SP.bad[k]; });   // поля прежнего типа ушли вместе с ошибками
+    var html = spTypeProps(spH());
+    if(box._t !== html){ box._t = html; box.innerHTML = html; }
+  }
   // ---------- «О пространстве» ----------
   function spAboutBody(h){
     var codes = activeHallPurposes(h).map(function(p){ return p.code; }), types = [];
     OB_PURPOSES.forEach(function(op){
       if(codes.length && codes.indexOf(op.v) < 0) return;
-      (codes.length ? op.types : op.types.slice(0, 1)).forEach(function(t){ if(types.indexOf(t) < 0) types.push(t); });
+      purpTypeNames(op.v).slice(0, codes.length ? 6 : 1).forEach(function(t){ if(types.indexOf(t) < 0) types.push(t); });
     });
     var typeLabel = SP.typeText != null ? SP.typeText : hallTypeLabel(h.hallType) || '';
     var main =
       spRow('Название', spIn('title', h.title || h.name || '', { max:120, ph:'Например, Белая циклорама' }), { req:true, forId:'sp_title', f:'title', hint:'Так пространство подписано в каталоге и в сетке броней.' }) +
-      spRow('Тип', '<div class="sp-chips sp-types">' + types.slice(0, 5).map(function(t){
+      spRow('Тип', '<div class="sp-chips sp-types">' + types.slice(0, 6).map(function(t){
           return '<button type="button" class="sp-chip' + (t.toLowerCase() === typeLabel.toLowerCase() ? ' on' : '') + '" data-sp="type" data-t="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
         '<div class="sp-combo">' + spIn('hallType', typeLabel, { ph:'Другой тип — начните печатать…', max:80 }) + '<div class="sp-sugg" hidden></div></div>',
         { req:true, forId:'sp_hallType', f:'hallType', hint:'По нему находят в поиске.' }) +
       spRow('Гостей и площадь', '<div class="sp-pair">' + spNum('capacity', h.capacity || '', 'чел. максимум', { step:true, label:'Гостей максимум' }) +
         spNum('areaM2', h.areaM2 != null ? h.areaM2 : '', 'м²', { label:'Площадь, м²' }) + '</div>', { req:true, forId:'sp_capacity', f:'capacity' }) +
+      '<div class="sp-tprops">' + spTypeProps(h) + '</div>' +
       spRow('Описание', spArea('description', h.description, { rows:4, max:2000, ph:'Пара абзацев: чем пространство хорошо и для чего подходит' }), { forId:'sp_description', f:'description' });
     var more = '';
     if(HALL_PROPS.ceilingCm) more += spRow('Высота потолков', spNum('ceiling', h.ceilingCm != null ? String(h.ceilingCm / 100).replace('.', ',') : '', 'м', { dec:true, ph:'3,5' }), { forId:'sp_ceiling', f:'ceiling' });
@@ -15990,7 +16051,7 @@ var PF = (function(){
     spFieldErr(f, err);
     if(f === 'address' && h.lat == null) return;   // ждём выбора из подсказок
     if(fn.pm) return;
-    if(f === 'hallType') spTypeSuggest(el);
+    if(f === 'hallType'){ spTypeSuggest(el); spTypePropsSync(); }
     if(f === 'hallType') spAll('.sp-types .sp-chip').forEach(function(b){ b.classList.toggle('on', b.dataset.t.toLowerCase() === el.value.trim().toLowerCase()); });
     if(f === 'title') spEl('.sp-title').textContent = el.value.trim() || 'Новое пространство';
     spSchedule();
@@ -16008,6 +16069,7 @@ var PF = (function(){
     var box = spEl('.sp-sugg'); if(box){ box.hidden = true; box.innerHTML = ''; }
     spAll('.sp-types .sp-chip').forEach(function(b){ b.classList.toggle('on', b.dataset.t.toLowerCase() === label.toLowerCase()); });
     spFieldErr('hallType', '');
+    spTypePropsSync();
     spSchedule(); spPreview();
   }
   function spWire(){
@@ -16066,6 +16128,12 @@ var PF = (function(){
       }
       if(act === 'type') return spSetType((DICT_CACHE.space_type || []).filter(function(d){ return (d.labelRu || '').trim().toLowerCase() === a.dataset.t.toLowerCase(); }).map(function(d){ return d.code; })[0] || null, a.dataset.t);
       if(act === 'sugg') return spSetType(a.dataset.code, a.textContent);
+      if(act === 'tprop'){   // повторное нажатие снимает ответ
+        var on = !a.classList.contains('on'), tp = h.typeProps = Object.assign({}, h.typeProps);
+        if(on) tp[a.dataset.p] = a.dataset.v; else delete tp[a.dataset.p];
+        a.parentNode.querySelectorAll('button').forEach(function(x){ var y = on && x === a; x.classList.toggle('on', y); x.setAttribute('aria-pressed', y); });
+        spSchedule(); return;
+      }
       if(act === 'bool'){ var f = a.dataset.b; h[f] = !h[f]; a.classList.toggle('on', !!h[f]); a.setAttribute('aria-pressed', !!h[f]); spSchedule(); spPreview(); return; }
       if(act === 'step'){
         var inp = spEl('#sp_' + a.dataset.f), cur = parseInt(inp.value, 10) || 0, nv = cur + (+a.dataset.d);
