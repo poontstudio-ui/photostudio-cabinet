@@ -5668,6 +5668,8 @@ var PF = (function(){
     {f:'parkingLotNearby',label:'Парковка рядом'},
   ];
   var amenitiesDraft = {};
+  // Свой Wi-Fi пространств { id:{ wifiSsid, wifiPassword } }: приходит вместе с Wi-Fi площадки, null — ещё не загружен.
+  var HALL_WIFI = null;
   var wifiDraft = { wifiSsid:'', wifiPassword:'' };   // Wi-Fi студии (0063), только владельцу
   var STUDIO_ID = new URLSearchParams(location.search).get('id') || '';
 
@@ -5902,6 +5904,7 @@ var PF = (function(){
     // 0055 — гримёрная у пространства
     'makeupRoom','makeupMirror'];
   function mapHall(h){
+    var wf = HALL_WIFI && HALL_WIFI[h.id] || {};
     var o = {id:h.id,name:h.name,capacity:h.capacity,rate:h.rate,
       hallType:h.hallType||null,
       floor:h.floor!=null?h.floor:null,
@@ -5912,7 +5915,7 @@ var PF = (function(){
       // «как у студии»/«не задано»; wifi* сюда тоже входит (белый список
       // черновика — не про публичность, доступ к wifi контролирует бэкенд).
       title:h.title||'', aboutCleaning:h.aboutCleaning||'',
-      wifiSsid:h.wifiSsid||'', wifiPassword:h.wifiPassword||'',
+      wifiSsid:h.wifiSsid||wf.wifiSsid||'', wifiPassword:h.wifiPassword||wf.wifiPassword||'',
       videoTourUrl:h.videoTourUrl||'', tour3dUrl:h.tour3dUrl||'',
       address:h.address||null, city:h.city||null,
       lat:Number.isFinite(h.lat)?h.lat:null, lon:Number.isFinite(h.lon)?h.lon:null,
@@ -5955,7 +5958,6 @@ var PF = (function(){
       description:(h.description||'').trim(),
       title:(h.title||'').trim(),
       aboutCleaning:(h.aboutCleaning||'').trim(),
-      wifiSsid:(h.wifiSsid||'').trim(), wifiPassword:(h.wifiPassword||'').trim(),
       videoTourUrl:(h.videoTourUrl||'').trim(), tour3dUrl:(h.tour3dUrl||'').trim(),
       address:(h.address||'').trim(), city:(h.city||'').trim(),
       lat:Number.isFinite(h.lat)?h.lat:null, lon:Number.isFinite(h.lon)?h.lon:null,
@@ -5965,6 +5967,9 @@ var PF = (function(){
     };
     HALL_BOOLS.forEach(function(f){ out[f] = !!h[f]; });
     HALL_ABOUT_FIELDS.forEach(function(x){ out[x.f] = (h[x.f]||'').trim(); });
+    // Пустой Wi-Fi шлём, только если знаем, что на сервере: null — «убрать свою сеть».
+    var ssid = (h.wifiSsid||'').trim();
+    if(ssid || HALL_WIFI){ out.wifiSsid = ssid || null; out.wifiPassword = (h.wifiPassword||'').trim() || null; }
     return out;
   }
 
@@ -7607,6 +7612,7 @@ var PF = (function(){
     hallsDraft.forEach(function(h){ if(h.id) sent[h.id] = clone(h); });
     return api('PUT','/admin/halls', hallsDraft.map(hallToPayload))
       .then(function(u){
+        if(HALL_WIFI) Object.keys(sent).forEach(function(id){ HALL_WIFI[id] = { wifiSsid:sent[id].wifiSsid, wifiPassword:sent[id].wifiPassword }; });
         var cur = {};
         hallsDraft.forEach(function(h){ if(h.id) cur[h.id] = h; });
         pmReload(u.filter(function(h){return h.active!==false;}).map(mapHall).map(function(h){
@@ -10243,6 +10249,17 @@ var PF = (function(){
   function loadWifi(){
     return api('GET', '/admin/wifi').then(function(w){
       wifiDraft = { wifiSsid: w.wifiSsid || '', wifiPassword: w.wifiPassword || '' };
+      if(Array.isArray(w.halls)){
+        HALL_WIFI = {};
+        w.halls.forEach(function(x){ HALL_WIFI[x.id] = { wifiSsid: x.wifiSsid || '', wifiPassword: x.wifiPassword || '' }; });
+        hallsDraft.forEach(function(h){
+          var x = HALL_WIFI[h.id]; if(!x || h.wifiSsid || h.wifiPassword) return;   // уже начали вписывать — не трогаем
+          h.wifiSsid = x.wifiSsid; h.wifiPassword = x.wifiPassword;
+          if(spH() !== h) return;
+          ['wifiSsid', 'wifiPassword'].forEach(function(f){ var el = $('sp_' + f); if(el) el.value = h[f]; });
+        });
+        spRefresh();
+      }
       if(!(ED.scope === 'studio' && ED.key === 'amenities')) renderStudioPage();
     }).catch(function(){ /* старый сервер — поле просто пустое */ });
   }
