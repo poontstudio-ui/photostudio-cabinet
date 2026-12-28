@@ -10883,7 +10883,6 @@ var PF = (function(){
     if(!list.length) return;
     var due = list.filter(function(d){ return !d.settledAt; });
     var done = list.filter(function(d){ return d.settledAt; });
-    var proposed = due.filter(function(d){ return !d.confirmedAt; });
     var sum = function(a){ return Math.round(a.reduce(function(s, d){ return s + d.amount; }, 0)); };
     var total = sum(due);
     var el = function(tag, cls, text){ var e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
@@ -10896,12 +10895,14 @@ var PF = (function(){
       tx.appendChild(el('div', 'cl-debt-total', total + ' ' + CUR));
       // Платформа деньги не принимает и сама ничего не требует: по правилам студии
       // она лишь предлагает сумму, а решает владелец.
-      if(proposed.length) tx.appendChild(el('div', 'cl-debt-hint',
-        (proposed.length === due.length ? 'Посчитан по правилам площадки.' : sum(proposed) + ' ' + CUR + ' посчитаны по правилам площадки.') + ' Подтвердите или спишите.'));
+      tx.appendChild(el('div', 'cl-debt-hint', 'Посчитан по правилам площадки. Подтвердите оплату или спишите.'));
       head.appendChild(tx);
       if(due.length > 1){
         var acts = el('div', 'cl-debt-b');
-        if(proposed.length > 1) acts.appendChild(btn('Подтвердить всё', 'cl-act', function(){ clConfirmDebt(null, acts); }));
+        acts.appendChild(btn('Подтвердить всю оплату', 'cl-act', function(){
+          if(!confirm('Клиент оплатил весь долг — ' + total + ' ' + CUR + '?')) return;
+          clSettleDebt(null, 'paid', acts);
+        }));
         acts.appendChild(btn('Списать всё', 'cl-act quiet', function(){
           if(!confirm('Списать весь долг — ' + total + ' ' + CUR + '?')) return;
           clSettleDebt(null, 'forgiven', acts);
@@ -10921,8 +10922,9 @@ var PF = (function(){
       var b = el('div', 'cl-debt-b');
       if(d.settledAt) b.appendChild(el('span', 'cl-debt-st', d.settledKind === 'paid' ? 'оплачено' : 'списано'));
       else {
-        if(!d.confirmedAt) b.appendChild(btn('Подтвердить', 'cl-act', function(){ clConfirmDebt(d.id, row); }));
-        else b.appendChild(btn('Оплачено', 'cl-act', function(){ clSettleDebt(d.id, 'paid', row); }));
+        // Одно действие вместо «Подтвердить», а потом «Оплачено»: после первого
+        // нажатия долг не уменьшался, и это выглядело поломкой.
+        b.appendChild(btn('Подтвердить оплату', 'cl-act', function(){ clSettleDebt(d.id, 'paid', row); }));
         b.appendChild(btn('Списать', 'cl-act quiet', function(){ clSettleDebt(d.id, 'forgiven', row); }));
       }
       row.appendChild(b);
@@ -10937,29 +10939,6 @@ var PF = (function(){
       done.forEach(function(d){ det.appendChild(line(d)); });
       box.appendChild(det);
     }
-  }
-  // Подтверждение предложенного начисления (одного или всех предложенных клиента).
-  function clConfirmDebt(debtId, btnHost){
-    if(!CL.open) return;
-    var id = CL.open;
-    btnHost.querySelectorAll ? btnHost.querySelectorAll('button').forEach(function(b){ b.disabled = true; })
-                             : (btnHost.disabled = true);
-    api('POST', '/admin/clients/' + encodeURIComponent(id) + '/debts/confirm', { debtId: debtId || undefined })
-      .then(function(){ return api('GET', '/admin/clients/' + encodeURIComponent(id)); })
-      .then(function(full){
-        if(CL.open !== id) return;
-        CL.stats = full;
-        clRenderDebts(full.debts);
-        flash($('clDetailNote'), 'Долг подтверждён', true);
-      })
-      .catch(function(e){
-        flash($('clDetailNote'), e.message);
-        if(CL.open === id){
-          api('GET', '/admin/clients/' + encodeURIComponent(id))
-            .then(function(full){ if(CL.open === id) clRenderDebts(full.debts); })
-            .catch(function(){});
-        }
-      });
   }
   function clSettleDebt(debtId, kind, btnHost){
     if(!CL.open) return;
@@ -10979,13 +10958,13 @@ var PF = (function(){
         clUpdateRating(full);
         $('clFaults').innerHTML = clFaultsHtml(full);
         clRenderDebts(full.debts);
-        flash($('clDetailNote'), kind === 'paid' ? 'Отмечено оплаченным' : 'Долг списан', true);
+        flash($('clDetailNote'), kind === 'paid' ? 'Оплата подтверждена' : 'Долг списан', true);
         loadClients();
       })
       .catch(function(e){
         flash($('clDetailNote'), e.message);
         // Вернуть кнопки в рабочее состояние. Без этого после неудачного
-        // «Списать»/«Оплачено» они оставались выключенными навсегда — до
+        // «Списать»/«Подтвердить оплату» они оставались выключенными навсегда — до
         // ухода с карточки и обратно. Перечитываем карточку: она же вернёт
         // и актуальный список начислений, если что-то всё-таки применилось.
         if(CL.open === id){
