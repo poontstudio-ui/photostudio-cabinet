@@ -919,6 +919,167 @@ var EP = (function(){
 })();
 /* TG:END */
 </script>
+<script>
+/* NC:BEGIN — календарь ночей для посуточной аренды. Одинаков в приложении клиента и в кабинете;
+   правила цены, сезонов и минимума ночей — зеркало lib/nightly.js (сервер пересчитывает всё сам). */
+(function(){
+  // Выбор — объект st, его держит страница:
+  //   s — настройки посуточной аренды; today — «сегодня» площадки; cur — валюта;
+  //   busy(d) — занята ли ночь d (названа по дате начала);
+  //   in, out — заезд и выезд; month — показанный месяц 'ГГГГ-ММ-01'; early, late — ранний заезд, поздний выезд.
+  var MON = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  var MON1 = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  function parse(s){ var p = s.split('-'); return new Date(+p[0], +p[1]-1, +p[2]); }
+  function ymd(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+  function add(s, n){ var d = parse(s); d.setDate(d.getDate() + n); return ymd(d); }
+  function diff(a, b){ return Math.round((parse(b) - parse(a)) / 864e5); }
+  function human(s){ var d = parse(s); return d.getDate() + ' ' + MON[d.getMonth()]; }
+  function weekend(d){ var w = parse(d).getDay(); return w === 5 || w === 6; }
+  function word(n){ var a = n % 10, b = n % 100; return (a === 1 && b !== 11) ? 'ночь' : (a >= 2 && a <= 4 && (b < 12 || b > 14)) ? 'ночи' : 'ночей'; }
+  function fromWord(n){ return n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'ночи' : 'ночей'); }
+  function hm(min){ return String(Math.floor(min/60)).padStart(2,'0') + ':' + String(min%60).padStart(2,'0'); }
+  function money(v, cur){ return (Math.round(v*100)/100).toString().replace('.', ',').replace('-', '−') + ' ' + cur; }
+  function esc(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function season(s, d){
+    var md = d.slice(5);
+    return (s.seasons || []).filter(function(z){
+      return z.from <= z.to ? (md >= z.from && md <= z.to) : (md >= z.from || md <= z.to);
+    })[0] || null;
+  }
+  function price(s, d){ var z = season(s, d), we = weekend(d); return z ? (we ? z.we : z.wd) : (we ? (s.priceWe != null ? s.priceWe : s.priceWd) : s.priceWd); }
+  function label(s, d){ var z = season(s, d); return z ? z.name : (weekend(d) ? 'пт–сб' : 'будни'); }
+  function minNights(s, a, b){
+    var m = s.minNights || 1;
+    for(var d = a; d < b; d = add(d, 1)){
+      if(weekend(d)) m = Math.max(m, s.minNightsWe || 1);
+      var z = season(s, d); if(z && z.min) m = Math.max(m, z.min);
+    }
+    return m;
+  }
+  function rangeFree(st, a, b){ for(var d = a; d < b; d = add(d, 1)) if(st.busy(d)) return false; return true; }
+  function outProblem(st, a, d){
+    if(d <= a) return 'before';
+    if(diff(a, d) > 31) return 'long';
+    if(!rangeFree(st, a, d)) return 'busy';
+    if(diff(a, d) < minNights(st.s, a, d)) return 'min';
+    return null;
+  }
+  function earlyOk(st){ return !!(st.s.early && st.in && !st.busy(add(st.in, -1))); }
+  function lateOk(st){ return !!(st.s.late && st.out && !st.busy(st.out)); }
+  // Сумма и раскладка. o: { guests, pct — личная скидка, extras: [{ id, name, price, unit, qty }] }.
+  function quote(st, o){
+    if(!st.in || !st.out) return null;
+    var s = st.s, n = diff(st.in, st.out), groups = [], idx = {}, m = function(v){ return money(v, st.cur); };
+    for(var d = st.in; d < st.out; d = add(d, 1)){
+      var lb = label(s, d), pr = price(s, d), k = lb + '|' + pr;
+      if(idx[k] == null){ idx[k] = groups.length; groups.push({ lb:lb, pr:pr, k:0 }); }
+      groups[idx[k]].k++;
+    }
+    var rows = groups.map(function(g){ return [g.k + ' × ' + m(g.pr) + ' (' + g.lb + ')', g.k * g.pr]; });
+    var over = s.guestsIncluded ? Math.max(0, (o.guests || 1) - s.guestsIncluded) : 0;
+    if(over && s.extraGuest) rows.push(['Гости сверх ' + s.guestsIncluded + ': ' + over + ' × ' + n + ' ' + word(n) + ' × ' + m(s.extraGuest), over * n * s.extraGuest]);
+    var early = !!st.early && earlyOk(st), late = !!st.late && lateOk(st);
+    if(early) rows.push(['Ранний заезд с ' + hm(s.early.from), s.early.price]);
+    if(late) rows.push(['Поздний выезд до ' + hm(s.late.to), s.late.price]);
+    var sum = function(){ return rows.reduce(function(a, r){ return a + r[1]; }, 0); };
+    // Личная скидка — на всё, кроме допов.
+    if(o.pct) rows.push(['Ваша скидка −' + o.pct + '%', -Math.round(sum() * o.pct) / 100]);
+    (o.extras || []).forEach(function(e){
+      if(!(e.qty > 0)) return;
+      rows.push([e.name + (e.qty > 1 ? ' × ' + e.qty : '') + (e.unit === 'night' ? ' × ' + n + ' ' + word(n) : ''), e.price * e.qty * (e.unit === 'night' ? n : 1)]);
+    });
+    return { n:n, rows:rows, total:Math.round(sum() * 100) / 100, early:early, late:late,
+      start:early ? s.early.from : s.checkIn, end:late ? s.late.to : s.checkOut };
+  }
+  function hint(st){
+    if(!st.in) return 'Выберите дату заезда. Цена под датой — за ночь.';
+    if(!st.out){
+      var m = minNights(st.s, st.in, add(st.in, 7));
+      return 'Заезд ' + human(st.in) + '. Теперь выберите дату выезда' + (m > 1 ? ' (на эти даты — от ' + fromWord(m) + ')' : '') + '.';
+    }
+    var n = diff(st.in, st.out);
+    return human(st.in) + ' — ' + human(st.out) + ', ' + n + ' ' + word(n) + '. Нажмите на дату, чтобы выбрать заново.';
+  }
+  // Месяц с ценами, подсказка и время заезда и выезда. Клики — wire().
+  function html(st){
+    var s = st.s, today = st.today;
+    if(!st.month) st.month = (st.in || today).slice(0, 7) + '-01';
+    var m = parse(st.month), y = m.getFullYear(), mo = m.getMonth();
+    var days = new Date(y, mo + 1, 0).getDate(), lead = (new Date(y, mo, 1).getDay() + 6) % 7;
+    var canPrev = st.month > today.slice(0, 7) + '-01', picking = st.in && !st.out;
+    var h = '<div class="nt-cal-h"><button type="button" data-nc-m="-1" aria-label="Предыдущий месяц"' + (canPrev ? '' : ' disabled') + '>‹</button><b>' + MON1[mo] + ' ' + y + '</b><button type="button" data-nc-m="1" aria-label="Следующий месяц">›</button></div><div class="nt-cal">';
+    ['пн','вт','ср','чт','пт','сб','вс'].forEach(function(w){ h += '<div class="nt-dw">' + w + '</div>'; });
+    for(var i = 0; i < lead; i++) h += '<div></div>';
+    for(var dd = 1; dd <= days; dd++){
+      var d = ymd(new Date(y, mo, dd)), cls = ['nt-d'], pr = '';
+      if(weekend(d)) cls.push('we');
+      if(season(s, d)) cls.push('se');
+      if(d < today) cls.push('past');
+      else {
+        var busy = st.busy(d);
+        if(busy) cls.push('busy'); else pr = String(price(s, d));
+        if(picking){
+          if(d === st.in) cls.push('in', 'solo');
+          else if(!outProblem(st, st.in, d)) cls.push('can');
+          else if(d > st.in) cls.push('off');
+          else if(!busy) cls.push('can');
+        } else if(!busy) cls.push('can');
+        if(st.in && st.out){
+          if(d === st.in) cls.push('in'); else if(d === st.out) cls.push('out'); else if(d > st.in && d < st.out) cls.push('mid');
+        }
+      }
+      h += '<button type="button" class="' + cls.join(' ') + '" data-d="' + d + '" aria-label="' + human(d) + (pr ? ', ' + pr + ' ' + esc(st.cur) + ' за ночь' : '') + '"><span class="n">' + dd + '</span><span class="p">' + (pr || '·') + '</span></button>';
+    }
+    return h + '</div><div class="nt-hint">' + esc(hint(st)) + '</div>' +
+      '<div class="nt-times"><div><small>Заезд</small><b>' + (st.in ? human(st.in) + ', ' : '') + 'с ' + hm(st.early && earlyOk(st) ? s.early.from : s.checkIn) + '</b></div>' +
+      '<div><small>Выезд</small><b>' + (st.out ? human(st.out) + ', ' : '') + 'до ' + hm(st.late && lateOk(st) ? s.late.to : s.checkOut) + '</b></div></div>';
+  }
+  // Галочки «Ранний заезд» и «Поздний выезд».
+  function timesHtml(st){
+    var s = st.s, h = '';
+    if(s.early){ var a = earlyOk(st); h += '<label class="' + (a ? '' : 'dis') + '"><input type="checkbox" data-nc-t="early"' + (st.early && a ? ' checked' : '') + (a ? '' : ' disabled') + '><span>Ранний заезд с ' + hm(s.early.from) + ' · +' + esc(money(s.early.price, st.cur)) + '<span class="why">' + (!st.in ? 'Сначала выберите даты' : a ? 'Накануне свободно' : 'Накануне живут гости, раньше ' + hm(s.checkIn) + ' не получится') + '</span></span></label>'; }
+    if(s.late){ var b = lateOk(st); h += '<label class="' + (b ? '' : 'dis') + '"><input type="checkbox" data-nc-t="late"' + (st.late && b ? ' checked' : '') + (b ? '' : ' disabled') + '><span>Поздний выезд до ' + hm(s.late.to) + ' · +' + esc(money(s.late.price, st.cur)) + '<span class="why">' + (!st.out ? 'Сначала выберите даты' : b ? 'В день выезда никто не заезжает' : 'В день выезда заезжают следующие гости') + '</span></span></label>'; }
+    return h;
+  }
+  // Тап по дате. Возвращает текст, почему дату выбрать нельзя, или null — выбор изменился.
+  function pick(st, d){
+    if(d < st.today) return '';
+    if(!st.in || st.out){
+      if(st.busy(d)) return 'Эта ночь занята — выберите другую дату заезда.';
+      st.in = d; st.out = null; st.early = false; st.late = false; return null;
+    }
+    if(d === st.in){ st.in = null; return null; }
+    var pr = outProblem(st, st.in, d);
+    if(!pr){ st.out = d; return null; }
+    if(pr === 'before' || pr === 'busy'){
+      if(!st.busy(d)){ st.in = d; return null; }
+      return pr === 'busy' ? 'Между заездом и выездом есть занятые ночи.' : 'Эта ночь занята.';
+    }
+    if(pr === 'min') return 'На эти даты — от ' + fromWord(minNights(st.s, st.in, d)) + ' (выходные или сезон).';
+    return 'Не больше 31 ночи за одну бронь.';
+  }
+  // Обработчики для разметки html() и timesHtml() внутри box. onChange('pick' | 'month' | 'time').
+  function wire(box, st, onChange){
+    box.querySelectorAll('[data-nc-m]').forEach(function(b){ b.onclick = function(){
+      var d = parse(st.month); d.setMonth(d.getMonth() + +b.dataset.ncM); st.month = ymd(d); onChange('month');
+    }; });
+    box.querySelectorAll('.nt-d').forEach(function(b){ b.onclick = function(){
+      var t = pick(st, b.dataset.d);
+      if(t === null) return onChange('pick');
+      var h = box.querySelector('.nt-hint'); if(t && h){ h.textContent = t; h.classList.add('warn'); }
+    }; });
+    box.querySelectorAll('[data-nc-t]').forEach(function(c){ c.onchange = function(){ st[c.dataset.ncT] = c.checked; onChange('time'); }; });
+  }
+  // Ответ /availability (день → отрезки) → занятые ночи: у таких дней занятость доходит до полуночи.
+  function busyNights(byDate){
+    return Object.keys(byDate || {}).filter(function(d){ return (byDate[d] || []).some(function(r){ return r.end >= 1440; }); });
+  }
+  window.NC = { parse:parse, ymd:ymd, add:add, diff:diff, human:human, word:word, fromWord:fromWord, hm:hm, money:money,
+    price:price, minNights:minNights, rangeFree:rangeFree, earlyOk:earlyOk, lateOk:lateOk,
+    quote:quote, html:html, timesHtml:timesHtml, wire:wire, busyNights:busyNights };
+})();
+/* NC:END */
+</script>
 <style>
   /* ============================================================
      ЕДИНАЯ СИСТЕМА POONT. Тот же блок — в photostudio-frontend/index.html.
@@ -3545,6 +3706,38 @@ input.stp-in:focus{background:var(--hover) !important;}
 .cs-more{padding:8px 10px 6px;font-size:12.5px;color:var(--text-2);}
 .cs-x{font:inherit;background:none;border:0;padding:0;margin-left:8px;color:var(--text);cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
 .cs-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+/* календарь ночей (NC): те же классы, что в приложении клиента */
+.nt-cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.nt-cal-h b{font-size:15px;font-weight:500;}
+.nt-cal-h button{width:44px;height:44px;border:1px solid var(--line-strong);border-radius:10px;background:transparent;color:var(--text);font:400 20px/1 var(--f);cursor:pointer;}
+.nt-cal-h button:hover{background:var(--hover);}
+.nt-cal-h button:disabled{opacity:.35;cursor:default;background:none;}
+.nt-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px 0;}
+.nt-dw{padding:6px 0;font-family:var(--f-mono);font-size:11px;color:var(--text-2);text-align:center;}
+.nt-d{height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;border:0;background:none;color:var(--text);font:inherit;cursor:pointer;}
+.nt-d .n{font-size:15px;font-weight:500;line-height:1.1;}
+.nt-d .p{font-family:var(--f-mono);font-size:11px;line-height:1.1;color:var(--text-2);}
+.nt-d.se .p{color:var(--text);}
+.nt-d.past,.nt-d.off,.nt-d.busy{cursor:default;}
+.nt-d.past,.nt-d.off{opacity:.4;}
+.nt-d.busy{background:var(--hover);}
+.nt-d.busy .n{color:var(--text-2);text-decoration:line-through;}
+.nt-d.busy .p{opacity:0;}
+.nt-d.mid{background:var(--accent-soft);}
+.nt-d.in,.nt-d.out{background:var(--accent);opacity:1;}
+.nt-d.in{border-radius:10px 0 0 10px;}
+.nt-d.out{border-radius:0 10px 10px 0;}
+.nt-d.in.solo{border-radius:10px;}
+.nt-d:is(.in,.out) :is(.n,.p){color:var(--on-accent,#fff);opacity:1;text-decoration:none;}
+.nt-hint{margin-top:14px;min-height:20px;font-size:13px;line-height:1.5;color:var(--text-2);}
+.nt-hint.warn{color:var(--text);font-weight:500;}
+.nt-times{display:flex;gap:20px;margin-top:14px;padding:14px 0;border:1px solid var(--line);border-width:1px 0;}
+.nt-times div{flex:1;}
+.nt-times small{display:block;margin-bottom:4px;font-size:13px;color:var(--text-2);}
+.nt-times b{font-family:var(--f-mono);font-size:13px;font-weight:500;}
+.nt-ex label{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer;}
+.nt-ex label.dis{opacity:.5;cursor:default;}
+.nt-ex .why{display:block;margin-top:2px;font-size:12.5px;color:var(--text-2);}
 /* панель справа */
 .side-panel{justify-content:flex-end;align-items:stretch;padding:0;}
 .side-panel .modal-box{width:460px;max-width:100%;max-height:none;height:100%;padding:0;display:flex;flex-direction:column;overflow:hidden;
@@ -4332,8 +4525,8 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 /* И наоборот: низ панели «Бронь по звонку» — сводка с ценой строкой во всю ширину, кнопка под ней.
    Без этого правила карточек выше ставили их в один ряд, и цена сжималась в три строки. */
 #qbFormModal .sp-foot{display:block;margin:0;padding:16px 22px calc(20px + env(safe-area-inset-bottom,0px));}
-#qbFormModal .sp-sum{padding:0;margin-bottom:14px;}
-#qbFormModal .sp-sum::after{display:none;}
+:is(#qbFormModal,#ntMoveModal) .sp-sum{padding:0;margin-bottom:14px;}
+:is(#qbFormModal,#ntMoveModal) .sp-sum::after{display:none;}
 @media (max-width:760px){ #qbFormModal .sp-foot{padding:16px 12px calc(16px + env(safe-area-inset-bottom,0px));} }
 /* У боковой панели кабинета есть свои .sp-body/.sp-foot/.sp-hint/.sp-l/.sp-sum —
    на новой странице их правила гасим: иначе тело карточки становится полем прокрутки
@@ -4987,8 +5180,10 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
       </div>
       <div class="seg" id="qpMode"><button type="button" data-m="book">Бронь</button><button type="button" data-m="block">Закрыть время</button></div>
       <div class="sp-f"><div class="sp-l">Пространство</div><div class="chip-row" id="qpHalls"></div></div>
-      <div class="sp-f"><label class="sp-l" for="qpDate">Дата</label><input class="name" type="date" id="qpDate"></div>
-      <div class="sp-f sp-two">
+      <!-- Посуточное пространство: вместо даты и часов — календарь заезда и выезда -->
+      <div class="sp-f" id="qpNight" hidden></div>
+      <div class="sp-f" id="qpDateRow"><label class="sp-l" for="qpDate">Дата</label><input class="name" type="date" id="qpDate"></div>
+      <div class="sp-f sp-two" id="qpTimeRow">
         <div><label class="sp-l" for="qpStart">Начало</label><div class="sp-step"><button type="button" data-stp="start" data-d="-1" aria-label="Раньше">−</button><select id="qpStart"></select><button type="button" data-stp="start" data-d="1" aria-label="Позже">+</button></div></div>
         <div><label class="sp-l" for="qpDur">Длительность</label><div class="sp-step"><button type="button" data-stp="dur" data-d="-1" aria-label="Короче">−</button><select id="qpDur"></select><button type="button" data-stp="dur" data-d="1" aria-label="Дольше">+</button></div></div>
         <button type="button" class="chip-tog" id="qpAllDay">Весь день</button>
@@ -5022,6 +5217,25 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
       <div class="note" id="qbFormNote" role="alert"></div>
       <div class="sp-sum" id="qbFormSum"></div>
       <button class="btn primary" id="qbSubmit" type="button">Создать бронь</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop side-panel" id="ntMoveModal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="ntMoveTitle">
+    <div class="sp-body">
+      <div class="modal-head">
+        <h3 id="ntMoveTitle">Перенести бронь</h3>
+        <button class="modal-close" id="ntMoveClose" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="ntMoveWho"></div>
+      <div class="sp-hint" id="ntMoveNow"></div>
+      <div class="sp-f" id="ntMoveCal"></div>
+    </div>
+    <div class="sp-foot">
+      <div class="note" id="ntMoveNote" role="alert"></div>
+      <div class="sp-sum" id="ntMoveSum"></div>
+      <button class="btn primary" id="ntMoveOk" type="button">Перенести</button>
     </div>
   </div>
 </div>
@@ -5836,6 +6050,9 @@ var PF = (function(){
   }
   function minLabel(m){ m=((m%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); }
   function dateLabel(iso){ return new Date(String(iso).slice(0,10)+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'}); }
+  function shortDate(iso){ return new Date(String(iso).slice(0,10)+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'}).replace('.', ''); }
+  // Время брони после её даты. У посуточной — с датой выезда: «14:00 — 23 января, 12:00».
+  function bkTime(b){ return b.endDate ? minLabel(b.start) + ' — ' + dateLabel(b.endDate) + ', ' + minLabel(b.end) : minLabel(b.start) + '–' + minLabel(b.end); }
 
   var HALLS_BY_ID = {};
   var FEATURES = {};   // включённые функции площадки (консоль → «Функции»): { nightly }
@@ -8226,7 +8443,7 @@ var PF = (function(){
       what.type = 'button';
       what.className = 'vd-what';
       what.innerHTML = '<b>' + esc(dateLabel(b.date)) + '</b> ' +
-        minLabel(b.start) + '–' + minLabel(b.end) +
+        bkTime(b) +
         ' · ' + esc(b.name || '—') + (hall ? ' · ' + esc(hall) : '');
       what.addEventListener('click', function(){ bcOpen(b); });
       row.appendChild(what);
@@ -8312,7 +8529,7 @@ var PF = (function(){
       var what = document.createElement('div');
       what.className = 'vd-what';
       what.innerHTML = '<b>' + esc(CALL_EVENT_RU[c.event] || 'изменение брони') + '</b> · ' +
-        esc(dateLabel(c.date)) + ' ' + minLabel(c.start) + '–' + minLabel(c.end) +
+        esc(dateLabel(c.date)) + ' ' + bkTime(c) +
         ' · ' + esc(c.name || '—') + ' · ' + telHtml(c.phone) + (hall ? ' · ' + esc(hall) : '');
       row.appendChild(what);
       var ok = document.createElement('button');
@@ -8345,7 +8562,7 @@ var PF = (function(){
     BC.booking = b;
     BC.rating = b.rating || null;
     var hall = (HALLS_BY_ID[b.hallId] || {}).name || '';
-    $('bcSum').textContent = dateLabel(b.date) + ' · ' + minLabel(b.start) + '–' + minLabel(b.end) +
+    $('bcSum').textContent = dateLabel(b.date) + ' · ' + bkTime(b) +
       (hall ? ' · ' + hall : '') + ' · ' + (b.name || '—');
     // Поле пустое, а договорная — в подсказке и плейсхолдере: пустое поле
     // значит «как договаривались», и это верно для большинства броней.
@@ -8552,7 +8769,7 @@ var PF = (function(){
     line.type = 'button'; line.className = 'bk-line1';
     line.setAttribute('aria-expanded', String(open));
     line.innerHTML =
-      '<span class="bk-t">' + minLabel(b.start) + '–' + minLabel(b.end) + '</span>' +
+      '<span class="bk-t">' + (b.endDate ? 'до ' + shortDate(b.endDate) : bkTime(b)) + '</span>' +
       '<span class="bk-h">' + esc(hall) + '</span>' +
       '<span class="bk-n">' + esc(b.name || '—') + '</span>' +
       '<span class="bk-m">' + esc(b.people) + ' чел · ' + esc(b.price) + ' ' + CUR + '</span>' + st;
@@ -8572,6 +8789,7 @@ var PF = (function(){
     var mw = document.createElement('div'); mw.className = 'fold-w';
     var mi = document.createElement('div'); mi.appendChild(more); mw.appendChild(mi);
     more.innerHTML =
+      (b.endDate ? '<div>' + esc(ntWhen(b)) + '</div>' : '') +
       '<div class="who">' + (b.phone ? telHtml(b.phone) : 'Телефона нет') +
         (b.purpose ? ' <span class="muted">· ' + esc(purposeLabel(b.purpose)) + '</span>' : '') + '</div>' +
       (mkLine(b) ? '<div>Гримёрка: ' + mkLine(b) + '</div>' : '') +
@@ -8673,7 +8891,14 @@ var PF = (function(){
   function qbStepK(hallId){ return Math.max(1, Math.round(qbHallStep(qbHallById(hallId)) / QB.slotMin)); }
   function qbWeekday(dateStr){ return new Date(dateStr+'T00:00:00').getDay(); }
   // Окно работы на дату: у пространства с «своим режимом» — его часы, иначе студии.
+  // Посуточное пространство часов работы не имеет: на сетке — день, в который попадают
+  // и выезд, и заезд. Дни отдыха площадки на него не действуют.
+  function qbNightly(h){ return !!(h && h.rentalMode === 'nightly' && h.nightly); }
   function qbDayWindow(dateStr, hall){
+    if(qbNightly(hall)){
+      var n = hall.nightly, a = Math.min(n.early ? n.early.from : n.checkIn, n.checkOut), b = Math.max(n.late ? n.late.to : n.checkOut, n.checkIn);
+      return { start:Math.min(8, Math.floor(a / 60)), end:Math.min(24, Math.max(22, Math.ceil(b / 60) + 1)) };
+    }
     var h = hall && hall.hours;
     var week = (Array.isArray(h) && h.length === 7) ? h : QB.hours;
     return week[qbWeekday(dateStr)] || {start:0,end:0};
@@ -8789,7 +9014,11 @@ var PF = (function(){
   // Точка под числом — в этот день есть брони (по списку из overview).
   function qbMarkDays(){
     var has = {};
-    lastBookings.forEach(function(b){ if(DETAIL_STATUSES[b.status]) has[b.date] = 1; });
+    lastBookings.forEach(function(b){
+      if(!DETAIL_STATUSES[b.status]) return;
+      has[b.date] = 1;
+      if(b.endDate) for(var d = b.date; d <= b.endDate; d = NC.add(d, 1)) has[d] = 1;
+    });
     $('qbDateRow').querySelectorAll('.qb-date-chip').forEach(function(c){ c.dataset.has = String(!!has[c.dataset.day]); });
   }
   // Выбрать любую дату (поле в панели): лента перестраивается на её месяц.
@@ -8813,7 +9042,8 @@ var PF = (function(){
     qbRenderTitle();
     var list = qbDayList(), n = list.length, wait = list.filter(function(b){ return b.status === 'pending'; }).length, free = 0;
     var r = QBG_RANGE();
-    QB.halls.forEach(function(h){
+    var hourly = QB.halls.filter(function(h){ return !qbNightly(h); });
+    hourly.forEach(function(h){
       var to = Math.min(r.end, Math.max(24, qbDayWindow(QB.date, h).end) * 60 / QB.slotMin);   // свои часы дня, без завтрашних
       for(var i = r.start; i < to; i++) if(qbCellState(h.id, i) === 'free') free += QB.slotMin;
     });
@@ -8821,10 +9051,11 @@ var PF = (function(){
     var part = function(v, t){ return '<span><b>' + String(v).replace('.', ',') + '</b> ' + t + '</span>'; };
     $('qbCounts').innerHTML = part(n, plural(n, 'бронь', 'брони', 'броней'))
       + (wait ? part(wait, plural(wait, 'ждёт', 'ждут', 'ждут') + ' ответа') : '')
-      + part(free, free % 1 ? 'свободного часа' : plural(free, 'свободный час', 'свободных часа', 'свободных часов'));
+      + (!hourly.length ? '' : part(free, free % 1 ? 'свободного часа' : plural(free, 'свободный час', 'свободных часа', 'свободных часов')));
   }
   // День, в котором бронь стоит на сетке: час ночи у «с 12 до 2» — это ещё вчерашний день.
   function qbHomeDate(b){
+    if(b.endDate) return b.date <= QB.date && b.endDate >= QB.date ? QB.date : b.date;   // домик занят и в этот день
     var h = qbHallById(b.hallId), prev = qbAddDay(b.date, -1);
     return h && qbDayWindow(prev, h).end * 60 > b.start + 1440 && !hgOpenAt(qbDayWindow(b.date, h), b.start, b.start + 15) ? prev : b.date;
   }
@@ -8852,7 +9083,7 @@ var PF = (function(){
         var card = document.createElement('div'), hall = (HALLS_BY_ID[b.hallId] || {}).name || '';
         card.className = 'qb-pend-c';
         card.innerHTML = '<div><div class="qb-pend-cap">Ждёт подтверждения</div><div class="qb-pend-n">' + esc(b.name || '—') + '</div>'
-          + '<div class="qb-pend-t">' + [hall ? esc(hall) : '', b.date === qbWallClock().date ? '' : esc(dateLabel(b.date)), minLabel(b.start) + '–' + minLabel(b.end), esc(qbHoldLabel(b.holdExpiresAt))].filter(Boolean).join(' · ') + '</div>'
+          + '<div class="qb-pend-t">' + [hall ? esc(hall) : '', b.date === qbWallClock().date ? '' : esc(dateLabel(b.date)), bkTime(b), esc(qbHoldLabel(b.holdExpiresAt))].filter(Boolean).join(' · ') + '</div>'
           + (exLine(b) ? '<div class="qb-pend-t">Допы: ' + esc(exLine(b)) + '</div>' : '')
           + (mkLine(b) ? '<div class="qb-pend-t">Гримёрка: ' + mkLine(b) + '</div>' : '')
           + ansList(b).map(function(x){ return '<div class="qb-pend-t">' + esc(x.q) + ' ' + esc(x.a) + '</div>'; }).join('')
@@ -9096,11 +9327,12 @@ var PF = (function(){
         var title = info.kind === 'booking' ? (info.data.name || 'Бронь')
           : info.kind === 'block' ? (info.data.note || 'Закрыто') : 'Занято';
         var span = (info.kind === 'booking' || info.kind === 'block') ? info.data : iv;
+        var when = span.endDate ? dateLabel(span.date) + ' — ' + dateLabel(span.endDate) : minLabel(span.start)+'–'+(span.end === 1440 ? '24:00' : minLabel(span.end));
         html += '<div class="qb-booked" data-status="'+esc(statusKey)+'" data-hall="'+esc(h.id)+'"'
           + ' data-start="'+iv.start+'" data-end="'+iv.end+'"'
-          + ' title="'+esc(title)+' · '+minLabel(span.start)+'–'+minLabel(span.end)+'"'
+          + ' title="'+esc(title)+' · '+when+'"'
           + ' style="'+at(idx + 1, s0, e0)+'">'
-          + '<b>'+esc(title)+'</b><span>'+minLabel(span.start)+'–'+minLabel(span.end)+'</span></div>';
+          + '<b>'+esc(title)+'</b><span>'+when+'</span></div>';
         if(iv.prep > 0){
           var p0 = Math.max(start, Math.floor(iv.end / QB.slotMin)), p1 = Math.min(end, Math.ceil((iv.end + iv.prep) / QB.slotMin));
           if(p1 > p0) html += '<div class="qb-prep" aria-hidden="true" title="Подготовка · '+minLabel(iv.end)+'–'+minLabel(iv.end + iv.prep)+'"'
@@ -9146,7 +9378,7 @@ var PF = (function(){
   var DETAIL_STATUSES = { pending:1, confirmed:1, completed:1 };
   function qbFindDetail(hallId, slotStart, slotEnd){
     var source = Array.isArray(QB.dayBookings) ? QB.dayBookings : lastBookings;
-    var covers = function(x){ var o = qbShift(x.date); return x.hallId === hallId && x.start + o <= slotStart && x.end + o >= slotEnd; };
+    var covers = function(x){ var o = qbShift(x.date); return x.hallId === hallId && x.start + o <= slotStart && x.end + (x.endDate ? qbShift(x.endDate) : o) >= slotEnd; };
     var b = source.find(function(x){ return DETAIL_STATUSES[x.status] && covers(x); });
     if(b) return { kind:'booking', data:b };
     var blk = blocksList.find(covers);
@@ -9164,7 +9396,7 @@ var PF = (function(){
     var durLabel = durMin % 60 === 0 ? (durMin/60) + ' ч' : Math.floor(durMin/60) + ' ч ' + (durMin%60) + ' мин';
     var rows = [
       ['Пространство', esc(hall.name)],
-      ['Время', minLabel(s) + '–' + minLabel(e) + (info.kind === 'booking' && e > 1440 ? ' следующего дня' : '') + ' · ' + durLabel],
+      info.data && info.data.endDate ? ['Даты', esc(ntWhen(info.data))] : ['Время', minLabel(s) + '–' + minLabel(e) + (info.kind === 'booking' && e > 1440 ? ' следующего дня' : '') + ' · ' + durLabel],
     ];
     if(info.kind === 'booking'){
       var b = info.data;
@@ -9324,6 +9556,7 @@ var PF = (function(){
     // тоже уместен: это ровно тот же «назад к списку».
     if(!$('clDetailView').hidden) return clClose();
     if(!$('bcModal').hidden) return bcClose();
+    if(!$('ntMoveModal').hidden) return ntMoveClose();
     if(!$('qbFormModal').hidden) return qbCloseForm();
     if(!$('qbDetailModal').hidden) return qbCloseDetail();
   });
@@ -9358,6 +9591,8 @@ var PF = (function(){
   function qbRenderHint(){
     var rs = QB.reschedule, bar = $('qbBar'), next = $('qbNext'), wasOn = !bar.hidden;
     $('qbLegend').hidden = $('qbTip').hidden = !QB.halls.length;
+    $('qbTip').textContent = QB.halls.every(qbNightly) ? 'Нажмите на свободное место — бронь откроется с этим пространством и датой заезда.'
+      : 'Нажмите на свободное время — бронь откроется с этим пространством и часом.';
     bar.hidden = !rs;
     if(!rs) return bar.classList.remove('qb-bar-in');
     var sel = qbSelectionUsable(), hint = rs.pkgSlots ? 'Пакет переносится целиком — выберите начало на сетке'
@@ -9436,6 +9671,7 @@ var PF = (function(){
     // Переносимы только реальные брони в pending/confirmed — не блокировки,
     // не завершённые/отменённые, не чужой внешний календарь.
     if(info.kind !== 'booking' || (info.data.status !== 'pending' && info.data.status !== 'confirmed')) return;
+    if(info.data.endDate) return;   // посуточную переносят по календарю — кнопкой в деталях
     // Уже переносим другую бронь — не мешаем ей, начать вторую нельзя (в
     // QB.reschedule помещается только одна).
     if(QB.reschedule && QB.reschedule.id !== info.data.id) return;
@@ -9555,6 +9791,16 @@ var PF = (function(){
         return !(iv.start === b.start && iv.end === Math.min(1440, b.end)) && !(iv.start === 1440 && (iv.end === b.end || iv.end === full));
       }).concat({ start:b.start, end:b.end, prep:prep });
     });
+    // Посуточную сервер отдаёт кусками по дням — на сетке она одним блоком.
+    QB.dayBookings.forEach(function(b){
+      var list = QB.busy[b.hallId];
+      if(!list || !b.endDate || !DETAIL_STATUSES[b.status]) return;
+      var a = Math.max(0, b.start + qbShift(b.date)), z = Math.min(2880, b.end + qbShift(b.endDate));
+      if(z <= 0 || a >= 2880) return;
+      QB.busy[b.hallId] = list.filter(function(iv){
+        return !(iv.start === a && iv.end === Math.min(1440, z)) && !(iv.start === Math.max(1440, a) && iv.end === z);
+      }).concat({ start:a, end:z, prep:b.prepMin || 0 });
+    });
     // Переносимая бронь не должна мешать сама себе: на СВОЕЙ текущей дате
     // вычитаем её же интервал из занятости (иначе на неё саму нельзя было
     // бы даже кликнуть при возврате на то же время) — тот же приём, что в
@@ -9632,6 +9878,7 @@ var PF = (function(){
   // тот же фильтр «своя бронь не мешает сама себе», что qbLoadBusy делает
   // после перезапроса, но синхронно поверх уже загруженной QB.busy.
   function qbEnterReschedule(hallId, booking, opts){
+    if(booking.endDate) return ntMoveOpen(booking);
     opts = opts || {};
     QB.reschedule = {
       id: booking.id,
@@ -9839,6 +10086,85 @@ var PF = (function(){
     return { rows:PF.isValid(el) ? [] : CS.byPhone(CL.list, d), name:function(c){ return esc(c.name || 'Без имени'); }, phone:function(c){ return CS.markPhone(c, d); } };
   } });
 
+  // ---------- Посуточная аренда: выбор ночей и перенос ----------
+  function ntWhen(b){
+    var n = NC.diff(b.date, b.endDate);
+    return dateLabel(b.date) + ', ' + minLabel(b.start) + ' — ' + dateLabel(b.endDate) + ', ' + minLabel(b.end) + ' · ' + n + ' ' + NC.word(n);
+  }
+  // Состояние календаря NC для пространства. own — переносимая бронь: её ночи свободны.
+  // Занятость грузим по месяцам; onLoad — перерисовать, когда пришла.
+  function ntState(h, own, onLoad){
+    var st = { s:h.nightly, today:qbWallClock().date, cur:CUR, in:null, out:null, month:null, early:false, late:false, sets:{} };
+    st.busy = function(d){
+      var m = d.slice(0, 7);
+      if(own && d >= own.date && d < own.endDate) return false;
+      if(!st.sets[m]){
+        var set = st.sets[m] = {};
+        api('GET', '/availability?hallId=' + encodeURIComponent(h.id) + '&from=' + m + '-01&days=' + qbDaysInMonth(+m.slice(0, 4), +m.slice(5) - 1)).then(function(x){
+          NC.busyNights(x).forEach(function(k){ set[k] = 1; });
+          onLoad(st);
+        }, function(){});   // не загрузилось — занятые даты всё равно не примет сервер
+      }
+      return !!st.sets[m][d];
+    };
+    return st;
+  }
+  function ntPaint(box, st, onChange){
+    var t = NC.timesHtml(st);
+    box.innerHTML = NC.html(st) + (t ? '<div class="nt-ex">' + t + '</div>' : '');
+    NC.wire(box, st, onChange);
+  }
+  var NM = null;   // открытый перенос: { b, st }
+  function ntMoveOpen(b){
+    var h = qbHallById(b.hallId);
+    if(!qbNightly(h)) return pmToast('Пространство больше не сдаётся посуточно — перенести эту бронь нельзя');
+    qbCloseDetail();
+    if(QB.reschedule) qbExitReschedule();
+    var st = ntState(h, b, function(x){ if(NM && NM.st === x) ntMovePaint(); });
+    if(b.date >= st.today){ st.in = b.date; st.out = b.endDate; }
+    st.early = !!st.s.early && b.start === st.s.early.from;
+    st.late = !!st.s.late && b.end === st.s.late.to;
+    NM = { b:b, st:st };
+    $('ntMoveWho').textContent = (b.name || 'Бронь') + ' · ' + h.name;
+    $('ntMoveNow').textContent = 'Сейчас: ' + ntWhen(b);
+    $('ntMoveNote').textContent = '';
+    $('ntMoveModal').hidden = false;
+    $('ntMoveModal').querySelector('.sp-body').scrollTop = 0;
+    ntMovePaint();
+  }
+  function ntMoveQuote(){
+    var b = NM.b;
+    return NC.quote(NM.st, { guests:b.people || 1, pct:b.clientDiscountPct || 0, extras:Array.isArray(b.equipment) ? b.equipment : [] });
+  }
+  function ntMovePaint(){
+    ntPaint($('ntMoveCal'), NM.st, function(k){ if(k !== 'month') $('ntMoveNote').textContent = ''; ntMovePaint(); });
+    var st = NM.st, b = NM.b, q = ntMoveQuote();
+    var same = q && st.in === b.date && st.out === b.endDate && q.start === b.start && q.end === b.end;
+    $('ntMoveSum').textContent = !q ? 'Выберите новые даты заезда и выезда' : same ? 'Это нынешние даты. Выберите другие.'
+      : NC.human(st.in) + ' — ' + NC.human(st.out) + ', ' + q.n + ' ' + NC.word(q.n) + ' · ' + gpMoney(q.total) + '\u00a0' + CUR + (q.total === b.price ? '' : ' (сейчас ' + gpMoney(b.price) + ')');
+    $('ntMoveOk').disabled = !q || same || !!NM.busy;
+  }
+  function ntMoveClose(){ $('ntMoveModal').hidden = true; NM = null; }
+  $('ntMoveClose').addEventListener('click', ntMoveClose);
+  $('ntMoveModal').addEventListener('click', function(e){ if(e.target === e.currentTarget) ntMoveClose(); });
+  $('ntMoveOk').addEventListener('click', function(){
+    var m = NM, q = m && ntMoveQuote(), btn = this; if(!q) return;
+    var back = function(){ m.busy = false; btn.textContent = 'Перенести'; };
+    m.busy = true; btn.disabled = true; btn.textContent = 'Переносим…';
+    api('POST', '/bookings/' + m.b.id + '/reschedule', { checkIn:m.st.in, checkOut:m.st.out, early:q.early, late:q.late,
+      version:m.b.version, expectedPriceMinor:Math.round(q.total * 100) }).then(function(){
+      back();
+      if(NM === m) ntMoveClose();
+      pmToast('Бронь перенесена');
+      return load().then(qbSyncGrid);
+    }, function(e){
+      back();
+      if(NM !== m) return;
+      m.st.sets = {};   // даты мог занять кто-то другой — покажем свежую занятость
+      ntMovePaint(); flash($('ntMoveNote'), e.message);
+    });
+  });
+
   // ---------- Панель справа: бронь по звонку / закрыть время ----------
   // QP.s — что выбрано: { mode:'book'|'block', hall: id или 'all', start, dur } в минутах,
   // дата — QB.date (та же, что у сетки). Пока время свободно, выбор виден и на сетке.
@@ -9846,10 +10172,21 @@ var PF = (function(){
   // сервере), можно сразу все пространства и весь день.
   // s.pkg — часы выбранного пакета (null — по часам), ask — ответы { код: значение },
   // quote — сумма с сервера для выбора quoteKey (null — ещё считается).
-  var QP = { s:null, tried:false, ex:{}, free:null, freeKey:'', ask:{}, quote:null, quoteKey:'' };
+  var QP = { s:null, nt:{}, tried:false, ex:{}, free:null, freeKey:'', ask:{}, quote:null, quoteKey:'' };
   var BLK_REASONS = ['Уборка', 'Подкраска', 'Ремонт', 'Своя съёмка', 'Бронь мимо платформы'];
   function qpHall(){ return QP.s && QP.s.hall !== 'all' ? qbHallById(QP.s.hall) : null; }
   function qpDurText(m){ return (m >= 60 ? Math.floor(m / 60) + ' ч' : '') + (m % 60 ? (m >= 60 ? ' ' : '') + (m % 60) + ' мин' : ''); }
+  // Бронь посуточного пространства: вместо QP.s.start/dur — выбор ночей QP.nt (у каждого пространства свой).
+  function qpNt(){
+    var h = qpHall();
+    if(!QP.s || QP.s.mode !== 'book' || !qbNightly(h)) return null;
+    if(!QP.nt[h.id]){
+      var st = QP.nt[h.id] = ntState(h, null, function(x){ if(QP.s && qpNt() === x) qpRender(); });
+      st.month = (QB.date > st.today ? QB.date : st.today).slice(0, 7) + '-01';
+    }
+    return QP.nt[h.id];
+  }
+  function qpNtQuote(){ var st = qpNt(); return st && NC.quote(st, { guests:1 }); }   // отсюда — только ночи и время
   // Правила шага и границ для текущего режима и пространства.
   function qpRules(){
     var s = QP.s, h = qpHall();
@@ -9881,6 +10218,7 @@ var PF = (function(){
   function qpProblem(){
     var s = QP.s, h = qpHall(), a = s.start, b = s.start + s.dur;
     if(!h) return 'Выберите пространство';
+    if(qpNt()) return qpNtQuote() ? '' : 'Выберите даты заезда и выезда';
     var st = {};
     for(var m = a; m < b; m += QB.slotMin) st[qbCellState(h.id, Math.floor(m / QB.slotMin))] = 1;
     if(st.busy){
@@ -9908,7 +10246,9 @@ var PF = (function(){
   }
   function qpRender(){
     var s = QP.s; if(!s) return;
-    var book = s.mode === 'book', h = qpHall();
+    var book = s.mode === 'book', h = qpHall(), nt = qpNt();
+    $('qpNight').hidden = !nt; $('qpDateRow').hidden = $('qpTimeRow').hidden = !!nt;
+    if(nt) ntPaint($('qpNight'), nt, qpRender);
     if(book) qbRenderPurposes();
     if(!book || !qpPkgs().some(function(x){ return x.hours === s.pkg; })) s.pkg = null;
     qpNorm();
@@ -9951,7 +10291,7 @@ var PF = (function(){
     if(QP.tried) qpCheck();
     // Тот же выбор — на сетке, если время свободно.
     var a = s.start / QB.slotMin, b = (s.start + s.dur) / QB.slotMin;
-    if(!(h && a % 1 === 0 && b % 1 === 0 && qbSetSel(h.id, a, b))) qbClearSel();
+    if(!(h && !nt && a % 1 === 0 && b % 1 === 0 && qbSetSel(h.id, a, b))) qbClearSel();
     QBG.renderBlock();
   }
   // Допы брони одной строкой: «Вспышка, Стул × 2, Свет (2 ч)». Часы — если доп взят не на всю бронь.
@@ -9964,12 +10304,12 @@ var PF = (function(){
   // спрашиваем сервер на выбранное время (QP.free); бронь с занятым допом он не примет.
   function qpExtras(){
     var h = qpHall();
-    return h ? equipDraft.filter(function(e){ return e.id && e.unit !== 'night' && eqReady(e) && (!e.hallIds || !e.hallIds.length || e.hallIds.indexOf(h.id) >= 0); }) : [];
+    return h ? equipDraft.filter(function(e){ return e.id && (qpNt() ? e.unit !== 'hour' : e.unit !== 'night') && eqReady(e) && (!e.hallIds || !e.hallIds.length || e.hallIds.indexOf(h.id) >= 0); }) : [];
   }
   // Пакеты цели, которые помещаются в этот день. Цена только за людей — пакетов нет (как на сервере).
   function qpPkgs(){
     var h = qpHall(), p = h && qbPricedHall(h), w = h && qbNightWindow(QB.date, h);
-    return p && gpRentApplies(p.guestPricing) ? (p.packages || []).filter(function(x){ return x.hours <= w.end - w.start; }) : [];
+    return p && !qpNt() && gpRentApplies(p.guestPricing) ? (p.packages || []).filter(function(x){ return x.hours <= w.end - w.start; }) : [];
   }
   function qpRenderPkgs(){
     var list = qpPkgs(), cur = QP.s.pkg;
@@ -10030,7 +10370,9 @@ var PF = (function(){
     return qpExtras().map(function(e){ return { id:e.id, price:e.price, unit:e.unit, qty:Math.min(QP.ex[e.id] || 0, qpExCap(e)) }; }).filter(function(x){ return x.qty > 0; });
   }
   function qpLoadFree(force){
-    var s = QP.s, w = qbWhen(s.start, s.start + s.dur), key = 'date=' + w.date + '&start=' + w.start + '&end=' + w.end;
+    var s = QP.s, nt = qpNt(), q = nt && qpNtQuote(), w = nt ? q && { date:nt.in, start:q.start, end:q.end } : qbWhen(s.start, s.start + s.dur);
+    if(!w){ QP.free = null; QP.freeKey = ''; return; }   // даты ещё не выбраны
+    var key = 'date=' + w.date + (nt ? '&endDate=' + nt.out : '') + '&start=' + w.start + '&end=' + w.end;
     if(QP.freeKey === key && !force) return;
     if(QP.freeKey !== key) QP.free = null;
     QP.freeKey = key;
@@ -10040,11 +10382,12 @@ var PF = (function(){
     }, 200);
   }
   function qpExOpts(){
-    var s = QP.s, h = qpHall(), mul = function(e){ return e.price * (e.unit === 'hour' ? s.dur / 60 : 1); };
+    var s = QP.s, h = qpHall(), nt = qpNt(), q = nt && qpNtQuote();
+    var mul = function(e){ return e.price * (e.unit === 'hour' ? s.dur / 60 : e.unit === 'night' && q ? q.n : 1); };
     return { list:s && h ? qpExtras() : [], known:!!QP.free, cap:qpExCap, side:true, money:function(n){ return +(+n).toFixed(2) + ' ' + CUR; },
       qty:function(e){ return QP.ex[e.id] || 0; }, set:function(id, n){ QP.ex[id] = n; qpRenderEx(); qpSum(); },
       sum:function(e, k){ return mul(e) * k; }, total:qpPicked().reduce(function(t, x){ return t + mul(x) * x.qty; }, 0),
-      sub:h ? h.name + ' · ' + qbTimeText(s.start, s.start + s.dur) : '' };
+      sub:h ? h.name + (nt ? (q ? ' · ' + qpNtText() : '') : ' · ' + qbTimeText(s.start, s.start + s.dur)) : '' };
   }
   function qpRenderEx(){
     var o = qpExOpts(), box = $('qpEx');
@@ -10053,19 +10396,22 @@ var PF = (function(){
     EP.refresh();
   }
   EP.wire($('qpEx'), qpExOpts);
+  function qpNtText(){ var st = qpNt(), n = NC.diff(st.in, st.out); return NC.human(st.in) + ' — ' + NC.human(st.out) + ', ' + n + ' ' + NC.word(n); }
   // Всё, от чего зависит цена: одно тело для расчёта и для самой брони.
   function qpPriceBody(){
-    var s = QP.s, people = parseInt($('qbPeople').value, 10), ex = qpPicked();
-    return Object.assign(qbWhen(s.start, s.start + s.dur), {
+    var s = QP.s, people = parseInt($('qbPeople').value, 10), ex = qpPicked(), nt = qpNt(), q = nt && qpNtQuote();
+    people = Number.isInteger(people) && people > 0 ? people : 1;
+    return Object.assign(nt ? { checkIn:nt.in, checkOut:nt.out, early:!!q && q.early, late:!!q && q.late, guests:people }
+      : Object.assign(qbWhen(s.start, s.start + s.dur), { people:people }), {
       hallId: s.hall,
-      people: Number.isInteger(people) && people > 0 ? people : 1,
-      purpose: QB.purpose || undefined, packageHours: s.pkg == null ? undefined : s.pkg,
+      purpose: nt ? undefined : QB.purpose || undefined, packageHours: s.pkg == null ? undefined : s.pkg,
       extras: ex.length ? ex.map(function(x){ return { id:x.id, qty:x.qty }; }) : undefined,
       phone: PF.isValid($('qbPhone')) ? PF.e164($('qbPhone')) : undefined,
     });
   }
   // Сумму считает только сервер — той же функцией, что и саму бронь.
   function qpLoadQuote(){
+    if(qpNt() && !qpNtQuote()){ QP.quoteKey = ''; QP.quote = {}; clearTimeout(QP.quoteT); return; }   // даты ещё не выбраны
     var body = qpPriceBody(), key = JSON.stringify(body);
     if(QP.quoteKey === key) return;
     QP.quoteKey = key; QP.quote = null;
@@ -10079,8 +10425,8 @@ var PF = (function(){
   function qpSum(){
     var s = QP.s, h = qpHall(), book = s.mode === 'book';
     if(book) qpLoadQuote();
-    var q = QP.quote, pct = q && (q.discountPct || q.clientDiscountPct);
-    $('qbFormSum').textContent = (h ? h.name : 'Все пространства') + ' · ' + qbTimeText(s.start, s.start + s.dur)
+    var q = QP.quote, pct = q && (q.discountPct || q.clientDiscountPct), nt = qpNt();
+    $('qbFormSum').textContent = (h ? h.name : 'Все пространства') + ' · ' + (!nt ? qbTimeText(s.start, s.start + s.dur) : qpNtQuote() ? qpNtText() : 'выберите даты')
       + (!book ? '' : !q ? ' · считаем…' : q.price == null ? '' : ' · ' + gpMoney(q.price) + '\u00a0' + CUR + (pct ? ', скидка ' + pct + '%' : ''));
   }
   // Проверка брони. Ошибки показываем только после нажатия кнопки — и дальше держим в курсе.
@@ -10103,6 +10449,7 @@ var PF = (function(){
     var r = QBG_RANGE();
     for(var i = 0; i < QB.halls.length; i++){
       var h = QB.halls[i], k = qbStepK(h.id);
+      if(qbNightly(h)) continue;   // у посуточного — календарь, свободный час не ищем
       for(var a = Math.ceil(r.start / k) * k; a < r.end; a += k){
         var m = qbMinSlots(h, a);
         if(qbSpanFree(h.id, a, a + m)) return { hall:h.id, start:a * QB.slotMin, dur:m * QB.slotMin };
@@ -10116,6 +10463,7 @@ var PF = (function(){
     var f = hallId ? { hall:hallId, start:start, dur:dur } : qpFirstFree();
     QP.s = { mode:mode, hall:f.hall, start:f.start, dur:f.dur };
     QP.tried = false;
+    QP.nt = {};
     QP.ex = {}; QP.free = null; QP.freeKey = ''; QP.ask = {}; QP.quoteKey = '';
     QB.purpose = null;
     $('blkQuickNote').value = '';
@@ -10123,6 +10471,9 @@ var PF = (function(){
     $('qbName').classList.remove('invalid'); $('qbPhone').classList.remove('invalid');
     qbLookedUpKey = '';
     $('qbSubmit').disabled = false;
+    // Нажали на день домика на сетке — этот день и есть заезд.
+    var nt = hallId && qpNt();
+    if(nt && QB.date >= nt.today) nt.in = QB.date;
     paperSteppers($('qbFormModal'));
     $('qbFormModal').hidden = false;
     $('qbFormModal').querySelector('.sp-body').scrollTop = 0;
@@ -10164,7 +10515,7 @@ var PF = (function(){
     // весь рабочий день вместе с его ночью; круглосуточно — до полуночи
     var w = { start:24, end:0 };
     (qpHall() ? [qpHall()] : QB.halls).forEach(function(h){
-      var x = qbDayWindow(QB.date, h);
+      var x = qbNightly(h) ? { start:0, end:24 } : qbDayWindow(QB.date, h);   // домик закрывают вместе с ночью
       if(x.end > x.start){ w.start = Math.min(w.start, x.start); w.end = Math.max(w.end, x.end); }
     });
     QP.s.start = w.end > w.start ? w.start * 60 : 0;
@@ -10181,7 +10532,7 @@ var PF = (function(){
   // Назначения зала — чипами. Выбрано первое включённое, как считает сервер для
   // брони без назначения; у зала без назначений строки нет вовсе.
   function qbRenderPurposes(){
-    var hall = qpHall(), act = (hall && Array.isArray(hall.purposes) ? hall.purposes : []).filter(function(p){ return p.active !== false; });
+    var hall = qpHall(), act = (hall && !qbNightly(hall) && Array.isArray(hall.purposes) ? hall.purposes : []).filter(function(p){ return p.active !== false; });
     $('qbPurposeRow').hidden = act.length < 2;
     if(!act.length){ QB.purpose = null; return; }
     if(!act.some(function(p){ return p.code === QB.purpose; })) QB.purpose = act[0].code;
@@ -11203,7 +11554,7 @@ var PF = (function(){
       if(y !== year){ html += (year === null ? '' : '</div>') + '<div class="cl-hy">' + esc(y) + '</div><div class="cl-hg">'; year = y; }
       html += '<div class="cl-hist" data-off="' + off + '"><span class="d">' + esc(dateLabel(b.date)) + '</span>'
         + '<span class="p">' + esc(Math.round(b.price)) + ' ' + CUR + '</span>'
-        + '<span class="m">' + esc([minLabel(b.start) + '–' + minLabel(b.end), b.hallName || ''].filter(Boolean).join(' · ')) + '</span>'
+        + '<span class="m">' + esc([bkTime(b), b.hallName || ''].filter(Boolean).join(' · ')) + '</span>'
         + '<span class="s' + (b.status === 'no_show' ? ' bad' : '') + '">' + (CL_HIST_ST[b.status] || (b.rating ? '★ ' + esc(b.rating) : '')) + '</span></div>';
     });
     return html + (html ? '</div>' : '');
@@ -11541,7 +11892,7 @@ var PF = (function(){
     h += (bits.length ? ' ' + bits.join(' ') : '') + (d.bookings ? ' Прошедшие видны в карточках клиентов, предстоящие — в расписании.' : '') + '</div>';
     if(d.clashTotal){
       h += '<h4 class="im-h">Время уже занято: ' + imN(d.clashTotal, IM_BK) + '</h4><div class="im-sum">Эти записи не перенесены. Проверьте их и добавьте вручную.</div><ul class="im-list">'
-        + d.clashes.slice(0, 100).map(function(b){ return '<li>' + esc(clFmtDate(b.date)) + ', ' + minLabel(b.start) + '–' + minLabel(b.end) + ', ' + esc((HALLS_BY_ID[b.hallId] || {}).name || '') + ': ' + esc(b.name || 'без имени') + (b.phone ? ', ' + esc(phonePretty(b.phone)) : '') + '</li>'; }).join('') + '</ul>';
+        + d.clashes.slice(0, 100).map(function(b){ return '<li>' + esc(clFmtDate(b.date)) + ', ' + bkTime(b) + ', ' + esc((HALLS_BY_ID[b.hallId] || {}).name || '') + ': ' + esc(b.name || 'без имени') + (b.phone ? ', ' + esc(phonePretty(b.phone)) : '') + '</li>'; }).join('') + '</ul>';
     }
     return h;
   }
