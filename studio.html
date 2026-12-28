@@ -3568,6 +3568,9 @@ input.name + .chip-row{margin-top:14px;}
 .sp-hint{margin-top:12px;font-size:13px;line-height:1.5;color:var(--text-3);}
 .sp-hint:empty{display:none;}
 .sp-warn{color:var(--text);}
+.qa-num{width:200px !important;}
+.qbd-ask{margin:14px 0 10px;padding:14px 0 2px;border:1px solid var(--line);border-width:1px 0;}
+.qbd-ask .sp-l + .chip-row{margin-bottom:14px;}
 .side-panel .sp-foot[hidden]{display:none;}
 .side-panel .sp-foot:not([hidden]){display:block;}
 .side-panel .sp-foot{flex:none;margin:0;padding:20px 32px calc(24px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);}
@@ -4978,6 +4981,8 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
         <button type="button" class="chip-tog" id="qpAllDay">Весь день</button>
       </div>
       <div id="qpBook">
+        <!-- Пакет: фиксированная цена и длительность. Выбран — длительность уже не меняется. -->
+        <div class="sp-f" id="qpPkgRow" hidden><div class="sp-l">Цена</div><div class="chip-row" id="qpPkgs"></div></div>
         <div class="sp-f"><label class="sp-l" for="qbName">Имя клиента</label><input class="name" id="qbName" autocomplete="off"></div>
         <div class="sp-f"><label class="sp-l" for="qbPhone">Телефон</label><input class="name" id="qbPhone" type="tel" autocomplete="off">
           <!-- Что мы знаем про этот номер: заполняется, когда телефон введён целиком -->
@@ -4985,8 +4990,10 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
         <!-- Для чего бронь: от назначения зависят цена, лимит гостей и минимум.
              Без выбора бронь считалась по первому назначению зала. -->
         <div class="sp-f" id="qbPurposeRow" hidden><div class="sp-l">Для чего</div><div class="chip-row" id="qbPurposeChips"></div></div>
-        <div class="sp-f"><label class="sp-l" for="qbPeople">Гостей</label><span class="unitwrap"><input class="num" type="number" min="1" id="qbPeople" value="1"><span class="u">чел</span></span></div>
+        <div class="sp-f"><label class="sp-l" for="qbPeople">Сколько человек</label><span class="unitwrap"><input class="num" type="number" min="1" id="qbPeople" value="1"><span class="u">чел</span></span></div>
         <div class="sp-f" id="qpExRow" hidden><div class="sp-l">Допы <span>· по желанию</span></div><div id="qpEx"></div></div>
+        <!-- Те же вопросы, что площадка задаёт клиенту в приложении -->
+        <div id="qpAsk"></div>
         <div class="sp-f"><label class="sp-l" for="qbComment">Комментарий <span>· по желанию</span></label>
           <textarea class="name" id="qbComment" rows="2" maxlength="300" placeholder="Например, своя аппаратура"></textarea></div>
       </div>
@@ -8540,12 +8547,6 @@ var PF = (function(){
     QB.studioDStep = [15, 30, 60].indexOf(cfg.durationStepMin) >= 0 ? cfg.durationStepMin : null;
     qbRecalcStep();
     QB.minBookingMin = Number.isInteger(cfg.minBookingMin) ? cfg.minBookingMin : 60;
-    var lm = cfg.lastminute || {};
-    QB.lastMinute = {
-      enabled: !!lm.enabled,
-      hours: Number.isInteger(lm.hours) ? lm.hours : 24,
-      pct: Number.isInteger(lm.pct) ? lm.pct : 20,
-    };
   }
 
   // «Сейчас» в таймзоне студии — как studioWallClock() в мини-аппе.
@@ -8786,7 +8787,8 @@ var PF = (function(){
   // Минимум брони для старта в этом слоте: правило цены зала (minMin) или
   // студийный минимум. Зеркало lib/rules.js minDurationFor / index.html minSlotsAt.
   function qbMinSlots(hall, slot){
-    var minMin = QB.minBookingMin;
+    hall = qbPricedHall(hall);   // свой минимум и сетка — у цели, как на сервере
+    var minMin = Number.isInteger(hall.minBookingMin) ? hall.minBookingMin : QB.minBookingMin;
     var rules = Array.isArray(hall.priceRules) ? hall.priceRules : [];
     if(rules.length){
       var dow = qbWeekday(QB.date), sm = slot * QB.slotMin;
@@ -8884,20 +8886,8 @@ var PF = (function(){
     return !!hall && qbSpanFree(hall.id, QB.sel.start, QB.sel.end);
   }
 
-  // Оценка цены — зеркало server lib/rules.js priceFor/applyLastMinute (и
-  // index.html baseRoomPrice/computePrice). Финальную цену всё равно считает
-  // сервер в /admin/bookings — это только чтобы озвучить клиенту по телефону.
-  function qbMinuteRate(hall, rules, dow, minute){
-    for(var i=0;i<rules.length;i++){
-      var r = rules[i];
-      if(Array.isArray(r.dow) && r.dow.length && r.dow.indexOf(dow)===-1) continue;
-      if(minute >= r.from && minute < r.to) return r.rate;
-    }
-    return hall.rate;
-  }
   // Цель по умолчанию — первая включённая: так считает сервер для брони без
-  // явной цели (hallForPurpose). Раньше оценка шла по «цене зала», а её после
-  // 0052 нет — сумма по телефону могла не совпасть с итоговой.
+  // явной цели (hallForPurpose). Отсюда вместимость, минимум и пакеты; сумму считает сервер.
   function qbPricedHall(hall){
     var list = Array.isArray(hall.purposes) ? hall.purposes : [];
     var p = null, k;
@@ -8906,53 +8896,13 @@ var PF = (function(){
     if(!p) p = list[0] || null;
     if(!p) return hall;
     var out = Object.assign({}, hall);
-    if(typeof p.rate === 'number' && isFinite(p.rate)) out.rate = p.rate;
     if(Array.isArray(p.priceRules)) out.priceRules = p.priceRules;
+    if(Array.isArray(p.packages)) out.packages = p.packages;
     if(Number.isInteger(p.capacity)) out.capacity = p.capacity;
+    if(Number.isInteger(p.minBookingMin)) out.minBookingMin = p.minBookingMin;
     out.guestPricing = p.guestPricing || null;
-    out.fullDayDiscountPct = Number.isInteger(p.fullDayDiscountPct) ? p.fullDayDiscountPct : null;
     return out;
   }
-  // extras — допы [{ price, unit, qty, hours? }] (зеркало lib/rules.js extrasCharge).
-  // Личная скидка клиента (QP.pct) — зеркало lib/rules.js bookingPrice: аренда и гости со
-  // скидкой, допы полной ценой; с «горящей» не складывается, берётся та, с которой дешевле.
-  // qbPrice — для стенда, который гоняет эталонные векторы сервера.
-  function qbPrice(hall, start, end, extras){ return qbPriceParts(hall, start, end, extras).price; }
-  // -> { price, pct } — pct: сработавшая личная скидка, 0 — нет.
-  function qbPriceParts(hall, start, end, extras){
-    if(!hall) return { price:0, pct:0 };
-    hall = qbPricedHall(hall);
-    var rules = Array.isArray(hall.priceRules) ? hall.priceRules : [];
-    var base;
-    if(!rules.length){ base = hall.rate * ((end-start)/60); }   // скобки как на сервере: иначе расходится копейка
-    else {
-      var dow = qbWeekday(QB.date), perMin = 0;
-      for(var m=start; m<end; m++) perMin += qbMinuteRate(hall, rules, dow, m);
-      base = perMin/60;
-    }
-    if(!gpRentApplies(hall.guestPricing)) base = 0;
-    var people = parseInt(($('qbPeople') || {}).value, 10) || 1;
-    base += gpCharge(hall.guestPricing, people, (end-start)/60);
-    // «Целый день»: скидка назначения на аренду и гостей при брони от 8 часов (зеркало сервера).
-    // Умножаем и делим всегда, даже на 0%: так делает сервер, иначе на дробных ставках расходится копейка.
-    var day = Number.isInteger(hall.fullDayDiscountPct) && hall.fullDayDiscountPct > 0 && (end-start) >= 480 ? hall.fullDayDiscountPct : 0;
-    base = base*(100-day)/100;
-    var bare = +base.toFixed(2), exSum = 0;
-    (extras || []).forEach(function(e){ exSum += e.price * (e.unit === 'hour' ? Math.min(e.hours || Infinity, (end-start)/60) : 1) * (e.qty || 1); });
-    // Порядок как на сервере (priceFor → applyLastMinute): сначала до копеек, потом
-    // скидка «горящего» окна и снова до копеек — иначе на дробных ставках копейка расходится.
-    base = +(base + exSum).toFixed(2);
-    if(QB.lastMinute.enabled && QB.lastMinute.pct>=1 && QB.lastMinute.pct<=90 && QB.lastMinute.hours>=1){
-      var now = qbWallClock();
-      var dayDiff = Math.round((new Date(QB.date+'T00:00:00') - new Date(now.date+'T00:00:00')) / 86400000);
-      var hoursUntil = dayDiff*24 + (start - now.minutes)/60;
-      if(hoursUntil >= 0 && hoursUntil <= QB.lastMinute.hours) base = base*(100-QB.lastMinute.pct)/100;
-    }
-    base = +base.toFixed(2);
-    var own = QP.pct ? +(+(bare*(100-QP.pct)/100).toFixed(2) + exSum).toFixed(2) : Infinity;
-    return own <= base ? { price:own, pct:QP.pct } : { price:base, pct:0 };
-  }
-
   function qbRenderGrid(){
     qbRenderTop();
     var headEl = $('qbGridHead');
@@ -9091,7 +9041,7 @@ var PF = (function(){
       rows.push(['Телефон', telHtml(b.phone)]);
       if(b.customerTgLink) rows.push(['Telegram', tgBtnHtml(b.customerTgLink)]);
       else if(!b.customerTelegramId && b.source !== 'cabinet') rows.push(['Telegram', 'нет — сообщения о брони ему не приходят, сообщите по телефону']);
-      rows.push(['Гостей', esc(b.people != null ? b.people : '—')]);
+      rows.push(['Сколько человек', esc(b.people != null ? b.people : '—')]);
       if(b.purpose) rows.push(['Цель', esc(purposeLabel(b.purpose))]);
       if(exLine(b)) rows.push(['Допы', esc(exLine(b))]);
       if(mkLine(b)) rows.push(['Гримёрка', mkLine(b)]);
@@ -9122,11 +9072,45 @@ var PF = (function(){
     }
     $('qbDetailBody').innerHTML = rows.map(function(r){
       return '<div class="qbd-row"><span class="qbd-l">'+r[0]+'</span><span class="qbd-v">'+r[1]+'</span></div>';
-    }).join('');
+    }).join('') + '<div id="qbdAsk"></div>';
+    qbRenderDetailAsk(info.kind === 'booking' ? info.data : null, hall);
     qbRenderDetailActions(info);
     $('qbDetailNote').textContent = '';
     $('qbDetailModal').hidden = false;
   }
+  // Обязательные вопросы, на которые при звонке не ответили: ответ записывается сразу по
+  // нажатию. Пока окно открыто, вопрос остаётся на месте — можно поправить.
+  var QBD_ASK = { b:null, list:[], vals:{} };
+  function qbRenderDetailAsk(b, hall){
+    var open = b && b.source === 'cabinet' && b.status === 'confirmed' && b.date >= qbWallClock().date;
+    QBD_ASK = { b:b, vals:{}, list:!open ? [] : (hall.questions || []).filter(function(q){
+      return q.required && (q.id === 'makeup' ? b.makeupRoomNeeded == null : !ansList(b).some(function(x){ return x.id === q.id; }));
+    }) };
+    qbPaintDetailAsk();
+  }
+  function qbPaintDetailAsk(){
+    var a = QBD_ASK;
+    $('qbdAsk').innerHTML = !a.list.length ? '' : '<div class="qbd-ask">' + a.list.map(function(q){
+      return '<div class="sp-l">Уточнить: ' + esc(q.text) + '</div>' + (q.type === 'num' ? askNum(q, a.vals[q.id], 'Число') : askChips(q, a.vals[q.id]));
+    }).join('') + '</div>';
+  }
+  function qbSaveDetailAsk(id, v){
+    var a = QBD_ASK, was = a.vals[id];
+    if(v == null || v === was) return;
+    a.vals[id] = v; qbPaintDetailAsk(); $('qbDetailNote').textContent = '';
+    var one = {}; one[id] = v;
+    api('PUT', '/admin/bookings/' + encodeURIComponent(a.b.id) + '/answers', askBody(a.list, one)).then(function(r){
+      [a.b].concat(lastBookings).forEach(function(x){ if(x.id === a.b.id){ x.makeupRoomNeeded = r.makeupRoomNeeded; x.answers = r.answers; } });
+      renderBookings(lastBookings);
+    }, function(e){
+      a.vals[id] = was;
+      if(a === QBD_ASK){ qbPaintDetailAsk(); flash($('qbDetailNote'), e.message); }
+    });
+  }
+  $('qbDetailBody').addEventListener('click', function(e){
+    var c = e.target.closest('[data-v]'); if(c) qbSaveDetailAsk(c.closest('[data-q]').dataset.q, JSON.parse(c.dataset.v));
+  });
+  $('qbDetailBody').addEventListener('change', function(e){ if(e.target.dataset.q) qbSaveDetailAsk(e.target.dataset.q, askNumVal(e.target)); });
   // Кнопки смены статуса внутри «Детали брони» — те же переходы, что и в
   // списке на дашборде (bkActions), плюс «Перенести», пока бронь ещё
   // предстоит (переносить завершённую/отменённую уже некуда). Кнопки
@@ -9657,7 +9641,6 @@ var PF = (function(){
   function qbShowClient(c){
     var hint = $('qbClientHint'), name = $('qbName');
     hint.textContent = '';
-    qbSetPct(c && c.discountPct);
     if(!c){ qbDropAutoName(); hint.textContent = 'Новый клиент: карточка появится после брони'; return; }
     // Имя НЕ перетираем, если владелец вписал его сам.
     if(c.name && (!name.value.trim() || name.value === qbAutoName)) name.value = qbAutoName = c.name;
@@ -9687,17 +9670,16 @@ var PF = (function(){
     if(qbAutoName && $('qbName').value === qbAutoName) $('qbName').value = '';
     qbAutoName = '';
   }
-  // Личная скидка найденного клиента — сразу в сумме внизу панели.
-  function qbSetPct(v){ QP.pct = v || 0; if(QP.s) qpSum(); }
   function qbLookupClient(){
     var el = $('qbPhone');
-    if(!PF.isValid(el)){ qbSetPct(0); if(qbLookedUpKey) qbDropAutoName(); qbLookedUpKey = ''; $('qbClientHint').textContent = ''; return; }
+    if(QP.s) qpSum();   // личная скидка — по номеру, её учитывает сервер
+    if(!PF.isValid(el)){ if(qbLookedUpKey) qbDropAutoName(); qbLookedUpKey = ''; $('qbClientHint').textContent = ''; return; }
     var key = PF.e164(el);
     if(key === qbLookedUpKey) return;      // тот же номер — второй раз не ищем
     qbLookedUpKey = key;
     var local = CL.list.find(function(c){ return c.phoneKey === key; });
     if(local || CL.list.length) return qbShowClient(local || null);
-    $('qbClientHint').textContent = ''; qbSetPct(0);
+    $('qbClientHint').textContent = '';
     api('GET', '/admin/clients/by-phone/' + encodeURIComponent(key))
       .then(function(c){ if(key === qbLookedUpKey) qbShowClient(c); }).catch(function(){ /* 404 — просто незнакомый номер */ });
   }
@@ -9707,6 +9689,7 @@ var PF = (function(){
     PF.setValue($('qbPhone'), c.phone);
     qbLookedUpKey = PF.e164($('qbPhone'));
     qbShowClient(c);
+    if(QP.s) qpSum();
     if(QP.tried && QP.s) qpCheck();
   }
   CS.attach({ el:$('qbName'), host:$('qbName').parentNode, id:'csName', label:'Клиенты', pick:qbPickClient, find:function(){
@@ -9723,7 +9706,9 @@ var PF = (function(){
   // дата — QB.date (та же, что у сетки). Пока время свободно, выбор виден и на сетке.
   // Закрытое время — не бронь: нет клиента, цены и минимума, шаг — 30 минут (как на
   // сервере), можно сразу все пространства и весь день.
-  var QP = { s:null, tried:false, pct:0, ex:{}, free:null, freeKey:'' };
+  // s.pkg — часы выбранного пакета (null — по часам), ask — ответы { код: значение },
+  // quote — сумма с сервера для выбора quoteKey (null — ещё считается).
+  var QP = { s:null, tried:false, ex:{}, free:null, freeKey:'', ask:{}, quote:null, quoteKey:'' };
   var BLK_REASONS = ['Уборка', 'Подкраска', 'Ремонт', 'Своя съёмка', 'Бронь мимо платформы'];
   function qpHall(){ return QP.s && QP.s.hall !== 'all' ? qbHallById(QP.s.hall) : null; }
   function qpDurText(m){ return (m >= 60 ? Math.floor(m / 60) + ' ч' : '') + (m % 60 ? (m >= 60 ? ' ' : '') + (m % 60) + ' мин' : ''); }
@@ -9732,6 +9717,7 @@ var PF = (function(){
     var s = QP.s, h = qpHall();
     if(s.mode === 'block' || !h) return { a:0, b:1440, step:30, dstep:30, min:30, max:1440 };
     var w = qbDayWindow(QB.date, h), open = w.end > w.start, step = qbHallStep(h);
+    if(s.pkg != null) return { a:open ? w.start * 60 : 0, b:open ? w.end * 60 : 1440, step:step, dstep:30, min:s.pkg * 60, max:s.pkg * 60 };
     return { a:open ? w.start * 60 : 0, b:open ? w.end * 60 : 1440, step:step, dstep:qbHallDurStep(h),
       min:qbMinSlots(h, Math.floor(s.start / QB.slotMin)) * QB.slotMin, max:480 };
   }
@@ -9781,8 +9767,11 @@ var PF = (function(){
   }
   function qpRender(){
     var s = QP.s; if(!s) return;
+    var book = s.mode === 'book', h = qpHall();
+    if(book) qbRenderPurposes();
+    if(!book || !qpPkgs().some(function(x){ return x.hours === s.pkg; })) s.pkg = null;
     qpNorm();
-    var book = s.mode === 'book', h = qpHall(), r = qpRules();
+    var r = qpRules();
     $('qpTitle').textContent = book ? 'Бронь по звонку' : 'Закрыть время';
     $('qpMode').querySelectorAll('button').forEach(function(b){ var on = b.dataset.m === s.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     $('qpBook').hidden = !book; $('qpClose').hidden = book; $('qpAllDay').hidden = book;
@@ -9805,7 +9794,8 @@ var PF = (function(){
       $('qbFormModal').querySelector('[data-stp="' + x[0] + '"][data-d="1"]').disabled = i >= n - 1;
     });
     if(book){
-      qbRenderPurposes();
+      qpRenderPkgs();
+      qpRenderAsk();
       var cap = h ? qbPricedHall(h).capacity : null;
       if(cap){ $('qbPeople').max = cap; if(parseInt($('qbPeople').value, 10) > cap) $('qbPeople').value = cap; }
     } else {
@@ -9835,6 +9825,62 @@ var PF = (function(){
     var h = qpHall();
     return h ? equipDraft.filter(function(e){ return e.id && e.unit !== 'night' && eqReady(e) && (!e.hallIds || !e.hallIds.length || e.hallIds.indexOf(h.id) >= 0); }) : [];
   }
+  // Пакеты цели, которые помещаются в этот день. Цена только за людей — пакетов нет (как на сервере).
+  function qpPkgs(){
+    var h = qpHall(), p = h && qbPricedHall(h), w = h && qbDayWindow(QB.date, h);
+    return p && gpRentApplies(p.guestPricing) ? (p.packages || []).filter(function(x){ return x.hours <= w.end - w.start; }) : [];
+  }
+  function qpRenderPkgs(){
+    var list = qpPkgs(), cur = QP.s.pkg;
+    $('qpPkgRow').hidden = !list.length;
+    $('qpPkgs').innerHTML = [{ hours:null }].concat(list).map(function(x){
+      return '<button type="button" class="chip-tog' + (x.hours === cur ? ' on' : '') + '" data-pkg="' + (x.hours == null ? '' : x.hours) + '" aria-pressed="' + (x.hours === cur) + '">'
+        + (x.hours == null ? 'По часам' : qpDurText(x.hours * 60) + ' за ' + gpMoney(x.price) + ' ' + CUR) + '</button>';
+    }).join('');
+  }
+  $('qpPkgs').addEventListener('click', function(e){
+    var b = e.target.closest('[data-pkg]'); if(!b) return;
+    QP.s.pkg = b.dataset.pkg ? +b.dataset.pkg : null; qpRender();
+  });
+  // Вопросы клиенту: список готовит сервер (hall.questions). Обязательный без ответа —
+  // «Уточнить позже»: он останется в деталях брони, пока на него не ответят.
+  function askChips(q, val, later){
+    var list = q.type === 'yn' ? [['Да', true], ['Нет', false]] : q.options.map(function(o){ return [o, o]; });
+    if(later) list.push(['Уточнить позже', null]);
+    return '<div class="chip-row" data-q="' + esc(q.id) + '">' + list.map(function(o){
+      var on = later ? o[1] === (val == null ? null : val) : val != null && o[1] === val;
+      return '<button type="button" class="chip-tog' + (on ? ' on' : '') + '" data-v="' + esc(JSON.stringify(o[1])) + '" aria-pressed="' + on + '">' + esc(o[0]) + '</button>';
+    }).join('') + '</div>';
+  }
+  function askNum(q, val, ph){
+    return '<input class="name qa-num" type="number" inputmode="numeric" min="0" max="1000" data-q="' + esc(q.id) + '" aria-label="' + esc(q.text) + '" placeholder="' + ph + '" value="' + (val == null ? '' : val) + '">';
+  }
+  function askNumVal(el){ var n = el.value === '' ? null : +el.value; return Number.isInteger(n) && n >= 0 && n <= 1000 ? n : null; }
+  // Гримёрка на сервере — отдельное поле брони, остальные ответы — общим списком.
+  function askBody(list, vals){
+    var out = {};
+    list.forEach(function(q){
+      if(vals[q.id] == null) return;
+      if(q.id === 'makeup') out.makeupRoomNeeded = vals[q.id]; else (out.answers = out.answers || {})[q.id] = vals[q.id];
+    });
+    return out;
+  }
+  function qpAskList(){ var h = qpHall(); return (h && h.questions) || []; }
+  function qpRenderAsk(){
+    $('qpAsk').innerHTML = qpAskList().map(function(q){
+      var v = QP.ask[q.id];
+      return '<div class="sp-f"><div class="sp-l">' + esc(q.text) + (q.required ? '' : ' <span>· по желанию</span>') + '</div>'
+        + (q.type === 'num' ? askNum(q, v, q.required ? 'Уточнить позже' : '') : askChips(q, v, q.required)) + '</div>';
+    }).join('');
+  }
+  $('qpAsk').addEventListener('click', function(e){
+    var b = e.target.closest('[data-v]'); if(!b) return;
+    var id = b.closest('[data-q]').dataset.q, v = JSON.parse(b.dataset.v), i = [].indexOf.call(b.parentNode.children, b);
+    QP.ask[id] = v === QP.ask[id] ? null : v;   // повторный тап снимает ответ
+    qpRenderAsk();
+    [].forEach.call($('qpAsk').querySelectorAll('[data-q]'), function(x){ if(x.dataset.q === id) x.children[i].focus({ preventScroll:true }); });
+  });
+  $('qpAsk').addEventListener('input', function(e){ if(e.target.dataset.q) QP.ask[e.target.dataset.q] = askNumVal(e.target); });
   function qpExCap(e){
     var all = e.stock == null ? (e.maxQty || 1) : e.stock, free = QP.free && QP.free[e.id];
     return free == null ? all : Math.min(all, free);
@@ -9866,13 +9912,36 @@ var PF = (function(){
     EP.refresh();
   }
   EP.wire($('qpEx'), qpExOpts);
+  // Всё, от чего зависит цена: одно тело для расчёта и для самой брони.
+  function qpPriceBody(){
+    var s = QP.s, people = parseInt($('qbPeople').value, 10), ex = qpPicked();
+    return {
+      hallId: s.hall, date: QB.date, start: s.start, end: s.start + s.dur,
+      people: Number.isInteger(people) && people > 0 ? people : 1,
+      purpose: QB.purpose || undefined, packageHours: s.pkg == null ? undefined : s.pkg,
+      extras: ex.length ? ex.map(function(x){ return { id:x.id, qty:x.qty }; }) : undefined,
+      phone: PF.isValid($('qbPhone')) ? PF.e164($('qbPhone')) : undefined,
+    };
+  }
+  // Сумму считает только сервер — той же функцией, что и саму бронь.
+  function qpLoadQuote(){
+    var body = qpPriceBody(), key = JSON.stringify(body);
+    if(QP.quoteKey === key) return;
+    QP.quoteKey = key; QP.quote = null;
+    clearTimeout(QP.quoteT);
+    QP.quoteT = setTimeout(function(){
+      var put = function(q){ if(QP.s && QP.quoteKey === key){ QP.quote = q; qpSum(); } };
+      apiFetch('POST', '/admin/quote', body).then(put, function(){ put({}); });
+    }, 200);
+  }
   // Сводка внизу панели: пространство, день, время и цена (у брони).
   function qpSum(){
-    var s = QP.s, h = qpHall();
+    var s = QP.s, h = qpHall(), book = s.mode === 'book';
+    if(book) qpLoadQuote();
     var d = new Date(QB.date + 'T00:00:00').toLocaleDateString('ru-RU', { day:'numeric', month:'short' }).replace('.', '');
-    var p = s.mode === 'book' ? qbPriceParts(h, s.start, s.start + s.dur, qpPicked()) : null;
+    var q = QP.quote, pct = q && (q.discountPct || q.clientDiscountPct);
     $('qbFormSum').textContent = (h ? h.name : 'Все пространства') + ' · ' + d + ' · ' + minLabel(s.start) + '–' + (s.start + s.dur === 1440 ? '24:00' : minLabel(s.start + s.dur))
-      + (p ? ' · ' + p.price + ' ' + CUR + (p.pct ? ', скидка ' + p.pct + '%' : '') : '');
+      + (!book ? '' : !q ? ' · считаем…' : q.price == null ? '' : ' · ' + gpMoney(q.price) + ' ' + CUR + (pct ? ', скидка ' + pct + '%' : ''));
   }
   // Проверка брони. Ошибки показываем только после нажатия кнопки — и дальше держим в курсе.
   function qpCheck(){
@@ -9907,7 +9976,7 @@ var PF = (function(){
     var f = hallId ? { hall:hallId, start:start, dur:dur } : qpFirstFree();
     QP.s = { mode:mode, hall:f.hall, start:f.start, dur:f.dur };
     QP.tried = false;
-    QP.ex = {}; QP.free = null; QP.freeKey = '';
+    QP.ex = {}; QP.free = null; QP.freeKey = ''; QP.ask = {}; QP.quoteKey = '';
     QB.purpose = null;
     $('blkQuickNote').value = '';
     $('qbFormNote').textContent = ''; $('qbClientHint').textContent = '';
@@ -10002,7 +10071,7 @@ var PF = (function(){
     QP.tried = true;
     var chk = qpCheck();
     if(!chk.ok){ if(chk.el) chk.el.focus(); return; }
-    var fail = function(e){ btn.disabled = false; if(QP.s === s){ btn.textContent = s.mode === 'book' ? 'Создать бронь' : 'Закрыть время'; flash($('qbFormNote'), e.message); if(s.mode === 'book' && qpExtras().length) qpLoadFree(true); } };
+    var fail = function(e){ btn.disabled = false; if(QP.s === s){ btn.textContent = s.mode === 'book' ? 'Создать бронь' : 'Закрыть время'; flash($('qbFormNote'), e.message); if(s.mode === 'book'){ QP.quoteKey = ''; qpSum(); if(qpExtras().length) qpLoadFree(true); } } };
     btn.disabled = true;
     if(s.mode === 'block'){
       btn.textContent = 'Закрываем…';
@@ -10017,16 +10086,12 @@ var PF = (function(){
         return loadBlocks().then(qbSyncGrid);
       }, fail);
     }
-    var people = parseInt($('qbPeople').value, 10);
-    if(!Number.isInteger(people) || people < 1) people = 1;
     btn.textContent = 'Бронируем…';
-    api('POST', '/admin/bookings', {
-      hallId: s.hall, date: QB.date, start: s.start, end: s.start + s.dur,
-      people: people, name: $('qbName').value.trim(), phone: PF.e164($('qbPhone')),
-      purpose: QB.purpose || undefined,
-      extras: qpPicked().length ? qpPicked().map(function(x){ return { id:x.id, qty:x.qty }; }) : undefined,
-      comment: $('qbComment').value.trim() || undefined,
-    }).then(function(){
+    api('POST', '/admin/bookings', Object.assign(qpPriceBody(), askBody(qpAskList(), QP.ask), {
+      name: $('qbName').value.trim(), comment: $('qbComment').value.trim() || undefined,
+      // Сумма, которую владелец видел и назвал клиенту: разошлась — сервер вернёт новую.
+      expectedPriceMinor: QP.quote && QP.quote.priceMinor != null ? QP.quote.priceMinor : undefined,
+    })).then(function(){
       QB.purpose = null;
       qbCloseForm();
       pmToast('Бронь добавлена');
@@ -16223,8 +16288,9 @@ var PF = (function(){
     var c = h.clientQuestions || {};
     SP.qbusy = true; SP.err = ''; spState();
     api('PUT', '/admin/halls/' + encodeURIComponent(id) + '/questions',
-      { ask:c.ask || {}, own:(c.own || []).filter(function(q){ return q.text.trim(); }) }).then(function(){
+      { ask:c.ask || {}, own:(c.own || []).filter(function(q){ return q.text.trim(); }) }).then(function(r){
       SP.qbusy = false;
+      var live = qbHallById(id); if(live && r && r.questions) live.questions = r.questions;   // форма брони по звонку
       if(SP.qagain){ SP.qagain = false; spAskSave(); return; }
       spRefresh();
     }, function(e){
