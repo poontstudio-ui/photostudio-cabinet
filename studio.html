@@ -1267,6 +1267,8 @@ var EP = (function(){
   .ph-thumb{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
   .ph-thumb.lifted{z-index:3;box-shadow:0 10px 24px rgba(17,19,24,.35);outline:2px solid var(--accent);transition:none;}
   .ph-thumb.target{outline:2px solid var(--accent);outline-offset:1px;}
+  .ph-thumb.ph-wait img{opacity:.45;}
+  .ph-held{position:absolute;left:6px;bottom:6px;background:rgba(17,19,24,.86);color:#fff;font-size:10px;font-weight:600;padding:2px 6px;border-radius:4px;pointer-events:none;}
   .ph-cover{position:absolute;left:6px;bottom:6px;background:rgba(17,19,24,.72);color:#fff;font-size:10px;font-weight:600;padding:2px 6px;border-radius:4px;pointer-events:none;}
   .ph-del{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;border:none;background:rgba(17,19,24,.72);color:#fff;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;}
   .ph-del:hover,.ph-del:focus-visible{background:var(--red);}
@@ -2323,6 +2325,8 @@ var EP = (function(){
     padding:14px 40px;background:var(--surface);
     box-shadow:0 -4px 16px rgba(20,22,28,.10);}
   .sv-bar[hidden]{display:none;}
+  .bw-bar{z-index:36;} .bw-bar .bw-in{color:var(--text-3,var(--text-2));} .bw-bar .btn{flex:none;}
+  .bw-on #svBar{display:none;}
   .sv-bar-text{flex:1 1 auto;min-width:0;font-size:var(--fs-sm);color:var(--text-2);}
   .sv-bar-btn{flex:none;padding:14px 32px;font-size:var(--fs-lg);}
   @keyframes sv-bar-up{from{transform:translateY(100%);}to{transform:translateY(0);}}
@@ -4813,6 +4817,12 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
      появляется, как только хоть где-то есть несохранённая правка, и не
      привязана к активной вкладке (см. SV.* в JS): переключились на другую
      папку с незакрытой правкой — кнопка не потерялась. -->
+<!-- В тексте мат: какое слово и что с ним делать. Правка остаётся в поле. -->
+<div class="sv-bar bw-bar" id="bwBar" role="alert" hidden>
+  <span class="sv-bar-text" id="bwText"></span>
+  <button class="btn" id="bwOk" type="button">Это не мат</button>
+</div>
+
 <div class="sv-bar" id="svBar" hidden>
   <span class="sv-bar-text" id="svBarText">Есть несохранённые изменения</span>
   <button class="btn ghost sv-bar-revert" id="svBarRevert" type="button" hidden>Отменить</button>
@@ -5735,12 +5745,37 @@ var PF = (function(){
           // Бронь изменилась, пока экран её показывал (перенесли, отменили, подтвердили
           // с другого устройства) — перечитываем, чтобы следующее действие шло по свежей.
           if(r.status === 409 && d && d.stale) setTimeout(function(){ load().then(qbSyncGrid).catch(function(){}); }, 0);
+          if(d && d.badWords) bwShow(method + path, d.badWords);
           var e = new Error((d && d.error) || ('Ошибка ' + r.status)); e.status = r.status; throw e;
         }
+        if(method !== 'GET' && BW.key === method + path) bwHide();
         return d;
       });
     });
   }
+  // ---------- мат в тексте: сервер назвал слова, сохранение не прошло ----------
+  // Плашка уходит сама, как только то же самое сохранилось без этих слов.
+  var BW = { key:null, words:[] };
+  function bwHide(){ BW.key = null; BW.words = []; $('bwBar').hidden = true; document.body.classList.remove('bw-on'); }
+  function bwShow(key, words){
+    BW.key = key; BW.words = words;
+    var no = words.some(function(w){ return w.refused; });
+    $('bwText').innerHTML = words.map(function(w){
+        return 'Уберите слово <b>«' + esc(w.word) + '»</b>' + (w.text && w.text !== w.word ? '<span class="bw-in">: ' + esc(w.text) + '</span>' : ''); }).join('<br>') +
+      '<br>' + (no ? 'Мы уже посмотрели: это слово показывать нельзя. ' : '') + 'Остальной текст на месте, сохранится сам, когда слова не будет.';
+    $('bwOk').hidden = no; $('bwOk').disabled = false;
+    $('bwBar').hidden = false; document.body.classList.add('bw-on');
+  }
+  $('bwOk').addEventListener('click', function(){
+    var b = this; b.disabled = true;
+    api('POST', '/admin/not-profanity', { words:BW.words }).then(function(){
+      bwHide();
+      // Сохраняем заново всё, что из-за слова не ушло.
+      if(PS.err) paperSaveNow();
+      if(SP.err && spH()){ SP.err = ''; SP.qh = SP.qh || spH().id; spSaveNow(); spAskSave(); }
+      Object.keys(SV.dirty).forEach(function(k){ if(SV.dirty[k]) paperSvSchedule(k, 50, true); });
+    }).catch(function(e){ b.disabled = false; $('bwText').textContent = e.message; });
+  });
   function flash(el, msg, ok){ el.textContent = msg; el.style.color = ok ? 'var(--amber)' : 'var(--red)'; if(ok) setTimeout(function(){ el.textContent=''; }, 2500); }
   // Валюта студии: приходит в /config. До этого «BYN» было зашито в разметку
   // в 18 местах, и студия в другой валюте показывала бы чужие подписи.
@@ -5934,6 +5969,7 @@ var PF = (function(){
       typeProps:h.typeProps ? Object.assign({}, h.typeProps) : null,
       styles:Array.isArray(h.styles)?h.styles.slice():[],
       photos:Array.isArray(h.photos)?h.photos.slice():[],
+      photosHeld:Array.isArray(h.photosHeld)?h.photosHeld.slice():[],   // ждут модератора, клиентам не видны
       // Визард (0043) — новые поля зала. title/hours/address/... пустое =
       // «как у студии»/«не задано»; wifi* сюда тоже входит (белый список
       // черновика — не про публичность, доступ к wifi контролирует бэкенд).
@@ -7317,10 +7353,13 @@ var PF = (function(){
     // без отдельного «сделать обложкой», сама позиция это и значит.
     var photos = h.photos || [], st = PH_UP[h.id] || {}, left = PHOTO_MAX - photos.length;
     var need = PHOTOS_MIN - photos.length;
+    var held = h.photosHeld || [], anyHeld = photos.some(function(u){ return held.indexOf(u) >= 0; });
+    var cover = photos.findIndex(function(u){ return held.indexOf(u) < 0; });
     var thumbs = photos.map(function(u, pi){
-      return '<div class="ph-thumb" draggable="true" data-pi="'+pi+'">' +
+      var hold = held.indexOf(u) >= 0;
+      return '<div class="ph-thumb' + (hold ? ' ph-wait' : '') + '" draggable="true" data-pi="'+pi+'">' +
         '<img src="'+esc(photoUrl(u, 400))+'" alt="" decoding="sync">' +
-        (pi === 0 ? '<span class="ph-cover">обложка</span>' : '') +
+        (hold ? '<span class="ph-held">проверяем</span>' : pi === cover ? '<span class="ph-cover">обложка</span>' : '') +
         '<button class="ph-del" data-url="'+esc(u)+'" type="button" aria-label="Удалить фото">×</button></div>';
     }).join('');
     var zone;
@@ -7338,6 +7377,7 @@ var PF = (function(){
     }
     box.innerHTML = (photos.length ? '<div class="ph-grid">' + thumbs + '</div>' : '') + zone +
       (photos.length > 1 ? '<div class="ph-hint"><span class="ph-t-drag">Перетащите фото, чтобы поменять порядок.</span><span class="ph-t-touch">Удерживайте фото и перетащите, чтобы поменять порядок.</span> Первое — обложка.</div>' : '') +
+      (anyHeld ? '<div class="ph-hint">Фото с пометкой «проверяем» пока видите только вы. Остальное работает как обычно.</div>' : '') +
       (st.msg ? '<div class="ph-msg ' + st.kind + '" role="alert">' + esc(st.msg) + '</div>' : '');
 
     box.querySelectorAll('.ph-del').forEach(function(b){
@@ -7454,12 +7494,32 @@ var PF = (function(){
     });
   });
 
+  function phApply(h, r, photos){
+    h.photos = Array.isArray(r.photos) ? r.photos : photos;
+    h.photosHeld = r.photosHeld || [];
+    if(HALLS_BY_ID[h.id]){ HALLS_BY_ID[h.id].photos = h.photos; HALLS_BY_ID[h.id].photosHeld = h.photosHeld; }
+  }
+  // Новые фото клиенты видят сразу, а сервер смотрит их следом: один раз переспрашиваем,
+  // не осталось ли какое-то ждать решения.
+  function phRecheck(id){
+    setTimeout(function(){
+      var asked = pmIdx(id) >= 0 && JSON.stringify(hallsDraft[pmIdx(id)].photos);
+      api('GET', '/admin/overview').then(function(ov){
+        var i = pmIdx(id), n = (ov.halls || []).filter(function(x){ return x.id === id; })[0];
+        if(i < 0 || !n || JSON.stringify(hallsDraft[i].photos) !== asked) return;
+        if(JSON.stringify(n.photosHeld || []) === JSON.stringify(hallsDraft[i].photosHeld || [])) return;
+        phApply(hallsDraft[i], n, hallsDraft[i].photos); renderHallPhotos(i);
+      }).catch(function(){});
+    }, 12000);
+  }
   function saveHallPhotos(i, photos){
     var h = hallsDraft[i];
     return api('PUT', '/admin/halls/' + encodeURIComponent(h.id) + '/photos', photos)
-      .then(function(r){ h.photos = Array.isArray(r.photos) ? r.photos : photos;
-        if(HALLS_BY_ID[h.id]) HALLS_BY_ID[h.id].photos = h.photos;
-        renderHallPhotos(i); return true; })
+      .then(function(r){
+        var added = photos.some(function(u){ return (h.photos || []).indexOf(u) < 0; });
+        phApply(h, r, photos); renderHallPhotos(i);
+        if(added && ONB.status === 'published') phRecheck(h.id);
+        return true; })
       .catch(function(e){ phSay(h.id, 'err', 'Не сохранилось: ' + e.message); renderHallPhotos(i); return false; });
   }
 
@@ -11505,7 +11565,7 @@ var PF = (function(){
     if(DICT_CACHE[kind]) return Promise.resolve(DICT_CACHE[kind]);
     // no-cache: сервер разрешает хранить справочник полчаса, и только что вписанный владельцем
     // тип после перезагрузки показывался кодом («repetitsionnaya-tochka») вместо названия.
-    return fetch(API_BASE + '/api/dictionaries?kind=' + kind, { cache:'no-cache' }).then(function(r){ return r.json(); })
+    return fetch(API_BASE + '/api/dictionaries?kind=' + kind + '&studio=' + encodeURIComponent(STUDIO_ID), { cache:'no-cache' }).then(function(r){ return r.json(); })
       .then(function(rows){ DICT_CACHE[kind] = Array.isArray(rows) ? rows : []; return DICT_CACHE[kind]; })
       .catch(function(){ return []; });
   }
@@ -12343,10 +12403,11 @@ var PF = (function(){
   $('wzClose').addEventListener('click', wzClose);
 
   function hallPreviewHtml(h){
-    var r = hallReadiness(h), rate = hallMinRate(h), photo = (h.photos || [])[0];
+    var seen = (h.photos || []).filter(function(u){ return (h.photosHeld || []).indexOf(u) < 0; });
+    var r = hallReadiness(h), rate = hallMinRate(h), photo = seen[0];
     var addr = h.lat != null ? [h.city, h.address] : [profileDraft.city, profileDraft.address];
     var am = hallAmenityLabels(h).slice(0, 4);
-    return '<div class="pv-photo">' + (photo ? '<img src="' + esc(photoUrl(photo, 800)) + '" alt="" decoding="sync">' + '<span class="pv-cnt">' + (h.photos.length) + ' фото</span>' : '<span>Нет фото</span>') + '</div>' +
+    return '<div class="pv-photo">' + (photo ? '<img src="' + esc(photoUrl(photo, 800)) + '" alt="" decoding="sync">' + '<span class="pv-cnt">' + (seen.length) + ' фото</span>' : '<span>Нет фото</span>') + '</div>' +
       '<div class="pv-body"><div class="pv-name">' + esc(h.title || h.name || 'Без названия') + '</div>' +
       '<div class="pv-meta">' + esc([hallTypeLabel(h.hallType), h.capacity ? 'до ' + h.capacity + ' чел.' : '', h.areaM2 ? h.areaM2 + ' м²' : ''].filter(Boolean).join(' · ')) + '</div>' +
       '<div class="pv-meta">' + esc(addr.filter(Boolean).join(', ')) + '</div>' +

@@ -264,6 +264,14 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
 .bar .grow{flex:1 1 200px;}
 #userBar{position:sticky;bottom:0;z-index:5;margin-top:20px;padding:14px 0;background:var(--p-page);border-top:1px solid var(--line);}
 
+/* ---------- правки ---------- */
+.ed{display:flex;gap:20px;padding:20px 0;border-top:1px solid var(--line);} .ed:last-child{border-bottom:1px solid var(--line);}
+.ed-t{min-width:0;flex:1;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere;} .ed .rowbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;justify-content:flex-start;}
+.ed-ph{position:relative;flex:none;width:200px;aspect-ratio:4/3;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--surface-2);cursor:pointer;}
+.ed-ph img{width:100%;height:100%;object-fit:cover;display:block;filter:blur(18px);} .ed-ph.on img{filter:none;object-fit:contain;}
+.ed-ph span{position:absolute;inset:auto 8px 8px;padding:4px 8px;border-radius:6px;background:rgba(17,19,24,.72);color:#fff;font-size:12px;} .ed-ph.on span{display:none;}
+@media (max-width:560px){ .ed{flex-direction:column;} .ed-ph{width:100%;} }
+
 /* ---------- карточка проверки ---------- */
 .rv-warn{margin:0 0 28px;padding:14px 16px;border:1px solid color-mix(in oklch, var(--red) 40%, transparent);border-radius:10px;background:var(--red-bg);}
 .rv-warn ul{margin:6px 0 0;padding-left:18px;}
@@ -401,6 +409,7 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
     <nav class="nav" id="nav">
       <a class="nav-item" href="#overview">Сводка</a>
       <a class="nav-item" href="#studios">Площадки<span class="nav-n" id="navReview" hidden></span></a>
+      <a class="nav-item" href="#edits">Правки<span class="nav-n" id="navEdits" hidden></span></a>
       <a class="nav-item" href="#users">Пользователи</a>
       <a class="nav-item" href="#referrals">Приглашения</a>
       <a class="nav-item" href="#broadcasts">Рассылки</a>
@@ -455,6 +464,15 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
           <tbody></tbody>
         </table></div>
         <div class="pager" id="studioPager"></div>
+      </section>
+
+      <section data-sec="edits" hidden>
+        <div class="sec-head"><div>
+          <h1>Правки</h1>
+          <p>Что изменили на опубликованных площадках. Клиенты не видят только подозрительные фото, остальное уже на странице.</p>
+        </div></div>
+        <div class="muted" id="edNote" role="status" hidden></div>
+        <div id="edList"></div>
       </section>
 
       <section data-sec="review" hidden>
@@ -599,7 +617,7 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
   function money(minor, cur){ return (Number(minor)/100).toLocaleString('ru-RU') + ' ' + cur; }
 
   // ---------- Разделы: адрес #studios и т. п. — работают «назад» и обновление страницы ----------
-  var SECS = ['overview','studios','review','users','referrals','broadcasts','features'];
+  var SECS = ['overview','studios','edits','review','users','referrals','broadcasts','features'];
   function showSec(){
     var parts = location.hash.slice(1).split('/'), cur = parts[0];     // #review/<id площадки>
     if(cur === 'review' && !parts[1]) cur = 'studios';
@@ -612,6 +630,7 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
     });
     setNav(false);
     window.scrollTo(0, 0);
+    if(cur === 'edits') loadEdits();
     if(cur === 'review') openReview(decodeURIComponent(parts[1])); else RV.id = null;
   }
   function setNav(open){
@@ -638,9 +657,9 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
     });
   }
 
-  // Сколько заявок ждут решения — видно из любого раздела.
-  function navReview(n){
-    var b = $('navReview');
+  // Сколько ждёт решения — видно из любого раздела.
+  function navCount(id, n){
+    var b = $(id);
     b.hidden = !n; b.textContent = n || '';
     b.setAttribute('aria-label', n ? 'ждут проверки: ' + n : ''); b.title = n ? 'Ждут проверки: ' + n : '';
   }
@@ -648,10 +667,45 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
   document.addEventListener('visibilitychange', function(){
     if(document.hidden || $('app').hidden) return;
     api('GET', '/api/platform/overview').then(renderOverview).catch(function(){});
+    if(location.hash === '#edits') loadEdits();
+  });
+
+  // ---------- Правки опубликованных площадок: решение одной кнопкой ----------
+  var ED_BTN = { photo:['Показать клиентам', 'Убрать'], word:['Это не мат', 'Попросить убрать'], name:['Посмотрел'], address:['Посмотрел'] };
+  function edWhat(e){
+    if(e.kind === 'photo') return '<b>Подозрительное фото' + (e.note ? ': ' + esc(e.note) : '') + '</b>';
+    if(e.kind === 'word') return '<b>Владелец считает, что «' + esc(e.value) + '» не мат</b><div class="rv-text">' + esc(e.note || '') + '</div>';
+    return '<b>' + (e.kind === 'name' ? 'Новое название' : 'Новый адрес') + '</b><div>' + esc(e.value) + '</div><div class="muted">Было: ' + esc(e.note || 'не указано') + '</div>';
+  }
+  function edNote(t, isErr){ var n = $('edNote'); n.hidden = !t; n.className = isErr ? 'err' : 'muted'; n.textContent = t || ''; }
+  function loadEdits(){
+    return api('GET', '/api/platform/edits').then(function(r){
+      navCount('navEdits', r.edits.length);
+      $('edList').innerHTML = r.edits.length ? r.edits.map(function(e){
+        var b = ED_BTN[e.kind];
+        return '<div class="ed" data-id="' + esc(e.id) + '">' +
+          (e.kind === 'photo' ? '<button class="ed-ph" type="button" aria-label="Показать или скрыть фото" aria-pressed="false">' +
+            (/^https:\/\//i.test(e.value) ? '<img loading="lazy" src="' + esc(photoUrl(e.value, 480)) + '" alt="">' : '') + '<span>Нажмите, чтобы посмотреть</span></button>' : '') +
+          '<div class="ed-t"><div class="muted"><a class="name" href="' + reviewHref(e.studioId) + '">' + esc(e.studioName) + '</a>' +
+            [e.city, e.hallName].filter(Boolean).map(function(x){ return ' · ' + esc(x); }).join('') + ' · ' + esc(waitText(e.createdAt)) + '</div>' + edWhat(e) +
+          '<div class="rowbtns"><button class="btn small go" type="button" data-ok="1">' + b[0] + '</button>' +
+            (b[1] ? '<button class="btn small stop" type="button" data-ok="0">' + b[1] + '</button>' : '') + '</div></div></div>';
+      }).join('') : '<p class="muted">Смотреть нечего.</p>';
+    }).catch(function(e){ edNote(e.message, true); });
+  }
+  $('edList').addEventListener('click', function(e){
+    var ph = e.target.closest('.ed-ph'), b = e.target.closest('[data-ok]');
+    if(ph) ph.setAttribute('aria-pressed', String(ph.classList.toggle('on')));
+    if(!b) return;
+    var row = b.closest('.ed'), ok = b.dataset.ok === '1';
+    row.querySelectorAll('[data-ok]').forEach(function(x){ x.disabled = true; });
+    api('POST', '/api/platform/edits/' + encodeURIComponent(row.dataset.id), { approve:ok })
+      .then(function(){ edNote(ok ? 'Готово.' : 'Готово, владельцу написали.'); return loadEdits(); })
+      .catch(function(err){ return loadEdits().then(function(){ edNote(err.message, true); }); });
   });
 
   function renderOverview(ov){
-    navReview(ov.awaitingReview || 0);
+    navCount('navReview', ov.awaitingReview || 0); navCount('navEdits', ov.openEdits || 0);
     var s = ov.studios || {}, b = ov.bookings || {};
     var tiles = [
       { v: (s.published||0), l: 'Опубликовано' },
@@ -782,6 +836,9 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
   }
   // Ссылки задаёт владелец площадки: открываем только https.
   function extLink(u, t){ return /^https:\/\//i.test(u || '') ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(t) + '</a>' : ''; }
+  function kvTexts(list){            // свободные тексты владельца: [{label, text}]
+    return (list || []).map(function(t){ return [t.label, '<span class="rv-text">' + esc(t.text) + '</span>']; });
+  }
   function kv(rows){                 // [подпись, готовый html]
     return '<dl class="rv-kv">' + rows.filter(Boolean).map(function(r){
       return '<dt>' + esc(r[0]) + '</dt><dd>' + (r[1] || '<span class="err">не указано</span>') + '</dd>';
@@ -832,7 +889,7 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
         ['Адрес', s.address ? esc(s.address) + (hasPoint ? '<br>' + extLink('https://yandex.ru/maps/?pt=' + encodeURIComponent(ll) + '&z=17&l=map', 'Метка на карте ↗') : '') : ''],
         ['Телефон', s.phones.map(function(p){ return '<a href="tel:' + esc(p) + '">' + esc(p) + '</a>'; }).join('<br>')],
         ['Часы работы', esc(s.hours)]
-      ].concat(d.team.map(function(m){
+      ].concat(kvTexts(s.texts), d.team.map(function(m){
         return [m.role === 'owner' ? 'Владелец' : 'Администратор', esc(m.name || (m.username ? '@' + m.username : 'без имени')) +
           (m.phone ? '<br><a href="tel:' + esc(m.phone) + '">' + esc(m.phone) + '</a>' : '') +
           (m.username ? '<br>' + extLink('https://t.me/' + encodeURIComponent(m.username), '@' + m.username) : '') +
@@ -853,7 +910,7 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
           h.address ? ['Свой адрес', esc(h.address)] : null,
           h.hours ? ['Свои часы', esc(h.hours)] : null,
           h.video || h.tour3d ? ['Видео и тур', [extLink(h.video, 'Видео ↗'), extLink(h.tour3d, '3D-тур ↗')].filter(Boolean).join(' · ') || '<span class="muted">ссылка не открывается</span>'] : null
-        ]);
+        ].concat(kvTexts(h.texts)));
     }).join('');
     $('rvBody').innerHTML = html;
     $('rvBar').hidden = !waiting;
