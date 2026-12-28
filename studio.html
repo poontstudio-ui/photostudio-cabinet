@@ -1453,10 +1453,12 @@ var EP = (function(){
   .ph-thumb.lifted{z-index:3;box-shadow:0 10px 24px rgba(17,19,24,.35);outline:2px solid var(--accent);transition:none;}
   .ph-thumb.target{outline:2px solid var(--accent);outline-offset:1px;}
   .ph-thumb.ph-wait img{opacity:.45;}
+  .ph-rej{cursor:default;}
+  .ph-rej .ph-held{background:#B3261E;}
   .ph-held{position:absolute;left:6px;bottom:6px;background:rgba(17,19,24,.86);color:#fff;font-size:10px;font-weight:600;padding:2px 6px;border-radius:4px;pointer-events:none;}
   .ph-cover{position:absolute;left:6px;bottom:6px;background:rgba(17,19,24,.72);color:#fff;font-size:10px;font-weight:600;padding:2px 6px;border-radius:4px;pointer-events:none;}
-  .ph-del{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;border:none;background:rgba(17,19,24,.72);color:#fff;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;}
-  .ph-del:hover,.ph-del:focus-visible{background:var(--red);}
+  .ph-del,.ph-rej-del{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;border:none;background:rgba(17,19,24,.72);color:#fff;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;}
+  .ph-del:hover,.ph-del:focus-visible,.ph-rej-del:hover,.ph-rej-del:focus-visible{background:var(--red);}
   .ph-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;text-align:center;font:inherit;color:var(--text-2);
     background:transparent;border:1.5px dashed var(--line-strong);border-radius:var(--r-md);padding:28px 16px;cursor:pointer;transition:border-color .12s,background .12s;}
   .ph-drop.compact{padding:16px;}
@@ -6235,6 +6237,7 @@ var PF = (function(){
       styles:Array.isArray(h.styles)?h.styles.slice():[],
       photos:Array.isArray(h.photos)?h.photos.slice():[],
       photosHeld:Array.isArray(h.photosHeld)?h.photosHeld.slice():[],   // ждут модератора, клиентам не видны
+      photosRejected:Array.isArray(h.photosRejected)?h.photosRejected.slice():[],   // [{url,note}] модератор убрал, владелец ещё не закрыл
       // Визард (0043) — новые поля зала. title/hours/address/... пустое =
       // «как у студии»/«не задано»; wifi* сюда тоже входит (белый список
       // черновика — не про публичность, доступ к wifi контролирует бэкенд).
@@ -7627,6 +7630,7 @@ var PF = (function(){
     var photos = h.photos || [], st = PH_UP[h.id] || {}, left = PHOTO_MAX - photos.length;
     var need = PHOTOS_MIN - photos.length;
     var held = h.photosHeld || [], anyHeld = photos.some(function(u){ return held.indexOf(u) >= 0; });
+    var rejected = h.photosRejected || [];
     var cover = photos.findIndex(function(u){ return held.indexOf(u) < 0; });
     var thumbs = photos.map(function(u, pi){
       var hold = held.indexOf(u) >= 0;
@@ -7634,7 +7638,11 @@ var PF = (function(){
         '<img src="'+esc(photoUrl(u, 400))+'" alt="" decoding="sync">' +
         (hold ? '<span class="ph-held">проверяем</span>' : pi === cover ? '<span class="ph-cover">обложка</span>' : '') +
         '<button class="ph-del" data-url="'+esc(u)+'" type="button" aria-label="Удалить фото">×</button></div>';
+    }).join('') + rejected.map(function(x){
+      return '<div class="ph-thumb ph-wait ph-rej"><img src="'+esc(photoUrl(x.url, 400))+'" alt="" decoding="sync"><span class="ph-held">отклонено</span>' +
+        '<button class="ph-rej-del" data-url="'+esc(x.url)+'" type="button" aria-label="Убрать отклонённое фото">×</button></div>';
     }).join('');
+    var why = rejected.map(function(x){ return x.note; }).filter(function(n, k, a){ return n && a.indexOf(n) === k; }).join(', ');
     var zone;
     if(st.busy){
       zone = '<div class="ph-drop busy" role="status"><b>Загружаем ' + st.done + ' из ' + st.total + '…</b>' +
@@ -7648,15 +7656,26 @@ var PF = (function(){
         '<span class="ph-sub"><span class="ph-t-drag">или нажмите, чтобы выбрать · </span>JPG, PNG или WebP · ' +
           (need > 0 ? 'нужно ещё ' + need : 'можно ещё ' + left) + '</span></button>';
     }
-    box.innerHTML = (photos.length ? '<div class="ph-grid">' + thumbs + '</div>' : '') + zone +
+    box.innerHTML = (thumbs ? '<div class="ph-grid">' + thumbs + '</div>' : '') + zone +
       (photos.length > 1 ? '<div class="ph-hint"><span class="ph-t-drag">Перетащите фото, чтобы поменять порядок.</span><span class="ph-t-touch">Удерживайте фото и перетащите, чтобы поменять порядок.</span> Первое — обложка.</div>' : '') +
       (anyHeld ? '<div class="ph-hint">Фото с пометкой «проверяем» пока видите только вы. Остальное работает как обычно.</div>' : '') +
+      (rejected.length ? '<div class="ph-hint">' + (rejected.length > 1 ? 'Отклонённые фото клиенты не видят' : 'Отклонённое фото клиенты не видят') + (why ? '. Причина: ' + esc(why) : '') + '. Нажмите ×, чтобы убрать, и добавьте другое.</div>' : '') +
       (st.msg ? '<div class="ph-msg ' + st.kind + '" role="alert">' + esc(st.msg) + '</div>' : '');
 
     box.querySelectorAll('.ph-del').forEach(function(b){
       b.addEventListener('click', function(){
         delete PH_UP[h.id];
         saveHallPhotos(i, (h.photos||[]).filter(function(u){ return u !== b.dataset.url; }));
+      });
+    });
+    box.querySelectorAll('.ph-rej-del').forEach(function(b){
+      b.addEventListener('click', function(){
+        api('POST', '/admin/halls/' + encodeURIComponent(h.id) + '/photos/dismiss', { url:b.dataset.url }).then(function(){
+          var k = pmIdx(h.id); if(k < 0) return;
+          var cur = hallsDraft[k];
+          phApply(cur, { photosHeld:cur.photosHeld, photosRejected:(cur.photosRejected || []).filter(function(x){ return x.url !== b.dataset.url; }) }, cur.photos);
+          renderHallPhotos(k);
+        }).catch(function(e){ phSay(h.id, 'err', 'Не получилось убрать: ' + e.message); renderHallPhotos(i); });
       });
     });
     var drop = box.querySelector('button.ph-drop');
@@ -7692,10 +7711,10 @@ var PF = (function(){
       lp.el.style.visibility = 'hidden';
       var hit = document.elementFromPoint(x, y);
       lp.el.style.visibility = '';
-      var t = hit && hit.closest ? hit.closest('.ph-thumb') : null;
+      var t = hit && hit.closest ? hit.closest('.ph-thumb:not(.ph-rej)') : null;
       return t && box.contains(t) && t !== lp.el ? t : null;
     };
-    box.querySelectorAll('.ph-thumb').forEach(function(el){
+    box.querySelectorAll('.ph-thumb:not(.ph-rej)').forEach(function(el){
       el.addEventListener('touchstart', function(e){
         if(e.touches.length !== 1 || e.target.closest('.ph-del')) return;
         var t = e.touches[0];
@@ -7742,7 +7761,7 @@ var PF = (function(){
     box.addEventListener('touchcancel', box._phTouch.cancel);
     // Компьютер: порядок — перетаскиванием превью между собой.
     var dragFrom = null;
-    box.querySelectorAll('.ph-thumb').forEach(function(el){
+    box.querySelectorAll('.ph-thumb:not(.ph-rej)').forEach(function(el){
       el.addEventListener('dragstart', function(e){ dragFrom = +el.dataset.pi; el.classList.add('dragging'); try{ e.dataTransfer.setData('text/x-ph', el.dataset.pi); e.dataTransfer.effectAllowed = 'move'; }catch(_){} });
       el.addEventListener('dragend', function(){ dragFrom = null; el.classList.remove('dragging'); box.querySelectorAll('.ph-thumb.target').forEach(function(x){ x.classList.remove('target'); }); });
       el.addEventListener('dragover', function(e){ if(dragFrom == null) return; e.preventDefault(); el.classList.toggle('target', +el.dataset.pi !== dragFrom); });
@@ -7770,21 +7789,31 @@ var PF = (function(){
   function phApply(h, r, photos){
     h.photos = Array.isArray(r.photos) ? r.photos : photos;
     h.photosHeld = r.photosHeld || [];
-    if(HALLS_BY_ID[h.id]){ HALLS_BY_ID[h.id].photos = h.photos; HALLS_BY_ID[h.id].photosHeld = h.photosHeld; }
+    h.photosRejected = r.photosRejected || [];
+    if(HALLS_BY_ID[h.id]){ HALLS_BY_ID[h.id].photos = h.photos; HALLS_BY_ID[h.id].photosHeld = h.photosHeld; HALLS_BY_ID[h.id].photosRejected = h.photosRejected; }
   }
-  // Новые фото клиенты видят сразу, а сервер смотрит их следом: один раз переспрашиваем,
-  // не осталось ли какое-то ждать решения.
-  function phRecheck(id){
-    setTimeout(function(){
-      var asked = pmIdx(id) >= 0 && JSON.stringify(hallsDraft[pmIdx(id)].photos);
-      api('GET', '/admin/overview').then(function(ov){
-        var i = pmIdx(id), n = (ov.halls || []).filter(function(x){ return x.id === id; })[0];
-        if(i < 0 || !n || JSON.stringify(hallsDraft[i].photos) !== asked) return;
-        if(JSON.stringify(n.photosHeld || []) === JSON.stringify(hallsDraft[i].photosHeld || [])) return;
+  // Новые фото клиенты видят сразу, а сервер смотрит их следом: переспрашиваем, не осталось ли
+  // какое-то ждать решения. Пока ждёт, раз в минуту и при возврате на вкладку узнаём решение.
+  function phRecheck(id){ setTimeout(phSync, 12000, id); }
+  var PH_SYNC = false;
+  function phSync(id){
+    if(PH_SYNC) return;
+    var was = hallsDraft.filter(function(h){ return h.id && (h.id === id || (h.photosHeld || []).length); })
+      .map(function(h){ return { id:h.id, key:phKey(h) }; });
+    if(!was.length) return;
+    PH_SYNC = true;
+    api('GET', '/admin/overview').then(function(ov){
+      was.forEach(function(w){
+        var i = pmIdx(w.id), n = (ov.halls || []).filter(function(x){ return x.id === w.id; })[0];
+        // пока шёл запрос, владелец сам поменял фото — ответ уже устарел
+        if(i < 0 || !n || phKey(hallsDraft[i]) !== w.key || phKey(n) === w.key || (PH_UP[w.id] || {}).busy) return;
         phApply(hallsDraft[i], n, hallsDraft[i].photos); renderHallPhotos(i);
-      }).catch(function(){});
-    }, 12000);
+      });
+    }).catch(function(){}).then(function(){ PH_SYNC = false; });
   }
+  function phKey(h){ return JSON.stringify([h.photos || [], h.photosHeld || [], h.photosRejected || []]); }
+  setInterval(function(){ if(!document.hidden) phSync(); }, 60000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) phSync(); });
   function saveHallPhotos(i, photos){
     var h = hallsDraft[i];
     return api('PUT', '/admin/halls/' + encodeURIComponent(h.id) + '/photos', photos)
