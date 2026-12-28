@@ -4345,6 +4345,7 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 #spView .sp-row{padding-left:0;}
 #spView .sp-ask{grid-template-columns:minmax(0,1fr);gap:8px;}
 #spView .sp-ask .sp-l{padding-top:0;}
+#spView .sp-ask .sp-seg2 button.on{background:var(--accent);color:var(--on-accent);font-weight:500;box-shadow:none;}
 .sp-ask-own{display:flex;gap:8px;align-items:center;}
 .sp-ask-own .sp-in{flex:1;min-width:0;}
 #spView .sp-ask-owns .sp-row{border-top:1px solid var(--line);}
@@ -15725,9 +15726,9 @@ var PF = (function(){
   }
   function askOwnRow(q){
     return '<div class="sp-row sp-ask" data-row="' + esc(q.id) + '"><div class="sp-c"><div class="sp-ask-own">' +
-        '<input class="sp-in" data-own="' + esc(q.id) + '" value="' + esc(q.text) + '" maxlength="120" placeholder="Например, сколько будет моделей?" aria-label="Текст своего вопроса" autocomplete="off">' +
+        '<input class="sp-in" data-own="' + esc(q.id) + '" value="' + esc(q.text) + '" maxlength="120" placeholder="Например, нужен ли отпариватель?" aria-label="Текст своего вопроса" autocomplete="off">' +
         '<button type="button" class="sp-stp" data-sp="askdel" aria-label="Удалить вопрос">×</button></div>' +
-      spSeg('ask', ASK_MODES, q.mode) + '<div class="sp-hint">Клиент отвечает своими словами.</div></div></div>';
+      spSeg('ask', ASK_MODES, q.mode) + '<div class="sp-hint">' + ASK_YN + '</div></div></div>';
   }
   function askOwnHtml(h){
     return askOwn(h).map(askOwnRow).join('') + (askOwn(h).length < ASK_OWN_MAX
