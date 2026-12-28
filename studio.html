@@ -7528,7 +7528,8 @@ var PF = (function(){
   // Карточка в списке — только суть и готовность; всё редактирование внутри
   // страницы зала (renderHallPage). Цены и назначения раньше жили прямо здесь,
   // под карточкой, — теперь это раздел «Цены и назначения» в самом зале.
-  function renderHalls(){
+  // listOnly — только список: соседние разделы не трогаем, там может быть недописанное.
+  function renderHalls(listOnly){
     var g = $('hallsGrid'); g.innerHTML = '';
     if(!hallsDraft.length){
       g.innerHTML = '<div class="halls-empty"><b>Пространств пока нет.</b><br>Добавьте первое: название, вместимость, цена и фото — три коротких шага.</div>';
@@ -7581,6 +7582,15 @@ var PF = (function(){
     document.addEventListener('click', function(){
       g.querySelectorAll('.hall-card-menu').forEach(function(m){ m.hidden = true; });
     }, { once:true });
+    // Подписи типов — из справочника; пришёл позже списка — дописываем их на место.
+    if(!DICT_CACHE.space_type) loadDict('space_type').then(function(){
+      if(!DICT_CACHE.space_type) return;
+      g.querySelectorAll('[data-edit]').forEach(function(b){
+        var h = hallsDraft[+b.dataset.edit], m = b.querySelector('.hl-meta');
+        if(h && m) m.textContent = hallMetaText(h);
+      });
+    });
+    if(listOnly) return;
     // Данные перезагрузились (load() после действий на дашборде) — открытую
     // страницу зала и «Студию» тоже освежаем, если там ничего не правят.
     if(WZ.open && !ED.key) renderHallPage();
@@ -11054,6 +11064,7 @@ var PF = (function(){
   window.PS_FOLDER_RESET.halls = function(){
     if(!$('spView').hidden) spClose();
     else if(WZ.open || !$('nhView').hidden) wzClose();
+    else renderHalls(true);   // пространство могли создать или поправить в «Запуске площадки»
   };
   function clBody(){
     return {
@@ -11461,7 +11472,9 @@ var PF = (function(){
   var DICT_CACHE = { space_type:null, equipment:null };
   function loadDict(kind){
     if(DICT_CACHE[kind]) return Promise.resolve(DICT_CACHE[kind]);
-    return fetch(API_BASE + '/api/dictionaries?kind=' + kind).then(function(r){ return r.json(); })
+    // no-cache: сервер разрешает хранить справочник полчаса, и только что вписанный владельцем
+    // тип после перезагрузки показывался кодом («repetitsionnaya-tochka») вместо названия.
+    return fetch(API_BASE + '/api/dictionaries?kind=' + kind, { cache:'no-cache' }).then(function(r){ return r.json(); })
       .then(function(rows){ DICT_CACHE[kind] = Array.isArray(rows) ? rows : []; return DICT_CACHE[kind]; })
       .catch(function(){ return []; });
   }
@@ -12889,9 +12902,11 @@ var PF = (function(){
   // Список пространств — строки: миниатюра, название, мета, статус; справа
   // готовность (процент + сегменты по разделам); тумблер публикации и «⋯» — в конце строки.
   function paperSegList(h){ return hcSegs(h).map(function(x){ return x.cls; }); }
+  function hallMetaText(h){
+    return [DICT_CACHE.space_type ? hallTypeLabel(h.hallType) : '', h.capacity ? 'до ' + h.capacity + ' чел.' : '', hallPriceText(h) || 'цена не указана'].filter(Boolean).join(' · ');
+  }
   function paperHallRow(h, i){
     var r = hallReadiness(h), st = hallStatus(h), ph = Array.isArray(h.photos) ? h.photos : [];
-    var meta = [hallTypeLabel(h.hallType), h.capacity ? 'до ' + h.capacity + ' чел.' : '', hallPriceText(h) || 'цена не указана'].filter(Boolean).join(' · ');
     var stTxt = st === 'pub' ? 'опубликовано' : st === 'hidden' ? 'скрыто от клиентов' : st === 'unpub' ? 'снято с публикации' : st === 'draft' ? 'черновик' : '';
     var stSub = r.missing.length ? '<span class="hl-miss">Не хватает: ' + esc(r.missing.join(', ')) + '</span>'
       : st === 'pub' ? 'Видно клиентам' : st ? 'Клиенты пока не видят' : 'Всё нужное есть';
@@ -12899,7 +12914,7 @@ var PF = (function(){
         '<span class="hl-ph">' + (ph[0] ? '<img src="' + esc(photoUrl(ph[0], 400)) + '" alt="" loading="lazy">' : '') +
           '<span class="hl-ph-n">' + (ph.length ? ph.length + ' фото' : 'нет фото') + '</span></span>' +
         '<span class="hl-body"><span class="hl-name">' + esc(h.title || h.name || 'Без названия') + '</span>' +
-          '<span class="hl-meta">' + esc(meta) + '</span>' +
+          '<span class="hl-meta">' + esc(hallMetaText(h)) + '</span>' +
           '<span class="hl-st' + (st ? ' ' + st : '') + '">' + (stTxt ? '<span class="hl-st-t">' + stTxt + '</span>' + (r.missing.length ? '' : '<span class="hl-sep">·</span>') : '') + stSub + '</span></span>' +
         '<span class="hl-prog"><b' + (r.pct >= 100 ? ' class="full"' : '') + '>' + r.pct + '%</b>' +
           '<span class="hl-segs">' + paperSegList(h).map(function(c){ return '<i class="' + c + '"></i>'; }).join('') + '</span></span>' +
