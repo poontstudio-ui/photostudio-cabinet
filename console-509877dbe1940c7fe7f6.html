@@ -674,7 +674,7 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
   var ED_BTN = { photo:['Показать клиентам', 'Убрать'], word:['Это не мат', 'Попросить убрать'], name:['Посмотрел'], address:['Посмотрел'] };
   function edWhat(e){
     if(e.kind === 'photo') return '<b>Подозрительное фото' + (e.note ? ': ' + esc(e.note) : '') + '</b>';
-    if(e.kind === 'word') return '<b>Владелец считает, что «' + esc(e.value) + '» не мат</b><div class="rv-text">' + esc(e.note || '') + '</div>';
+    if(e.kind === 'word') return '<b>Владелец считает, что это не мат</b><div class="rv-text">' + esc(e.note || e.value) + '</div>';
     return '<b>' + (e.kind === 'name' ? 'Новое название' : 'Новый адрес') + '</b><div>' + esc(e.value) + '</div><div class="muted">Было: ' + esc(e.note || 'не указано') + '</div>';
   }
   function edNote(t, isErr){ var n = $('edNote'); n.hidden = !t; n.className = isErr ? 'err' : 'muted'; n.textContent = t || ''; }

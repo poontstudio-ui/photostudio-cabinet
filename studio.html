@@ -2349,7 +2349,7 @@ var EP = (function(){
     padding:14px 40px;background:var(--surface);
     box-shadow:0 -4px 16px rgba(20,22,28,.10);}
   .sv-bar[hidden]{display:none;}
-  .bw-bar{z-index:36;} .bw-bar .bw-in{color:var(--text-3,var(--text-2));} .bw-bar .btn{flex:none;}
+  .bw-bar{z-index:36;} .bw-bar .btn{flex:none;}
   .bw-on #svBar{display:none;}
   .sv-bar-text{flex:1 1 auto;min-width:0;font-size:var(--fs-sm);color:var(--text-2);}
   .sv-bar-btn{flex:none;padding:14px 32px;font-size:var(--fs-lg);}
@@ -4845,9 +4845,10 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
      появляется, как только хоть где-то есть несохранённая правка, и не
      привязана к активной вкладке (см. SV.* в JS): переключились на другую
      папку с незакрытой правкой — кнопка не потерялась. -->
-<!-- В тексте мат: какое слово и что с ним делать. Правка остаётся в поле. -->
+<!-- В тексте мат: где он и что с ним делать. Правка остаётся в поле. -->
 <div class="sv-bar bw-bar" id="bwBar" role="alert" hidden>
   <span class="sv-bar-text" id="bwText"></span>
+  <button class="btn" id="bwShow" type="button">Показать</button>
   <button class="btn" id="bwOk" type="button">Это не мат</button>
 </div>
 
@@ -5774,7 +5775,7 @@ var PF = (function(){
           // с другого устройства) — перечитываем, чтобы следующее действие шло по свежей.
           if(r.status === 409 && d && d.stale) setTimeout(function(){ load().then(qbSyncGrid).catch(function(){}); }, 0);
           if(d && d.badWords) bwShow(method + path, d.badWords);
-          var e = new Error((d && d.error) || ('Ошибка ' + r.status)); e.status = r.status; throw e;
+          var e = new Error((d && d.badWords && 'в тексте есть мат') || (d && d.error) || ('Ошибка ' + r.status)); e.status = r.status; throw e;
         }
         if(method !== 'GET' && BW.key === method + path) bwHide();
         return d;
@@ -5785,15 +5786,26 @@ var PF = (function(){
   // Плашка уходит сама, как только то же самое сохранилось без этих слов.
   var BW = { key:null, words:[] };
   function bwHide(){ BW.key = null; BW.words = []; $('bwBar').hidden = true; document.body.classList.remove('bw-on'); }
+  // Само слово в кабинете не повторяем: показываем место в поле. Поля на экране нет — слово под звёздочками.
+  function bwField(w){
+    var f = [].filter.call(document.querySelectorAll('textarea, input'), function(el){
+      return el.offsetParent && (el.tagName === 'TEXTAREA' || el.type === 'text') && el.value.indexOf(w.word) >= 0; })[0];
+    return f ? { el:f, at:f.value.indexOf(w.word), len:w.word.length } : null;
+  }
+  function bwMask(t){ return t.charAt(0) + '***' + t.charAt(t.length - 1); }
   function bwShow(key, words){
     BW.key = key; BW.words = words;
-    var no = words.some(function(w){ return w.refused; });
-    $('bwText').innerHTML = words.map(function(w){
-        return 'Уберите слово <b>«' + esc(w.word) + '»</b>' + (w.text && w.text !== w.word ? '<span class="bw-in">: ' + esc(w.text) + '</span>' : ''); }).join('<br>') +
-      '<br>' + (no ? 'Мы уже посмотрели: это слово показывать нельзя. ' : '') + 'Остальной текст на месте, сохранится сам, когда слова не будет.';
+    var no = words.some(function(w){ return w.refused; }), lost = words.filter(function(w){ return !bwField(w); });
+    $('bwText').innerHTML = '<b>В тексте есть мат' + (lost.length ? ': ' + lost.map(function(w){ return esc(bwMask(w.word)); }).join(', ') : '') + '</b><br>' +
+      (no ? 'Мы уже посмотрели, это слово показывать нельзя. ' : '') + 'Уберите его, и текст сохранится сам.';
+    $('bwShow').hidden = lost.length === words.length;
     $('bwOk').hidden = no; $('bwOk').disabled = false;
     $('bwBar').hidden = false; document.body.classList.add('bw-on');
   }
+  $('bwShow').addEventListener('click', function(){
+    var f = BW.words.map(bwField).filter(Boolean)[0]; if(!f) return;
+    f.el.scrollIntoView({ block:'center' }); f.el.focus({ preventScroll:true }); f.el.setSelectionRange(f.at, f.at + f.len);
+  });
   $('bwOk').addEventListener('click', function(){
     var b = this; b.disabled = true;
     api('POST', '/admin/not-profanity', { words:BW.words }).then(function(){
