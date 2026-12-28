@@ -5395,7 +5395,8 @@ var PF = (function(){
     panoramicWindows:true,texturedWall:true,fireplace:true,mezzanine:true,balcony:true,soundproofing:true,
     airConditioning:true,makeupRoom:true,makeupMirror:true,
     whiteBackdrop:true,sink:true,outdoorArea:true,skylights:true,
-    wheelchairAccessible:true,freightElevator:true,streetLevelAccess:true,publicTransport:true};
+    wheelchairAccessible:true,freightElevator:true,streetLevelAccess:true,
+    sunnySide:true,metroNearby:true,loadingAccess:true,power380:true};
   // Удобства-чекбоксы зала, по группам. daylight = «дневной свет» в поиске.
   //
   // Свойства помещения — то, что нельзя вынести из комнаты. Свет, фоны и
@@ -5405,7 +5406,8 @@ var PF = (function(){
       {f:'daylight',label:'Естественный свет'},
       {f:'panoramicWindows',label:'Большие окна'},
       {f:'skylights',label:'Мансардные окна'},
-      {f:'blackout',label:'Блэкаут'},
+      {f:'sunnySide',label:'Солнечная сторона'},
+      {f:'blackout',label:'Полное затемнение'},
     ]},
     {title:'Интерьер', items:[
       {f:'whiteBackdrop',label:'Циклорама / белый фон'},
@@ -5422,14 +5424,18 @@ var PF = (function(){
       {f:'airConditioning',label:'Кондиционер'},
       {f:'sink',label:'Раковина'},
     ]},
+    {title:'Электрика', items:[
+      {f:'power380',label:'Есть 380 В'},
+    ]},
   ];
   // Доступ — свойство помещения (0053), не цели аренды: правится в разделе
   // зала «Доступ и Wi-Fi», рядом с текстом «как пройти».
   var HALL_ACCESS_ITEMS = [
-    {f:'streetLevelAccess',label:'Вход с улицы'},
+    {f:'streetLevelAccess',label:'Отдельный вход с улицы'},
     {f:'wheelchairAccessible',label:'Доступ для колясок'},
     {f:'freightElevator',label:'Грузовой лифт'},
-    {f:'publicTransport',label:'Общественный транспорт рядом'},
+    {f:'loadingAccess',label:'Можно подъехать к двери для разгрузки'},
+    {f:'metroNearby',label:'Метро рядом'},
   ];
   // Свободные пояснения владельца (миграция 0040). Галочки выше отвечают
   // «есть или нет», эти поля — «как именно»: где въезд на парковку, сколько
@@ -5604,7 +5610,7 @@ var PF = (function(){
     {title:'Удобства', items:[
       {f:'wifi',label:'Wi-Fi'},{f:'restroom',label:'Санузел'},
       {f:'shower',label:'Душ'},{f:'kitchen',label:'Кухня / чай-кофе'},
-      {f:'loungeArea',label:'Зона отдыха'},{f:'separateEntrance',label:'Отдельный вход'},
+      {f:'loungeArea',label:'Зона отдыха'},
       {f:'elevator',label:'Лифт'},{f:'heating',label:'Отопление'},
       {f:'onSiteManager',label:'Администратор на площадке'},
     ]},
@@ -5883,7 +5889,9 @@ var PF = (function(){
     'panoramicWindows','texturedWall','fireplace','mezzanine','balcony','soundproofing',
     // 0053 — свойства помещения, раньше отмечавшиеся в каждом назначении
     'whiteBackdrop','sink','outdoorArea','skylights',
-    'wheelchairAccessible','freightElevator','streetLevelAccess','publicTransport',
+    'wheelchairAccessible','freightElevator','streetLevelAccess',
+    // 0094
+    'sunnySide','metroNearby','loadingAccess','power380',
     // 0055 — гримёрная у пространства
     'makeupRoom','makeupMirror'];
   function mapHall(h){
@@ -14837,7 +14845,7 @@ var PF = (function(){
     var h = wzHall();
     // Текст «подробнее» стоит в той же строке, что и чипсы темы (Свет — к свету),
     // чтобы одна подпись не повторялась дважды.
-    var ABOUT_BY_GROUP = { 'Свет и окна':'aboutLighting', 'Свет':'aboutLighting' };
+    var ABOUT_BY_GROUP = { 'Свет и окна':'aboutLighting', 'Свет':'aboutLighting', 'Электрика':'aboutElectrical' };
     var aboutOf = function(title){ return HALL_ABOUT_FIELDS.filter(function(y){ return y.f === ABOUT_BY_GROUP[title]; })[0]; };
     var aboutArea = function(x){ return frArea('wz_' + x.f, h[x.f], 2, ' maxlength="1000" placeholder="' + esc(x.ph) + '" aria-label="' + esc(x.label) + ', подробности"'); };
     var used = {};
@@ -15544,7 +15552,7 @@ var PF = (function(){
     var more = '';
     if(HALL_PROPS.ceilingCm) more += spRow('Высота потолков', spNum('ceiling', h.ceilingCm != null ? String(h.ceilingCm / 100).replace('.', ',') : '', 'м', { dec:true, ph:'3,5' }), { forId:'sp_ceiling', f:'ceiling' });
     if(HALL_PROPS.floor) more += spRow('Этаж', spNum('floor', h.floor != null ? h.floor : '', 'этаж', { step:true }), { forId:'sp_floor', f:'floor', hint:'0 — цокольный.' });
-    var ABOUT_BY_GROUP = { 'Свет и окна':'aboutLighting', 'Свет':'aboutLighting' }, used = {};
+    var ABOUT_BY_GROUP = { 'Свет и окна':'aboutLighting', 'Свет':'aboutLighting', 'Электрика':'aboutElectrical' }, used = {};
     HALL_AMENITY_GROUPS.forEach(function(g){
       var items = g.items.filter(function(a){ return HALL_PROPS[a.f]; });
       if(!items.length) return;
