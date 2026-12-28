@@ -7640,7 +7640,7 @@ var PF = (function(){
         '<button class="ph-del" data-url="'+esc(u)+'" type="button" aria-label="Удалить фото">×</button></div>';
     }).join('') + rejected.map(function(x){
       return '<div class="ph-thumb ph-wait ph-rej"><img src="'+esc(photoUrl(x.url, 400))+'" alt="" decoding="sync"><span class="ph-held">отклонено</span>' +
-        '<button class="ph-rej-del" data-url="'+esc(x.url)+'" type="button" aria-label="Убрать отклонённое фото">×</button></div>';
+        '<button class="ph-rej-del" data-url="'+esc(x.url)+'" type="button" aria-label="Удалить отклонённое фото">×</button></div>';
     }).join('');
     var why = rejected.map(function(x){ return x.note; }).filter(function(n, k, a){ return n && a.indexOf(n) === k; }).join(', ');
     var zone;
@@ -7659,7 +7659,7 @@ var PF = (function(){
     box.innerHTML = (thumbs ? '<div class="ph-grid">' + thumbs + '</div>' : '') + zone +
       (photos.length > 1 ? '<div class="ph-hint"><span class="ph-t-drag">Перетащите фото, чтобы поменять порядок.</span><span class="ph-t-touch">Удерживайте фото и перетащите, чтобы поменять порядок.</span> Первое — обложка.</div>' : '') +
       (anyHeld ? '<div class="ph-hint">Фото с пометкой «проверяем» пока видите только вы. Остальное работает как обычно.</div>' : '') +
-      (rejected.length ? '<div class="ph-hint">' + (rejected.length > 1 ? 'Отклонённые фото клиенты не видят' : 'Отклонённое фото клиенты не видят') + (why ? '. Причина: ' + esc(why) : '') + '. Нажмите ×, чтобы убрать, и добавьте другое.</div>' : '') +
+      (rejected.length ? '<div class="ph-hint">' + (rejected.length > 1 ? 'Отклонённые фото клиенты не видят' : 'Отклонённое фото клиенты не видят') + (why ? '. Причина: ' + esc(why) : '') + '. Нажмите ×, чтобы удалить навсегда, и добавьте другое.</div>' : '') +
       (st.msg ? '<div class="ph-msg ' + st.kind + '" role="alert">' + esc(st.msg) + '</div>' : '');
 
     box.querySelectorAll('.ph-del').forEach(function(b){
@@ -7675,7 +7675,7 @@ var PF = (function(){
           var cur = hallsDraft[k];
           phApply(cur, { photosHeld:cur.photosHeld, photosRejected:(cur.photosRejected || []).filter(function(x){ return x.url !== b.dataset.url; }) }, cur.photos);
           renderHallPhotos(k);
-        }).catch(function(e){ phSay(h.id, 'err', 'Не получилось убрать: ' + e.message); renderHallPhotos(i); });
+        }).catch(function(e){ phSay(h.id, 'err', 'Не получилось удалить: ' + e.message); renderHallPhotos(i); });
       });
     });
     var drop = box.querySelector('button.ph-drop');
