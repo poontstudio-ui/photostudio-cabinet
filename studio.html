@@ -15772,9 +15772,9 @@ var PF = (function(){
   }
   function askOwnRow(q){
     return '<div class="sp-row sp-ask" data-row="' + esc(q.id) + '"><div class="sp-c"><div class="sp-ask-own">' +
-        '<input class="sp-in" data-own="' + esc(q.id) + '" value="' + esc(q.text) + '" maxlength="120" placeholder="Например, сколько будет моделей?" aria-label="Текст своего вопроса" autocomplete="off">' +
+        '<input class="sp-in" data-own="' + esc(q.id) + '" value="' + esc(q.text) + '" maxlength="120" placeholder="Например, нужен ли отпариватель?" aria-label="Текст своего вопроса" autocomplete="off">' +
         '<button type="button" class="sp-stp" data-sp="askdel" aria-label="Удалить вопрос">×</button></div>' +
-      spSeg('ask', ASK_MODES, q.mode) + '<div class="sp-hint">Клиент отвечает своими словами.</div></div></div>';
+      spSeg('ask', ASK_MODES, q.mode) + '<div class="sp-hint">' + ASK_YN + '</div></div></div>';
   }
   function askOwnHtml(h){
     return askOwn(h).map(askOwnRow).join('') + (askOwn(h).length < ASK_OWN_MAX
