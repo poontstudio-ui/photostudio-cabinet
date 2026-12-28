@@ -1764,9 +1764,6 @@ var EP = (function(){
   .nt-ev{display:flex;align-items:center;gap:10px;padding:7px 0;cursor:pointer;}
   .nt-ev input[type=checkbox]{width:auto;flex:none;}
   .nt-tag{font-size:var(--fs-xs);color:var(--text-3);}
-  .nt-tpl{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:10px;}
-  .nt-tpl textarea{width:100%;min-height:96px;resize:vertical;font:inherit;padding:8px 10px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--text);}
-  .nt-tpl textarea:focus{outline:none;border-color:var(--blue);}
   .nt-prev{margin-top:8px;padding:10px 12px;border-radius:8px;background:var(--surface-2);white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.45;}
   .nt-vars{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
   .nt-vars button{font:inherit;font-size:12px;padding:2px 8px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--text-2);cursor:pointer;}
@@ -3401,12 +3398,7 @@ input.stp-in:focus{background:var(--hover) !important;}
 .nt-ev input[type=checkbox]:checked{background:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);}
 .nt-ev input[type=checkbox]:checked::after{background:var(--on-accent);transform:translateX(20px);}
 .nt-ev input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
-.nt-tpl{background:var(--surface);border-radius:12px;padding:14px 24px 22px;margin-top:10px;}
-.nt-tpl .nt-ev{border-bottom:0;min-height:44px;}
-.nt-tpl .muted{font-size:13px;margin-top:4px;}
 #ntBody > .set-group:first-child{margin-top:32px;}
-.set-group > .muted + .nt-tpl{margin-top:20px;}
-.nt-tpl .nt-prev{margin-top:16px;}
 @media (max-width:760px){
   .save-st{float:none;display:flex;margin:0 0 14px;}
   /* сводка в две колонки: пары «подпись — значение» по две в ряд */
@@ -3415,7 +3407,6 @@ input.stp-in:focus{background:var(--hover) !important;}
   #stSecs .sc-kv :is(dt,dd):nth-of-type(even),#bkSecs .sc-kv :is(dt,dd):nth-of-type(even){grid-column:2;}
   :is(#stSecs,#bkSecs) .sc-kv dt:nth-of-type(-n+2){grid-row:1;} :is(#stSecs,#bkSecs) .sc-kv dd:nth-of-type(-n+2){grid-row:2;}
   :is(#stSecs,#bkSecs) .sc-kv dt:nth-of-type(n+3){grid-row:3;margin-top:10px;} :is(#stSecs,#bkSecs) .sc-kv dd:nth-of-type(n+3){grid-row:4;}
-  .nt-tpl{padding:12px 16px 18px;}
   .tm-row{flex-wrap:wrap;} .tm-who{flex:1 1 200px;}
   .tm-actions .btn{flex:1 1 100%;}
   .eq-item .row input.name{flex:1 1 calc(100% - 52px);}
@@ -4448,6 +4439,21 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
   background:var(--bg,transparent) !important;font-size:14px !important;box-shadow:none !important;}
 :is(#stSecs,#bkSecs) .sc-edit .pf input.pf-in:focus{border-color:var(--text) !important;}
 :is(#stSecs,#bkSecs) .sc-edit .pf .pf-c{left:10px;top:50%;transform:translateY(-50%);height:28px;}
+/* «Свои настройки»: сетка часов на всю ширину, «Вернуть как у площадки» — ссылкой */
+#spView .sp-own.wide{grid-template-columns:minmax(0,1fr);}
+#spView .sp-own.wide .sp-l{padding-top:0;}
+#spView .sp-own .sp-hg{margin:0;}
+.sp-ret{background:none;border:0;padding:0;font:inherit;color:var(--text);text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+/* «Уведомления → Клиентам»: строка на сообщение, текст по нажатию */
+.nt-row{display:flex;align-items:center;gap:20px;min-height:56px;border-top:1px solid var(--line);font-size:14px;}
+.set-group > .muted + .nt-row{margin-top:12px;}
+.nt-n{flex:1 1 auto;min-width:0;}
+.nt-see{flex:none;min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:13px;color:var(--text-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+.nt-see:hover{color:var(--text);}
+.nt-row .nt-sw{flex:none;border:0;padding:0;min-height:44px;}
+.nt-when{padding:0 0 16px;} .nt-when[hidden],.nt-text[hidden]{display:none;}
+.nt-text{padding:0 0 18px;} .nt-text .nt-prev{margin-top:0;}
+.nt-text textarea{width:100%;min-height:96px;resize:vertical;font:inherit;padding:8px 10px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--text);margin-bottom:8px;}
 /* «Опубликовано», но не хватает обязательного (0076) */
 #spView .sp-pub.hid b{color:var(--red);}
 </style>
@@ -5884,7 +5890,7 @@ var PF = (function(){
     reminderEnabled:true, reminderMinutesBefore:60, extendOfferEnabled:true,
     extendDiscountEnabled:false, extendDiscountPct:10,
     noShowFeePct:100, rescheduleFeePct:25, debtBlocksAutoconfirm:true };
-  var profileDraft = { name:'', subtitle:'', city:'', address:'', phone:'', extraPhones:[], country:'BY', postalCode:'', lat:null, lon:null };
+  var profileDraft = { name:'', subtitle:'', city:'', address:'', phone:'', extraPhones:[], country:'BY', lat:null, lon:null };
   var policyDraft = [
     { hoursBefore:24, refundPct:100, rescheduleFree:true },
     { hoursBefore:0,  refundPct:50,  rescheduleFree:false },
@@ -7617,6 +7623,8 @@ var PF = (function(){
         pmReload(u.filter(function(h){return h.active!==false;}).map(mapHall).map(function(h){
           if(!cur[h.id] || !sent[h.id]) return h;
           var pur = h.purposes;                         // несохранённые цели переносит pmReload
+          // Правка целей ждёт своего запроса: ответ со старыми целями не должен её затереть.
+          if(SV.dirty[pmKey(h)]) h.purposes = cur[h.id].purposes;
           var m = mergeSaved(cur[h.id], sent[h.id], h); m.purposes = SV.dirty[pmKey(m)] ? m.purposes : pur;
           m.clientQuestions = cur[h.id].clientQuestions;   // сохраняются отдельно, свежее — в черновике
           return m;
@@ -10113,10 +10121,20 @@ var PF = (function(){
     ntDraft = { off:[], tpl:{}, muted:[] };
     cat.staffEvents.forEach(function(e){ if(!e.enabled) ntDraft.off.push('staff.' + e.key); });
     cat.clientEvents.forEach(function(e){
-      if(!e.enabled && e.key !== 'booking.reminder') ntDraft.off.push('client.' + e.key);
       ntDraft.tpl[e.key] = e.template || e.defaultTemplate;
     });
     cat.members.forEach(function(m){ if(m.muted) ntDraft.muted.push(m.userId); });
+  }
+  var REM_KEY = 'booking.reminder', NT_OPEN = {};   // NT_OPEN — у каких сообщений раскрыт текст
+  var REM_OPTS = [[30, '30 мин'], [60, '1 ч'], [120, '2 ч'], [180, '3 ч']];
+  // Включение и время напоминания — правило брони (/admin/settings), сохраняется сразу.
+  function saveReminder(patch){
+    var was = { reminderEnabled:settingsDraft.reminderEnabled, reminderMinutesBefore:settingsDraft.reminderMinutesBefore };
+    Object.assign(settingsDraft, patch); renderNotify();
+    return saveSettingsPatch(patch).then(function(){ renderNotify(); flash($('ntNote'), 'Сохранено', true); }, function(e){
+      Object.assign(settingsDraft, was); renderNotify();
+      flash($('ntNote'), 'Не сохранилось: ' + ((e && e.message) || 'нет связи'));
+    });
   }
   function renderNotify(){
     var c = ntCat;
@@ -10132,21 +10150,17 @@ var PF = (function(){
            ' <span class="nt-tag">· ' + (m.role === 'owner' ? 'владелец' : 'администратор') + (m.telegramId ? '' : ' · нет Telegram — сообщения не дойдут') + '</span></span></label>';
     });
     h += '</div><div class="set-group"><div class="set-group-t">Клиентам</div>' +
-         (c.customTexts
-           ? '<div class="muted">Текст можно изменить. <b>**Двойные звёздочки**</b> — жирный. Значения подставляются вместо слов в фигурных скобках.</div>'
-           : '<div class="muted">Так сообщения выглядят у клиента. Данные брони подставятся сами.</div>');
+         '<div class="muted">Об изменениях своей брони клиент узнаёт всегда, выключить можно только напоминание.' +
+         (c.customTexts ? ' Текст можно изменить: <b>**двойные звёздочки**</b> — жирный, значения подставляются вместо слов в фигурных скобках.' : '') + '</div>';
     c.clientEvents.forEach(function(e){
-      var isRem = e.key === 'booking.reminder';
-      if(isRem){
-        h += '<div class="nt-tpl"><div><b>' + esc(e.label) + '</b></div><div class="muted">' + (c.customTexts ? 'Включение, время и текст' : 'Включение и время') + ' — в ' +
-          '<button class="linkish" type="button" data-go-reminder>«Правила брони → Напоминание клиенту»</button>.</div></div>';
-        return;
-      }
-      h += '<div class="nt-tpl">';
-      h += isRem
-        ? '<div><b>' + esc(e.label) + '</b></div><div class="muted">Включить и выбрать время — в «Правила брони → Напоминание клиенту».</div>'
-        : '<label class="nt-ev" style="padding:0"><input type="checkbox" role="switch" data-off="client.' + esc(e.key) + '"' + (on('client.' + e.key) ? ' checked' : '') + '><b>' + esc(e.label) + '</b></label>';
-      if(!c.customTexts){ h += '<div class="nt-prev">' + ntPreview(e.defaultTemplate) + '</div></div>'; return; }
+      var isRem = e.key === REM_KEY, open = !!NT_OPEN[e.key], s = settingsDraft;
+      h += '<div class="nt-row"><span class="nt-n">' + esc(e.label) + '</span>' +
+        '<button class="nt-see" type="button" data-see="' + esc(e.key) + '" aria-expanded="' + open + '">' + (open ? 'Скрыть текст' : 'Показать текст') + '</button>' +
+        (isRem ? '<label class="nt-ev nt-sw"><input type="checkbox" role="switch" data-rem="on" aria-label="Напоминание перед бронью"' + (s.reminderEnabled ? ' checked' : '') + '></label>' : '') + '</div>';
+      if(isRem) h += '<div class="nt-when"' + (s.reminderEnabled ? '' : ' hidden') + '>' + frSeg('ntRemSeg', withOwn(REM_OPTS, s.reminderMinutesBefore).map(function(o){ return [o[0], 'за ' + o[1]]; }), s.reminderMinutesBefore) +
+        '<div class="fr-note">С адресом и кнопками «Как добраться» и «Вызвать такси». Приходит клиентам, вошедшим через Telegram.</div></div>';
+      h += '<div class="nt-text" data-text="' + esc(e.key) + '"' + (open ? '' : ' hidden') + '>';
+      if(!c.customTexts){ h += '<div class="nt-prev">' + ntPreview(e.defaultTemplate, isRem ? durLabel(s.reminderMinutesBefore) : '') + '</div></div>'; return; }
       h += '<textarea data-tpl="' + esc(e.key) + '" maxlength="' + c.templateMax + '" rows="4">' + esc(ntDraft.tpl[e.key]) + '</textarea>';
       h += '<div class="nt-vars">';
       e.placeholders.forEach(function(p){ h += '<button type="button" data-var="' + esc(e.key) + '|' + esc(p) + '">{' + esc(p) + '}</button>'; });
@@ -10182,6 +10196,7 @@ var PF = (function(){
   }
   $('ntBody').addEventListener('change', function(e){
     var t = e.target;
+    if(t.dataset.rem){ saveReminder({ reminderEnabled:t.checked }); return; }
     if(t.dataset.off) ntToggle(ntDraft.off, t.dataset.off, t.checked);
     else if(t.dataset.member) ntToggle(ntDraft.muted, t.dataset.member, t.checked);
     svCheck('notify');
@@ -10197,9 +10212,13 @@ var PF = (function(){
   $('ntBody').addEventListener('click', function(e){
     var b = e.target.closest ? e.target.closest('button') : null;
     if(!b) return;
-    if(b.dataset.goReminder != null){
-      goFolder('booking'); BKE = { s:clone(settingsDraft), pol:clone(policyDraft), remTpl:null }; edOpen('booking', 'bkReminder'); return;
+    if(b.dataset.see){
+      var k = b.dataset.see, on = NT_OPEN[k] = !NT_OPEN[k];
+      $('ntBody').querySelector('[data-text="' + k + '"]').hidden = !on;
+      b.textContent = on ? 'Скрыть текст' : 'Показать текст'; b.setAttribute('aria-expanded', on);
+      return;
     }
+    if(b.closest('#ntRemSeg')){ saveReminder({ reminderMinutesBefore:Number(b.dataset.v) }); return; }
     if(b.dataset.var){
       var parts = b.dataset.var.split('|'), ta = $('ntBody').querySelector('[data-tpl="' + parts[0] + '"]');
       var ins = '{' + parts[1] + '}', a = ta.selectionStart == null ? ta.value.length : ta.selectionStart, z = ta.selectionEnd == null ? a : ta.selectionEnd;
@@ -10215,7 +10234,7 @@ var PF = (function(){
   });
   function loadNotify(){
     return api('GET', '/admin/notifications')
-      .then(function(cat){ ntSetDraft(cat); renderNotify(); svSnap('notify'); renderSettings(); })   // карточка напоминания показывает текст
+      .then(function(cat){ ntSetDraft(cat); renderNotify(); svSnap('notify'); })
       .catch(function(e){
         // Настройки уведомлений — только владельцу; остальным карточку не показываем.
         if(e.status === 403) $('sec-notify').style.display = 'none';
@@ -10254,10 +10273,9 @@ var PF = (function(){
         hallsDraft.forEach(function(h){
           var x = HALL_WIFI[h.id]; if(!x || h.wifiSsid || h.wifiPassword) return;   // уже начали вписывать — не трогаем
           h.wifiSsid = x.wifiSsid; h.wifiPassword = x.wifiPassword;
-          if(spH() !== h) return;
-          ['wifiSsid', 'wifiPassword'].forEach(function(f){ var el = $('sp_' + f); if(el) el.value = h[f]; });
         });
         spRefresh();
+        if(SP.open === 'cOwn' && !spEl('.sp-card.open').contains(document.activeElement)) spOwnDraw();
       }
       if(!(ED.scope === 'studio' && ED.key === 'amenities')) renderStudioPage();
     }).catch(function(){ /* старый сервер — поле просто пустое */ });
@@ -11727,15 +11745,17 @@ var PF = (function(){
     {key:'cMedia', title:'Фото и видео', main:['media'], more:[], moreT:'Видео и 3D-тур', moveIds:['wzVideoTourUrl', 'wzTour3dUrl']},
     {key:'pricing', pm:true},
     {key:'eq', pm:true},
-    {key:'cWay', title:'Как добраться и правила', main:['access', 'rules'], more:['hallLocation'], moreT:'Адрес, доступ и Wi-Fi', moveIds:['wzWifiSsid'], moveSel:['.fr-chips']},
-    {key:'cTime', title:'Часы и бронь', main:['rental', 'hours'], more:[], morePm:'book', moreT:'Ещё о брони', moveIds:['wzFine']} ];
+    {key:'cWay', title:'Как добраться и правила', main:['access', 'rules'], more:[]},
+    {key:'cTime', title:'Как сдаётся', main:['rental'], more:[]} ];
   var HC = { more:false, pm:null };   // раскрыто ли «Ещё» в открытой карточке; открытая карточка цели
   var HC_OF = {};
   HALL_CARDS.forEach(function(c){
     HC_OF[c.key] = c.key;
     (c.main || []).concat(c.more || [], c.morePm ? [c.morePm] : []).forEach(function(k){ HC_OF[k] = c.key; });
   });
-  var HC_SHORT = { cAbout:'основное', cMedia:'фото', pricing:'цена', eq:'в аренду', cWay:'как попасть', cTime:'часы', purpose:'цель' };
+  // Общее с площадкой собрано в одной карточке «Свои настройки» (SP_OWN); на заполненность не влияет.
+  ['hours', 'hallLocation', 'book'].forEach(function(k){ HC_OF[k] = 'cOwn'; });
+  var HC_SHORT = { cAbout:'основное', cMedia:'фото', pricing:'цена', eq:'в аренду', cWay:'как попасть', cTime:'аренда', purpose:'цель' };
   function secByKey(k){ return HALL_SECTIONS.filter(function(s){ return s.key === k; })[0]; }
   function secLive(k, h){ var s = secByKey(k); return !!s && !(s.skip && s.skip(h)); }
   function hcByKey(k){ return HALL_CARDS.filter(function(c){ return c.key === k; })[0]; }
@@ -11743,7 +11763,6 @@ var PF = (function(){
   function hcVisible(c, h){ return c.pm ? secLive(c.key, h) : hcLive(c, h, 'main').length > 0; }
   function hcTitle(c, h){
     if(c.key === 'pricing') return pmSingle(h) ? 'Цена' : 'Цели и цены';
-    if(c.key === 'cTime' && h.rentalMode === 'nightly') return 'Как сдаётся';
     return c.title || secByKey(c.key).title;
   }
   // Статус карточки: «нужно для публикации», если не хватает обязательного в любом
@@ -11911,16 +11930,12 @@ var PF = (function(){
     return secCardHtml({ key:c.key, title:title }, st, hcSummary(c, h), ED.scope === 'hall' && ED.key === c.key, st === 'inh' ? ' inh' : '');
   }
   var STUDIO_SECTIONS = [
-    {key:'brand', title:'Название и подзаголовок', need:'req',
-      done:function(){ return (profileDraft.name || '').trim().length >= 2; }},
-    {key:'studioLocation', title:'Адрес и телефон', need:'req',
-      done:function(){ return !!((profileDraft.city || '').trim() && (profileDraft.address || '').trim() && profileDraft.lat != null); }},
+    {key:'studioLocation', title:'Название, адрес и телефон', need:'req',
+      done:function(){ return !!((profileDraft.name || '').trim().length >= 2 && (profileDraft.city || '').trim() && (profileDraft.address || '').trim() && profileDraft.lat != null); }},
     {key:'studioHours', title:'Часы работы', need:'req',
       done:function(){ return hoursDraft.some(function(d){ return d.end > d.start; }); }},
-    {key:'amenities', title:'Удобства и Wi-Fi', need:'rec',
-      done:function(){ return STUDIO_AMENITY_GROUPS[0].items.some(function(x){ return amenitiesDraft[x.f]; }); }},
-    {key:'parking', title:'Парковка', need:'rec',
-      done:function(){ return amenitiesDraft.parkingAvailable === true || amenitiesDraft.parkingAvailable === false; }},
+    {key:'amenities', title:'Удобства, Wi-Fi и парковка', need:'rec',
+      done:function(){ return STUDIO_AMENITY_GROUPS[0].items.some(function(x){ return amenitiesDraft[x.f]; }) && typeof amenitiesDraft.parkingAvailable === 'boolean'; }},
     {key:'visitRules', title:'Правила посещения', need:'rec',
       done:function(){ return Object.keys(amenitiesDraft.visitRules || {}).length > 0 || amenitiesDraft.hasVideoSurveillance === true; }},
   ];
@@ -12048,30 +12063,25 @@ var PF = (function(){
   }
   function studioSummary(key){
     switch(key){
-      case 'brand': return kvHtml([['Название', profileDraft.name], ['Подзаголовок', profileDraft.subtitle, 'нет']]);
       case 'studioLocation': return kvHtml([
-        ['Адрес', [profileDraft.city, profileDraft.address].filter(Boolean).join(', ')],
-        ['На карте', profileDraft.lat != null ? 'метка стоит' : '', 'метки нет — клиенты не найдут вход'],
+        ['Название', profileDraft.name],
+        ['Адрес', [profileDraft.city, profileDraft.address].filter(Boolean).join(', ') + (profileDraft.lat != null ? '' : ' — нет метки на карте')],
         [profileDraft.extraPhones.length ? 'Телефоны' : 'Телефон', [profileDraft.phone].concat(profileDraft.extraPhones).filter(Boolean).map(phonePretty).join(', ')] ]);
       case 'amenities':
         var am = STUDIO_AMENITY_GROUPS[0].items.filter(function(x){ return amenitiesDraft[x.f]; }).map(function(x){ return x.label; });
+        var a = amenitiesDraft, opts = PARKING_OPTS.filter(function(o){ return a[o.f]; }).map(function(o){ return o.label; });
         var ownWifi = (hallsDraft || []).filter(function(h){ return (h.wifiSsid || '').trim(); }).map(hallNm);
         return kvHtml([['Удобства', clip(am.join(', '), 160), 'не отмечены'],
           ['Wi-Fi', wifiDraft.wifiSsid ? '«' + wifiDraft.wifiSsid + '»' : '', 'сеть не указана'],
-          ['Свой Wi-Fi', ownWifi.length ? clip(ownWifi.join(', '), 120) : '', 'у всех пространств — сеть площадки']]);
-      case 'parking':
-        var a = amenitiesDraft, park = a.parkingAvailable === true ? 'есть' : a.parkingAvailable === false ? 'нет' : '';
-        var opts = PARKING_OPTS.filter(function(o){ return a[o.f]; }).map(function(o){ return o.label; });
-        return kvHtml([['Парковка', park, 'не указано — клиенты часто спрашивают'],
-          ['Варианты', a.parkingAvailable === true ? clip(opts.join(', '), 160) : '', a.parkingAvailable === true ? 'не отмечены' : '—']]);
+          ['Парковка', a.parkingAvailable === true ? 'есть' + (opts.length ? ': ' + clip(opts.join(', '), 120) : '') : a.parkingAvailable === false ? 'нет' : '', 'не указано — клиенты часто спрашивают']]
+          .concat(ownWifi.length ? [['Своя сеть', clip(ownWifi.join(', '), 120)]] : []));
       case 'visitRules':
         return kvHtml([['Правила', clip(visitAnswers().join('; '), 260), 'не указаны — клиент их не увидит'],
           ['Другие правила', clip((amenitiesDraft.visitRules || {}).other || '', 160), 'нет'],
           ['Видеозапись', amenitiesDraft.hasVideoSurveillance ? 'ведётся' : 'нет']]);
       case 'studioHours':
         var own = hallsDraft.filter(function(h){ return Array.isArray(h.hours); }).map(function(h){ return h.title || h.name; });
-        return kvHtml([['Часы', fmtWeek(hoursDraft), 'не заданы'],
-          ['Свои часы', own.length ? clip(own.join(', '), 160) : '', 'у всех пространств — как у площадки']]);
+        return kvHtml([['Часы', fmtWeek(hoursDraft), 'не заданы']].concat(own.length ? [['Свои часы', clip(own.join(', '), 160)]] : []));
     }
     return '';
   }
@@ -12666,22 +12676,9 @@ var PF = (function(){
         open = '<div class="bk-note">Платформа деньги не принимает: суммы записываются клиенту как предложенные — вы подтверждаете их или списываете. Оплата — напрямую площадке.</div>';
         break;
       case 'bkLastminute':
-        var r = exampleRate();
-        rows = s.lastminuteEnabled
-          ? [['Скидка', '−' + s.lastminutePct + '%'], ['Если до окна меньше', s.lastminuteHours + ' ч'],
-             ['Например', r ? r + ' → ' + Math.round(r * (100 - s.lastminutePct)) / 100 + ' ' + CUR + '/ч' : '—']]
-          : [['Скидка', 'выключена']];
-        break;
-      case 'bkReminder':
-        rows = s.reminderEnabled
-          ? [['Когда', 'за ' + durLabel(s.reminderMinutesBefore)], ['Где', 'в Telegram'], ['Кнопки', 'как добраться, такси']]
-          : [['Напоминание', 'выключено']];
-        break;
-      case 'bkExtend':
-        rows = s.extendOfferEnabled
-          ? [['Когда', 'за 30 мин до конца'], ['Варианты', '+30 мин, +1 час'],
-             ['Скидка', s.extendDiscountEnabled ? '−' + s.extendDiscountPct + '%' : 'выключена'], ['Подтверждение', s.autoConfirm ? 'сразу' : 'вручную, кнопкой в Telegram']]
-          : [['Продление', 'выключено']];
+        rows = [['Горящие окна', s.lastminuteEnabled ? '−' + s.lastminutePct + '%, если осталось меньше ' + s.lastminuteHours + ' ч' : 'выключено'],
+          ['Продление брони', s.extendOfferEnabled ? 'предлагаем' : 'выключено']];
+        if(s.extendOfferEnabled) rows.push(['Скидка на продление', s.extendDiscountEnabled ? '−' + s.extendDiscountPct + '%' : 'нет']);
         break;
     }
     return kvHtml(rows) + (extra ? '<div class="bk-extra">' + extra + '</div>' : '') + (open ? '<div class="bk-open-only">' + open + '</div>' : '');
@@ -13024,7 +13021,7 @@ var PF = (function(){
         if(a){ hlApply(HL.i, HL.data.hints[Number(a.dataset.hlApply)]); return; }
         if(e.target.closest('[data-hl-undo]')){ hlUndo(); return; }
         if(e.target.closest('[data-hl-lastminute]')){
-          goFolder('booking'); BKE = { s:clone(settingsDraft), pol:clone(policyDraft), remTpl:null }; edOpen('booking', 'bkLastminute');
+          goFolder('booking'); BKE = { s:clone(settingsDraft), pol:clone(policyDraft) }; edOpen('booking', 'bkLastminute');
         }
       });
       // считаем, только когда карточку видно: открыли «Аналитику» и долистали
@@ -14065,9 +14062,7 @@ var PF = (function(){
     { key:'bkConfirm',    grp:'Как принимаются брони', title:'Подтверждение заявок' },
     { key:'bkTiming',     grp:'Как принимаются брони', title:'Время брони' },
     { key:'bkCancel',     grp:'Отмена, перенос и прогул', title:'Отмена, перенос и неявка' },
-    { key:'bkLastminute', grp:'Продажи и напоминания', title:'Скидка на горящие окна' },
-    { key:'bkReminder',   grp:'Продажи и напоминания', title:'Напоминание клиенту' },
-    { key:'bkExtend',     grp:'Продажи и напоминания', title:'Продление брони' },
+    { key:'bkLastminute', grp:'Скидки', title:'Скидки и продление' },
   ];
   function durLabel(min){
     min = Math.max(0, Math.round(min));
@@ -14149,10 +14144,6 @@ var PF = (function(){
     });
     return out;
   }
-  // Текст напоминания живёт рядом с его включением; каталог событий — из «Уведомлений» (ntCat).
-  var REM_KEY = 'booking.reminder';
-  function remEvent(){ return ntCat ? ntCat.clientEvents.filter(function(e){ return e.key === REM_KEY; })[0] || null : null; }
-
   // ---------- схемы ----------
   function confirmFlowHtml(auto, debt){
     var step = function(t, cls){ return '<span class="bk-flow-s' + (cls ? ' ' + cls : '') + '">' + esc(t) + '</span>'; };
@@ -14240,8 +14231,6 @@ var PF = (function(){
       case 'bkTiming': return chip('inh', 'от ' + durLabel(s.minBookingMin));
       case 'bkCancel': var f = (policyDraft || [])[0]; return chip('inh', !f ? 'не задано' : f.refundPct >= 100 ? 'бесплатно за ' + f.hoursBefore + ' ч' : 'платная отмена');
       case 'bkLastminute': return s.lastminuteEnabled ? chip('ok', '−' + s.lastminutePct + '%') : chip('inh', 'выключено');
-      case 'bkReminder': return s.reminderEnabled ? chip('ok', 'за ' + durLabel(s.reminderMinutesBefore)) : chip('inh', 'выключено');
-      case 'bkExtend': return s.extendOfferEnabled ? chip('ok', s.extendDiscountEnabled ? 'со скидкой ' + s.extendDiscountPct + '%' : 'включено') : chip('inh', 'выключено');
     }
     return '';
   }
@@ -14258,11 +14247,11 @@ var PF = (function(){
     scLiveRender($('bkSecs'), 'booking', items);
   }
   // Старое имя: boot/сохранения по-прежнему зовут renderSettings().
-  function renderSettings(){ if(!ED.key || ED.scope !== 'booking') renderBookingPage(); }
+  function renderSettings(){ renderNotify(); if(!ED.key || ED.scope !== 'booking') renderBookingPage(); }
   $('bkSecs').addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('[data-sc-edit]');
     if(b){ var fl = false; if(ED.key){ var wasBk = ED.scope === 'booking'; fl = paperLeave() && wasBk; }
-      BKE = { s:clone(fl ? BKE.s : settingsDraft), pol:clone(fl ? BKE.pol : policyDraft), remTpl:null }; edOpen('booking', b.dataset.scEdit);
+      BKE = { s:clone(fl ? BKE.s : settingsDraft), pol:clone(fl ? BKE.pol : policyDraft) }; edOpen('booking', b.dataset.scEdit);
       e.stopPropagation(); return; }
     if(e.target.closest && e.target.closest('[data-go-notify]')) goFolder('team');
   });
@@ -14504,7 +14493,9 @@ var PF = (function(){
       '<div id="bkLmWrap">' +
         frow('Если до окна меньше', frNum('bkLmHours', s.lastminuteHours, 'ч', ' type="number" min="1" max="72"'), { forId:'bkLmHours' }) +
         frow('Скидка', frNum('bkLmPct', s.lastminutePct, '%', ' type="number" min="1" max="90"'), { forId:'bkLmPct' }) +
-        '<div id="bkLmPrev" class="bk-prev"></div></div>';
+        '<div id="bkLmPrev" class="bk-prev"></div></div>' +
+      extendRows(s);
+    extendWire();
     function sync(){
       s.lastminuteEnabled = $('bkLmOn').checked;
       $('bkLmWrap').hidden = !s.lastminuteEnabled;
@@ -14524,59 +14515,18 @@ var PF = (function(){
     var patch = { lastminuteEnabled: on };
     if(h >= 1 && h <= 72) patch.lastminuteHours = h;
     if(p >= 1 && p <= 90) patch.lastminutePct = p;
+    var ext = $('bkExtOn').checked, disc = $('bkExtDiscOn').checked, ep = parseInt($('bkExtPct').value, 10);
+    if(ext && disc && !(ep >= 1 && ep <= 90)) return bad('Скидка — от 1 до 90%', '#bkExtPct');
+    patch.extendOfferEnabled = ext; patch.extendDiscountEnabled = disc;
+    if(ep >= 1 && ep <= 90) patch.extendDiscountPct = ep;
     return saveSettingsPatch(patch);
   };
 
-  WZ_RENDERERS.bkReminder = function(){
-    var s = BKE.s, ev = remEvent(), own = !!(ev && ntCat.customTexts);   // own — свой текст можно править
-    if(own && BKE.remTpl == null) BKE.remTpl = ntDraft.tpl[REM_KEY] || ev.defaultTemplate;
-    $('wzBody').innerHTML =
-      frow('Напоминание клиенту', frSeg('bkRemOnSeg', [[0, 'Выключено'], [1, 'Включено']], s.reminderEnabled ? 1 : 0) +
-        '<input type="checkbox" id="bkRemOn" hidden' + (s.reminderEnabled ? ' checked' : '') + '>',
-        { note:'Сообщение в Telegram с адресом и кнопками «Как добраться» и «Вызвать такси». Приходит только клиентам, вошедшим через Telegram.' }) +
-      '<div id="bkRemWrap">' + frow('Когда', frSeg('bkRemSeg', [[30, 'за 30 мин'], [60, 'за 1 ч'], [120, 'за 2 ч'], [180, 'за 3 ч']], s.reminderMinutesBefore) +
-        ' ' + frNum('bkRemMin', s.reminderMinutesBefore, 'мин', ' type="number" min="10" max="180" step="5"')) +
-        (ev && !own ? frow('Текст', '<div class="nt-prev" id="bkRemPrev"></div>',
-          { note:'Так сообщение выглядит у клиента. Данные брони подставятся сами.' }) : '') +
-        (own ? frow('Текст', '<textarea id="bkRemTpl" class="name" rows="4" maxlength="' + ntCat.templateMax + '">' + esc(BKE.remTpl) + '</textarea>' +
-          '<div class="nt-vars" id="bkRemVars">' + ev.placeholders.map(function(ph){ return '<button type="button" data-var="' + esc(ph) + '">{' + esc(ph) + '}</button>'; }).join('') +
-          '<button type="button" data-reset="1">Стандартный текст</button></div>' +
-          '<div class="nt-prev" id="bkRemPrev"></div>',
-          { forId:'bkRemTpl', note:'**Двойные звёздочки** — жирный. Значения подставляются вместо слов в фигурных скобках.' }) : '') + '</div>';
-    function preview(){
-      var m = parseInt($('bkRemMin').value, 10);
-      if(ev) $('bkRemPrev').innerHTML = ntPreview(own ? BKE.remTpl : ev.defaultTemplate, m > 0 ? durLabel(m) : '');
-    }
-    function sync(){ $('bkRemWrap').hidden = !$('bkRemOn').checked; preview(); }
-    wireSeg('bkRemOnSeg', function(v){ $('bkRemOn').checked = v === '1'; sync(); });
-    wireSeg('bkRemSeg', function(v){ $('bkRemMin').value = v; preview(); });
-    if(own){
-      var ta = $('bkRemTpl');
-      ta.addEventListener('input', function(){ BKE.remTpl = ta.value; preview(); });
-      $('bkRemVars').addEventListener('click', function(e){
-        var b = e.target.closest('button'); if(!b) return;
-        if(b.dataset.reset){ ta.value = ev.defaultTemplate; }
-        else {
-          var ins = '{' + b.dataset.var + '}', a = ta.selectionStart == null ? ta.value.length : ta.selectionStart, z = ta.selectionEnd == null ? a : ta.selectionEnd;
-          ta.value = ta.value.slice(0, a) + ins + ta.value.slice(z);
-          ta.focus(); ta.setSelectionRange(a + ins.length, a + ins.length);
-        }
-        ta.dispatchEvent(new Event('input', { bubbles:true }));
-      });
-    }
-    $('bkRemMin').addEventListener('input', function(){
-      var v = parseInt(this.value, 10);
-      $('bkRemSeg').querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', Number(x.dataset.v) === v); });
-      preview();
-    });
-    sync();
-  };
   // «Продление брони» (lib/extend-offer.js на сервере): за 30 минут до конца клиенту
   // приходят кнопки «+30 мин» / «+1 час», если следующее время свободно.
-  WZ_RENDERERS.bkExtend = function(){
-    var s = BKE.s, r = exampleRate();
-    $('wzBody').innerHTML =
-      frow('Предлагать продлить', frSeg('bkExtSeg', [[0, 'Выключено'], [1, 'Включено']], s.extendOfferEnabled ? 1 : 0) +
+  // Строки карточки «Скидки и продление», сохраняются вместе с горящими окнами.
+  function extendRows(s){
+    return frow('Предлагать продлить', frSeg('bkExtSeg', [[0, 'Выключено'], [1, 'Включено']], s.extendOfferEnabled ? 1 : 0) +
         '<input type="checkbox" id="bkExtOn" hidden' + (s.extendOfferEnabled ? ' checked' : '') + '>',
         { note:'За 30 минут до конца брони клиент получит в Telegram кнопки «+30 мин» и «+1 час» — только если следующее время свободно и пространство ещё работает. Приходит только клиентам, вошедшим через Telegram.' }) +
       '<div id="bkExtWrap">' +
@@ -14590,6 +14540,9 @@ var PF = (function(){
           ? 'Брони подтверждаются автоматически — продление тоже сразу, а вам придёт сообщение.'
           : 'Брони подтверждаются вручную — вам придёт запрос с кнопками «Подтвердить» и «Отклонить».') + '</div>' +
       '</div></div>';
+  }
+  function extendWire(){
+    var r = exampleRate();
     function sync(){
       var on = $('bkExtDiscOn').checked, p = parseInt($('bkExtPct').value, 10) || 0;
       $('bkExtWrap').hidden = !$('bkExtOn').checked;
@@ -14602,44 +14555,7 @@ var PF = (function(){
     wireSeg('bkExtDiscSeg', function(v){ $('bkExtDiscOn').checked = v === '1'; sync(); });
     $('bkExtPct').addEventListener('input', sync);
     sync();
-  };
-  WZ_SAVERS.bkExtend = function(){
-    var on = $('bkExtOn').checked, disc = $('bkExtDiscOn').checked, p = parseInt($('bkExtPct').value, 10);
-    if(on && disc && !(p >= 1 && p <= 90)) return bad('Скидка — от 1 до 90%', '#bkExtPct');
-    var patch = { extendOfferEnabled: on, extendDiscountEnabled: disc };
-    if(p >= 1 && p <= 90) patch.extendDiscountPct = p;
-    return saveSettingsPatch(patch);
-  };
-  WZ_SAVERS.bkReminder = function(){
-    var on = $('bkRemOn').checked, m = parseInt($('bkRemMin').value, 10);
-    if(on && !(m >= 10 && m <= 180)) return bad('Напоминание — от 10 до 180 минут до брони', '#bkRemMin');
-    var patch = { reminderEnabled: on };
-    if(m >= 10 && m <= 180) patch.reminderMinutesBefore = m;
-    var ev = remEvent(), tpl = ev && ntCat.customTexts && BKE.remTpl != null ? BKE.remTpl : null;
-    if(tpl != null && !tpl.trim()) return bad('Напишите текст напоминания или верните стандартный', '#bkRemTpl');
-    return saveSettingsPatch(patch).then(function(){
-      if(tpl == null || tpl === (ntDraft.tpl[REM_KEY] || ev.defaultTemplate)) return;
-      return saveReminderTemplate(tpl);
-    });
-  };
-  // Сохраняем только текст напоминания: остальные (возможно, недосохранённые)
-  // правки раздела «Уведомления» берём из его последнего сохранённого снимка.
-  function saveReminderTemplate(tpl){
-    var base = SV.snaps.notify ? JSON.parse(SV.snaps.notify) : ntNorm();
-    var ev = remEvent(), v = tpl.trim();
-    base.templates = Object.assign({}, base.templates);
-    if(v && v !== ev.defaultTemplate.trim()) base.templates[REM_KEY] = v; else delete base.templates[REM_KEY];
-    return api('PUT', '/admin/notifications', base).then(function(cat){
-      ntCat = cat;
-      var e2 = remEvent();
-      ntDraft.tpl[REM_KEY] = (e2 && (e2.template || e2.defaultTemplate)) || tpl;
-      SV.snaps.notify = JSON.stringify(Object.assign({}, base));
-      svCheck('notify');
-      renderNotify();
-    });
   }
-
-  // ---------- Название и бренд ----------
   // Часы работы студии (карточка раздела «Студия»).
   WZ_RENDERERS.studioHours = function(){
     $('wzBody').innerHTML = '<div class="muted" style="margin-bottom:12px">Закрашенная клетка — рабочий час, тап включает или выключает её. ' +
@@ -14653,22 +14569,6 @@ var PF = (function(){
     var sent = clone(hoursDraft);
     return api('PUT','/admin/hours', hoursDraft.map(hgCopyDay)).then(function(u){ mergeSaved({ w:hoursDraft }, { w:sent }, { w:u.map(hgCopyDay) }); });
   };
-  WZ_RENDERERS.brand = function(){
-    $('wzBody').innerHTML =
-      frow('Название', frInput('wzBrandName', profileDraft.name, ' maxlength="120" placeholder="Название площадки"'), { forId:'wzBrandName', req:true }) +
-      frow('Подзаголовок', frInput('wzSubtitle', profileDraft.subtitle, ' maxlength="200" placeholder="Например, лофт в центре"'), { forId:'wzSubtitle' });
-  };
-  WZ_SAVERS.brand = function(){
-    var studioName = $('wzBrandName').value.trim();
-    if(studioName.length < 2 || studioName.length > 120) return bad('Название площадки — от 2 до 120 символов', '#wzBrandName');
-    var subtitle = $('wzSubtitle').value.trim();
-    return api('PUT', '/admin/profile', { name: studioName, subtitle: subtitle }).then(function(u){
-      profileDraft.name = u.name || ''; profileDraft.subtitle = u.subtitle || '';
-      $('sName').textContent = profileDraft.name || STUDIO_ID;
-      setPageHead(profileDraft.name || STUDIO_ID, profileDraft.city, profileDraft.address);
-    });
-  };
-
   // ---------- Строки формы редактора (аудит 2026-09-30) ----------
   // Редактор раздела — та же карточка, что и сводка: подпись слева (как <dt>
   // в сводке), поле справа. Одинаковые подписи, поля и отступы во всех
@@ -14706,6 +14606,8 @@ var PF = (function(){
   var EXTRA_PHONES_MAX = 4;   // как на сервере (lib/phone.js)
   WZ_RENDERERS.studioLocation = function(){
     $('wzBody').innerHTML =
+      frow('Название', frInput('wzBrandName', profileDraft.name, ' maxlength="120" placeholder="Название площадки"'), { forId:'wzBrandName', req:true }) +
+      frow('Подзаголовок', frInput('wzSubtitle', profileDraft.subtitle, ' maxlength="200" placeholder="Например, лофт в центре"'), { forId:'wzSubtitle' }) +
       frow('Страна', '<select class="fr-in fr-sel" id="wzCountry">' +
         COUNTRY_OPTS.map(function(c){ return '<option value="'+c.v+'"'+(profileDraft.country===c.v?' selected':'')+'>'+esc(c.label)+'</option>'; }).join('') +
       '</select>', { forId:'wzCountry' }) +
@@ -14715,7 +14617,6 @@ var PF = (function(){
         '<div id="wzMap" class="fr-map" hidden></div>',
         { forId:'wzAddr', note:'Общий для всех пространств. Если пространство в другом здании — задайте ему свой адрес в его карточке.' }) +
       frow('Город', frInput('wzCity', profileDraft.city, ' placeholder="Город"'), { forId:'wzCity', req:true }) +
-      frow('Индекс', frInput('wzPostal', profileDraft.postalCode || '', ' placeholder="220000" style="max-width:160px"'), { forId:'wzPostal' }) +
       frow('Телефон', frInput('wzPhone', profileDraft.phone, ' type="tel" autocomplete="off"') +
         '<div id="wzPhones"></div><button class="linkish" type="button" id="wzPhoneAdd">+ Добавить номер</button>',
         { forId:'wzPhone', hint:'Клиенты увидят все номера, первым — основной.' });
@@ -14743,6 +14644,8 @@ var PF = (function(){
     });
   };
   WZ_SAVERS.studioLocation = function(){
+    var studioName = $('wzBrandName').value.trim();
+    if(studioName.length < 2 || studioName.length > 120) return bad('Название площадки — от 2 до 120 символов', '#wzBrandName');
     var city = $('wzCity').value.trim();
     if(city.length < 2 || city.length > 120) return bad('Город — от 2 до 120 символов', '#wzCity');
     if($('wzAddr').value.length > 200) return bad('Адрес — до 200 символов', '#wzAddr');
@@ -14752,16 +14655,18 @@ var PF = (function(){
     var part = extra.filter(function(el){ return !PF.isValid(el); })[0];
     if(part) return bad('Введите номер полностью', '#' + part.id);
     var payload = {
+      name: studioName, subtitle: $('wzSubtitle').value.trim(),
       city: city, address: $('wzAddr').value.trim(), phone: PF.e164($('wzPhone')),
       extraPhones: extra.map(PF.e164),
-      country: $('wzCountry').value, postalCode: $('wzPostal').value.trim(),
+      country: $('wzCountry').value,
     };
     var sentLat = profileDraft.lat, sentLon = profileDraft.lon;
     if(profileDraft.lat != null){ payload.lat = profileDraft.lat; payload.lon = profileDraft.lon; }
     return api('PUT', '/admin/profile', payload).then(function(u){
       profileDraft.city = u.city || ''; profileDraft.address = u.address || '';
       profileDraft.phone = u.phone || ''; profileDraft.extraPhones = u.extraPhones || []; profileDraft.country = u.country || 'BY';
-      profileDraft.postalCode = u.postalCode || '';
+      profileDraft.name = u.name || ''; profileDraft.subtitle = u.subtitle || '';
+      $('sName').textContent = profileDraft.name || STUDIO_ID;
       // Метку успели передвинуть, пока шёл запрос, — оставляем новую.
       if(profileDraft.lat === sentLat && profileDraft.lon === sentLon){
         profileDraft.lat = Number.isFinite(u.lat) ? u.lat : null;
@@ -15068,15 +14973,14 @@ var PF = (function(){
   };
 
   // ---------- Студия: парковка, правила посещения, удобства и Wi-Fi ----------
-  WZ_RENDERERS.parking = function(){
-    $('wzBody').innerHTML =
-      frow('Парковка', '<span class="seg fr-seg" id="wzParkingYesNo"></span>' +
+  function parkingRow(){
+    return frow('Парковка', '<span class="seg fr-seg" id="wzParkingYesNo"></span>' +
         '<div id="wzParkingWrap" class="fr-more" hidden>' +
           '<div class="check-grid" id="wzParking"></div>' +
           '<div class="fr-more">' + frArea('wzParkingText', amenitiesDraft.aboutParking, 2, ' maxlength="1000" placeholder="Как проехать, сколько мест, как открыть шлагбаум" aria-label="Описание парковки"') + '</div>' +
-        '</div>', { hint:'Есть ли парковка у площадки или рядом' }) +
-      '';
-
+        '</div>', { hint:'Есть ли парковка у площадки или рядом' });
+  }
+  function parkingWire(){
     var yn = $('wzParkingYesNo');
     function syncParkingWrap(){ $('wzParkingWrap').hidden = amenitiesDraft.parkingAvailable !== true; }
     function renderParkingYn(){
@@ -15097,7 +15001,7 @@ var PF = (function(){
       inp.addEventListener('change', function(){ amenitiesDraft[inp.dataset.park] = inp.checked; });
     });
     $('wzParkingText').addEventListener('input', function(){ amenitiesDraft.aboutParking = this.value; });
-  };
+  }
   WZ_RENDERERS.visitRules = function(){
     $('wzBody').innerHTML =
       '<div class="fr-note" style="margin-bottom:14px">Клиент видит ответы до брони, в разделе «Правила» пространства. Пункт без ответа не показывается; чтобы снять ответ, нажмите на него ещё раз.</div>' +
@@ -15157,7 +15061,9 @@ var PF = (function(){
       frow('Удобства', '<div class="check-grid">' + STUDIO_AMENITY_GROUPS[0].items.map(function(a){ return checkHtml('data-am', a.f, a.label, amenitiesDraft[a.f]); }).join('') + '</div>') +
       frow('Wi-Fi', '<div class="fr-pair">' + frInput('wzStWifiSsid', wifiDraft.wifiSsid || '', ' maxlength="100" placeholder="Название сети" aria-label="Название сети"') +
         frInput('wzStWifiPassword', wifiDraft.wifiPassword || '', ' maxlength="100" placeholder="Пароль" aria-label="Пароль Wi-Fi"') + '</div>',
-        { note:'Не публичный: клиент увидит его в «Моих бронях» после подтверждения брони. Если у пространства своя сеть — укажите её в карточке пространства.' });
+        { note:'Не публичный: клиент увидит его в «Моих бронях» после подтверждения брони. Если у пространства своя сеть — укажите её в карточке пространства.' }) +
+      parkingRow();
+    parkingWire();
     $('wzBody').querySelectorAll('input[data-am]').forEach(function(inp){
       inp.addEventListener('change', function(){ amenitiesDraft[inp.dataset.am] = inp.checked; });
     });
@@ -15166,7 +15072,6 @@ var PF = (function(){
     var sent = clone(amenitiesDraft);
     return api('PUT', '/admin/amenities', amenitiesDraft).then(function(a){ mergeSaved(amenitiesDraft, sent, a || {}); });
   }
-  WZ_SAVERS.parking = saveAmenities;
   WZ_SAVERS.visitRules = saveAmenities;
   WZ_SAVERS.amenities = function(){
     var ssid = $('wzStWifiSsid').value.trim(), pass = $('wzStWifiPassword').value.trim();
@@ -15260,7 +15165,7 @@ var PF = (function(){
     }catch(e){ return true; }
   })();
   var SP_SEG = {};
-  var SP = { i:-1, ownLoc:false, mapOn:false, soon:0, pin:0, open:null, t:null, busy:false, again:false, err:'', bad:{}, typeText:null,
+  var SP = { i:-1, ownLoc:false, ownWifi:false, added:{}, mapOn:false, soon:0, pin:0, open:null, t:null, busy:false, again:false, err:'', bad:{}, typeText:null,
     pv:(function(){ try{ return localStorage.getItem('hpPv') !== '0'; }catch(e){ return true; } })() };
   function spH(){ return hallsDraft[SP.i]; }
   function spEl(sel){ return document.querySelector('#spView ' + sel); }
@@ -15276,13 +15181,14 @@ var PF = (function(){
     { key:'pricing', title:'Цена', body:null },
     { key:'eq', title:'Что входит в аренду', body:null },
     { key:'cWay', title:'Как добраться и правила', body:null },
-    { key:'cTime', title:'Часы и бронь', body:null },
-    { key:'cAsk', title:'Вопросы клиенту при брони', body:null } ];   // не из HALL_CARDS: на заполненность не влияет
+    { key:'cTime', title:'Как сдаётся', body:null },
+    { key:'cAsk', title:'Вопросы клиенту при брони', body:null },   // эта и следующая не из HALL_CARDS: на заполненность не влияют
+    { key:'cOwn', title:'Свои настройки', body:null } ];
   var SP_ST = { ok:'', req:'нужно для публикации', rec:'рекомендуем', inh:'как у площадки', own:'своё' };
 
   function spOpen(i){
     if(ED.key) paperLeave();
-    SP.i = i; SP.open = null; SP.err = ''; SP.bad = {}; SP.typeText = null; SP.ownLoc = false; SP.mapOn = false;
+    SP.i = i; SP.open = null; SP.err = ''; SP.bad = {}; SP.typeText = null; SP.ownLoc = false; SP.ownWifi = false; SP.added = {}; SP.mapOn = false;
     WZ.hallIndex = i;          // общие сводки и подсказки читают открытое пространство отсюда
     $('hallsListView').hidden = true; $('nhView').hidden = true; $('wzView').hidden = true;
     $('spView').hidden = false;
@@ -15364,6 +15270,7 @@ var PF = (function(){
     spAll('.sp-card').forEach(function(card){
       var k = card.dataset.k, c = hcByKey(k);
       if(k === 'cAsk'){ card.querySelector('.sp-sum').innerHTML = kvHtml(askSum(h)); return; }
+      if(k === 'cOwn'){ card.querySelector('.sp-sum').innerHTML = ownSum(h); return; }
       var vis = c && hcVisible(c, h);
       card.hidden = !vis;
       if(!vis) return;
@@ -15382,8 +15289,6 @@ var PF = (function(){
   function spKvRows(c, h){
     var k = c.key, p = hallPurposes(h)[0];
     var conf = p && typeof p.autoConfirm === 'boolean' ? p.autoConfirm : !!settingsDraft.autoConfirm;
-    var dStep = h.durationStepMin != null ? h.durationStepMin : (settingsDraft.durationStep || settingsDraft.slotStep || 60);
-    var sStep = h.slotStepMin != null ? h.slotStepMin : (settingsDraft.slotStep || 60);
     if(k === 'cAbout') return [
       ['Название', h.title || h.name],
       ['Тип', hallTypeLabel(h.hallType), 'не выбран'],
@@ -15409,12 +15314,10 @@ var PF = (function(){
       return [['В аренду входит', l.slice(0, 8).map(function(x){ return x.label + (x.q && Number.isInteger(x.v) && x.v > 1 ? ' · ' + x.v : ''); }).join(', ') + (l.length > 8 ? ' и ещё ' + (l.length - 8) : ''), 'ничего не отмечено']];
     }
     if(k === 'cWay'){
-      var ssid = (h.wifiSsid || '').trim();
       return [
         ['Как попасть', clip(h.aboutAccess || '', 120).trim(), 'не указано'],
-        ['Wi-Fi', ssid ? '«' + ssid + '»' : wifiDraft.wifiSsid ? 'как у площадки' : '', 'не указан'],
-        ['Правила', clip(h.aboutRules || '', 120).trim(), 'нет'],
-        ['Адрес', h.lat != null ? [h.city, h.address].filter(Boolean).join(', ') || 'своя метка' : 'как у площадки'] ];
+        ['Доступ', hallAccessLabels(h).join(', '), 'не отмечен'],
+        ['Правила', clip(h.aboutRules || '', 120).trim(), 'только общие'] ];
     }
     if(k === 'cTime'){
       if(h.rentalMode === 'nightly'){
@@ -15425,10 +15328,7 @@ var PF = (function(){
           ['Цена за ночь', typeof n.priceWd === 'number' ? n.priceWd + ' ' + CUR : '', 'не указана'],
           ['Подтверждение', conf ? 'сразу' : 'вручную'] ];
       }
-      return [
-        ['Часы', Array.isArray(h.hours) ? fmtWeek(h.hours) : 'как у площадки'],
-        ['Время брони', h.durationStepMin != null || h.slotStepMin != null ? stepsPhrase(dStep, sStep) : 'как у площадки'],
-        ['Подтверждение', conf ? 'сразу' : 'вручную'] ];
+      return [['Режим', 'по часам']];
     }
     if(k === 'purpose') return [['Сдаётся для', p ? purposeLabel(p.code) : '', 'не выбрано']];
     return null;
@@ -15517,9 +15417,9 @@ var PF = (function(){
   }
   function spNum(f, v, unit, o){
     o = o || {};
-    return '<span class="sp-num">' + (o.step ? '<button type="button" class="sp-stp" data-sp="step" data-f="' + f + '" data-d="-1" aria-label="Меньше">−</button>' : '') +
+    return '<span class="sp-num">' + (o.step ? '<button type="button" class="sp-stp" data-sp="step" data-f="' + f + '" data-d="-' + (+o.step) + '" aria-label="Меньше">−</button>' : '') +
       spIn(f, v, Object.assign({ num:true, cls:'n' }, o)) +
-      (o.step ? '<button type="button" class="sp-stp" data-sp="step" data-f="' + f + '" data-d="1" aria-label="Больше">+</button>' : '') +
+      (o.step ? '<button type="button" class="sp-stp" data-sp="step" data-f="' + f + '" data-d="' + (+o.step) + '" aria-label="Больше">+</button>' : '') +
       (unit ? '<span class="sp-u">' + esc(unit) + '</span>' : '') + '</span>';
   }
   function spArea(f, v, o){
@@ -15604,36 +15504,15 @@ var PF = (function(){
   }
   function spWayBody(h){
     var accItems = HALL_ACCESS_ITEMS.filter(function(a){ return HALL_PROPS[a.f]; });
-    var studioAddr = [profileDraft.city, profileDraft.address].filter(Boolean).join(', ') || 'ещё не указан';
-    var own = h.lat != null || SP.ownLoc;
     var main =
       spRow('Как пройти', spArea('aboutAccess', h.aboutAccess, { rows:3, max:1000, ph:'Этаж, куда поворачивать, домофон, кому звонить' }), { forId:'sp_aboutAccess', f:'aboutAccess' }) +
       spRow('Правила', spArea('aboutRules', h.aboutRules, { rows:3, max:1000, ph:'Сменная обувь, еда только на кухне, без конфетти' }),
         { forId:'sp_aboutRules', f:'aboutRules', hint:'Только для этого пространства. Общие правила — в разделе «Площадка».' });
-    var more =
-      spRow('Адрес', spSeg('loc', [['studio', 'Как у площадки'], ['own', 'Свой адрес']], own ? 'own' : 'studio') +
-        '<div class="sp-hint">Адрес площадки: ' + esc(studioAddr) + '</div>' +
-        '<div class="sp-loc"' + (own ? '' : ' hidden') + '>' +
-          '<div class="sp-combo">' + spIn('address', h.address || '', { ph:'Улица, дом — начните печатать и выберите из списка', max:200, label:'Улица, дом' }) +
-            '<div id="spAddrSuggest" class="addr-suggest" hidden></div></div>' +
-          '<div id="spMap" class="fr-map" hidden></div>' +
-          '<div class="sp-hint">Метку на карте можно перетащить на вход.</div>' +
-          spIn('city', h.city || '', { ph:'Город', max:100, label:'Город' }) +
-        '</div>', { f:'address' }) +
-      (accItems.length ? spRow('Доступ', spChips(accItems, h)) : '') +
-      spRow('Свой Wi-Fi', '<div class="sp-pair sp-pair2">' + spIn('wifiSsid', h.wifiSsid || '', { max:100, ph:'Название сети', label:'Название сети' }) +
-          spIn('wifiPassword', h.wifiPassword || '', { max:100, ph:'Пароль', label:'Пароль Wi-Fi' }) + '</div>',
-        { hint:'Только если у пространства своя сеть. Пусто — клиент увидит Wi-Fi площадки' +
-          (wifiDraft.wifiSsid ? ' («' + esc(wifiDraft.wifiSsid) + '»)' : ' (у площадки сеть пока не указана — раздел «Площадка»)') + '.' });
-    return main + spMore('way', 'Адрес, доступ и Wi-Fi', hcMoreHint(hcByKey('cWay'), h), more) + spFoot();
+    return main + (accItems.length ? spRow('Доступ', spChips(accItems, h)) : '') + spFoot();
   }
   ['aboutAccess', 'aboutRules', 'wifiSsid', 'wifiPassword', 'city'].forEach(function(f){ SP_F[f] = function(h, v){ h[f] = v; return ''; }; });
   // Адрес сохраняем, только когда он выбран из подсказок или стоит метка: иначе клиент не найдёт место на карте.
   SP_F.address = function(h, v){ h.address = v.trim(); return ''; };
-  function spWayAfter(h){
-    if(!SP.ownLoc && h.lat == null) return;
-    spWayMap(h);
-  }
   function spWayMap(h){
     if(SP.mapOn) return; SP.mapOn = true;
     // Помощник адреса пишет координаты в объект — подменяем его, чтобы каждое изменение сразу сохранялось.
@@ -15645,17 +15524,9 @@ var PF = (function(){
     });
     wzAddrHelper({ addr:'sp_address', box:'spAddrSuggest', map:'spMap' }, t);
   }
-  function spLoc(v){
-    var h = spH(), own = v === 'own';
-    SP.ownLoc = own;
-    spEl('.sp-loc').hidden = !own;
-    if(own) spWayMap(h);
-    else { h.address = null; h.city = null; h.lat = null; h.lon = null; spFieldErr('address', '');
-      var a = spEl('#sp_address'); if(a) a.value = ''; var c = spEl('#sp_city'); if(c) c.value = ''; spSchedule(); }
-  }
-  // ---------- «Часы и бронь» ----------
+  // ---------- «Как сдаётся» ----------
   // Как сдаётся (по часам / посуточно) сохраняется отдельным запросом — общей сохранялкой WZ_SAVERS.rental
-  // по черновику ntDraft; часы и шаг брони — вместе с пространством.
+  // по черновику ntDraft. Карточка видна, только если площадке открыта посуточная сдача.
   function spNtIn(f, v, unit, o){
     o = o || {};
     return '<span class="sp-num">' + '<input class="sp-in n" data-nt="' + f + '" value="' + esc(v == null ? '' : v) + '" inputmode="' + (o.int ? 'numeric' : 'decimal') + '"' +
@@ -15702,23 +15573,113 @@ var PF = (function(){
       html += spRow('Как сдаётся', spSeg('rent', [['hourly', 'По часам'], ['nightly', 'Посуточно']], ntDraft.mode),
         { f:'rental', req:nightly, hint: nightly ? 'Клиент выбирает даты заезда и выезда, цена — за ночь. Цели, часы работы и шаг сетки для этого пространства не используются.'
           : 'Клиент выбирает время на сетке, цена — за час.' });
-    if(nightly) return html + spNightHtml(ntDraft.n) + spFoot();
-    var own = Array.isArray(h.hours);
-    var stD = settingsDraft.durationStep || settingsDraft.slotStep || 60, stS = settingsDraft.slotStep || 60;
-    var inhDur = DUR_OPTS.filter(function(o){ return o[0] === stD; })[0], inhSt = START_OPTS.filter(function(o){ return o[0] === stS; })[0];
-    html += spRow('Режим работы', spSeg('hours', [['studio', 'Как у площадки'], ['own', 'Свои часы']], own ? 'own' : 'studio') +
-        '<div class="sp-hint">Часы площадки: ' + esc(fmtWeek(hoursDraft)) + '</div>', { f:'hours' }) +
-      // сетка часов — на всю ширину карточки, в колонке поля ей тесно
-      '<div class="hg-wrap sp-hg"' + (own ? '' : ' hidden') + '></div>';
-    var stepsOwn = h.durationStepMin != null || h.slotStepMin != null;
-    var more =
-      spRow('Удлинять бронь', spSeg('durStep', [['studio', 'Как у площадки · ' + (inhDur ? inhDur[1] : durLabel(stD))]].concat(DUR_OPTS), h.durationStepMin != null ? h.durationStepMin : 'studio'),
-        { hint:'Сверх минимальной брони — на это время за раз.' }) +
-      spRow('Начало брони', spSeg('slotStep', [['studio', 'Как у площадки · ' + (inhSt ? inhSt[1] : durLabel(stS))]].concat(START_OPTS), h.slotStepMin != null ? h.slotStepMin : 'studio'),
-        { hint:'В какие минуты часа можно начать бронь в этом пространстве.' }) +
-      (secLive('book', h) ? '<div class="hall-purposes sp-pm" data-i="' + SP.i + '" data-part="book"></div>' : '');
-    return html + spMore('time', 'Ещё о брони', stepsOwn ? stepsPhrase(h.durationStepMin != null ? h.durationStepMin : stD, h.slotStepMin != null ? h.slotStepMin : stS) : 'как у площадки', more) + spFoot();
+    return html + (nightly ? spNightHtml(ntDraft.n) : '') + spFoot();
   }
+
+  // ---------- «Свои настройки» ----------
+  // Часы, адрес, Wi-Fi и правила брони общие для площадки. Здесь только то, что у пространства
+  // своё: on — задано ли, st — как у площадки, add — начать своё (с того же значения, что у
+  // площадки, поэтому сама кнопка ничего не меняет), rm — вернуть общее, sec — раздел, без
+  // которого настройки нет (посуточному пространству часы и правила брони не нужны).
+  function ownP(h){ return hallPurposes(h)[0] || {}; }
+  function ownSetP(f, v){ ownP(spH())[f] = v; pmChanged(SP.i); }
+  function ownStd(){ return settingsDraft.durationStep || settingsDraft.slotStep || 60; }
+  function ownSts(){ return settingsDraft.slotStep || 60; }
+  function ownMin(v){ return v ? durLabel(v) : 'нет'; }
+  var SP_OWN = [
+    { k:'hours', t:'Часы работы', sec:'hours', wide:true,
+      on:function(h){ return Array.isArray(h.hours); },
+      sum:function(h){ return fmtWeek(h.hours); }, st:function(){ return fmtWeek(hoursDraft); },
+      add:function(h){ h.hours = hoursDraft.map(hgCopyDay); }, rm:function(h){ h.hours = null; },
+      ctl:function(){ return '<div class="hg-wrap sp-hg"></div>'; } },
+    { k:'address', t:'Адрес',
+      on:function(h){ return h.lat != null || SP.ownLoc; },
+      sum:function(h){ return [h.city, h.address].filter(Boolean).join(', ') || (h.lat != null ? 'своя метка' : 'не выбран'); },
+      st:function(){ return [profileDraft.city, profileDraft.address].filter(Boolean).join(', ') || 'не указан'; },
+      add:function(){ SP.ownLoc = true; }, rm:function(h){ SP.ownLoc = false; h.address = h.city = h.lat = h.lon = null; },
+      ctl:function(h){
+        return '<div class="sp-loc"><div class="sp-combo">' + spIn('address', h.address || '', { ph:'Улица, дом — начните печатать и выберите из списка', max:200, label:'Улица, дом' }) +
+            '<div id="spAddrSuggest" class="addr-suggest" hidden></div></div>' +
+          '<div id="spMap" class="fr-map" hidden></div>' +
+          '<div class="sp-hint">Метку на карте можно перетащить на вход.</div>' +
+          spIn('city', h.city || '', { ph:'Город', max:100, label:'Город' }) + '</div>'; } },
+    { k:'wifi', t:'Wi-Fi',
+      on:function(h){ return !!(h.wifiSsid || '').trim() || SP.ownWifi; },
+      sum:function(h){ return (h.wifiSsid || '').trim() ? '«' + h.wifiSsid.trim() + '»' : 'не указан'; },
+      st:function(){ return wifiDraft.wifiSsid ? '«' + wifiDraft.wifiSsid + '»' : 'не указан'; },
+      add:function(){ SP.ownWifi = true; }, rm:function(h){ SP.ownWifi = false; h.wifiSsid = h.wifiPassword = ''; },
+      ctl:function(h){
+        return '<div class="sp-pair sp-pair2">' + spIn('wifiSsid', h.wifiSsid || '', { max:100, ph:'Название сети', label:'Название сети' }) +
+          spIn('wifiPassword', h.wifiPassword || '', { max:100, ph:'Пароль', label:'Пароль Wi-Fi' }) + '</div>'; } },
+    { k:'conf', t:'Подтверждение', sec:'book',
+      on:function(h){ return typeof ownP(h).autoConfirm === 'boolean'; },
+      sum:function(h){ return ownP(h).autoConfirm ? 'сразу' : 'вручную'; }, st:function(){ return settingsDraft.autoConfirm ? 'сразу' : 'вручную'; },
+      add:function(){ ownSetP('autoConfirm', !!settingsDraft.autoConfirm); }, rm:function(){ ownSetP('autoConfirm', null); },
+      ctl:function(h){ return spSeg('ownConf', [['1', 'Сразу'], ['0', 'Вручную']], ownP(h).autoConfirm ? '1' : '0'); } },
+    { k:'ownPack', t:'Время на сборы', sec:'book', note:'В конце брони клиента.',
+      on:function(h){ return Number.isInteger(ownP(h).bufferMin); },
+      sum:function(h){ return ownMin(ownP(h).bufferMin); }, st:function(){ return ownMin(settingsDraft.bufferMin); },
+      add:function(){ ownSetP('bufferMin', settingsDraft.bufferMin || 0); }, rm:function(){ ownSetP('bufferMin', null); },
+      ctl:function(h){ return spNum('ownPack', ownP(h).bufferMin, 'мин', { step:5, label:'Время на сборы, минут' }); } },
+    { k:'ownPrep', t:'Подготовка между бронями', sec:'book',
+      on:function(h){ return Number.isInteger(ownP(h).prepMin); },
+      sum:function(h){ return ownMin(ownP(h).prepMin); }, st:function(){ return ownMin(settingsDraft.prepMin); },
+      add:function(){ ownSetP('prepMin', settingsDraft.prepMin || 0); }, rm:function(){ ownSetP('prepMin', null); },
+      ctl:function(h){ return spNum('ownPrep', ownP(h).prepMin, 'мин', { step:5, label:'Подготовка, минут' }); } },
+    { k:'step', t:'Шаг брони', sec:'hours',
+      on:function(h){ return h.durationStepMin != null || h.slotStepMin != null; },
+      sum:function(h){ return stepsPhrase(h.durationStepMin != null ? h.durationStepMin : ownStd(), h.slotStepMin != null ? h.slotStepMin : ownSts()); },
+      st:function(){ return stepsPhrase(ownStd(), ownSts()); },
+      add:function(h){ h.durationStepMin = ownStd(); h.slotStepMin = ownSts(); }, rm:function(h){ h.durationStepMin = h.slotStepMin = null; },
+      ctl:function(h){
+        return '<div class="sp-hint">Начало брони</div>' + spSeg('slotStep', START_OPTS, h.slotStepMin != null ? h.slotStepMin : ownSts()) +
+          '<div class="sp-hint">Удлинять бронь</div>' + spSeg('durStep', DUR_OPTS, h.durationStepMin != null ? h.durationStepMin : ownStd()); } } ];
+  function ownLive(h){ return SP_OWN.filter(function(x){ return !x.sec || secLive(x.sec, h); }); }
+  function ownSum(h){
+    var on = ownLive(h).filter(function(x){ return x.on(h); });
+    return on.length ? kvHtml(on.map(function(x){ return [x.t, clip(x.sum(h), 120)]; }))
+      : '<span class="sp-mute">Нет, всё как у площадки: ' + (secLive('hours', h) ? 'часы, адрес, Wi-Fi и правила брони' : 'адрес и Wi-Fi') + '</span>';
+  }
+  function spOwnBody(h){
+    var live = ownLive(h), on = live.filter(function(x){ return x.on(h); }), off = live.filter(function(x){ return !x.on(h); });
+    return on.map(function(x){
+        return '<div class="sp-row sp-own' + (x.wide ? ' wide' : '') + '" data-row="' + x.k + '"><div class="sp-l">' + esc(x.t) + '</div><div class="sp-c">' + x.ctl(h) +
+          '<div class="sp-err" role="alert" hidden></div>' +
+          '<div class="sp-hint">' + (x.note ? esc(x.note) + ' ' : '') + 'У площадки: ' + esc(x.st()) + '. <button type="button" class="sp-ret" data-sp="ownrm" data-o="' + x.k + '">Вернуть как у площадки</button></div></div></div>'; }).join('') +
+      (off.length ? spRow(on.length ? 'Задать ещё' : 'Задать своё', '<div class="sp-chips">' + off.map(function(x){
+          return '<button type="button" class="sp-chip" data-sp="ownadd" data-o="' + x.k + '">+ ' + esc(x.t) + '</button>'; }).join('') + '</div>',
+        { hint:'Только если это пространство отличается. Остальное берётся из «Площадки» и «Правил брони».' }) : '') + spFoot();
+  }
+  function spOwnAfter(h){
+    spTimeAfter(h);
+    if(spEl('#spMap')) spWayMap(h);
+  }
+  function spOwnDraw(){ SP.mapOn = false; spReBody('cOwn'); }
+  function spOwnPick(k, on){
+    var h = spH(), x = SP_OWN.filter(function(y){ return y.k === k; })[0];
+    x[on ? 'add' : 'rm'](h);
+    if(on) SP.added[k] = true; else delete SP.added[k];
+    spFieldErr(k, '');
+    spOwnDraw(); spSchedule(); spPreview();
+    var row = spEl('.sp-row[data-row="' + k + '"]'), f = on && row && row.querySelector('.sp-in');
+    if(f) f.focus({ preventScroll:true });
+  }
+  // Закрыли карточку: только что добавленное и не изменённое — снова общее.
+  function spOwnTidy(h){
+    SP_OWN.forEach(function(x){ if(SP.added[x.k] && (!x.on(h) || x.sum(h) === x.st())){ if(x.on(h)){ x.rm(h); spSchedule(); } } });
+    SP.added = {}; SP.ownLoc = false; SP.ownWifi = false;
+  }
+  function ownMinutes(f, max, title){
+    var fn = function(h, v){
+      if(!/^\s*\d+\s*$/.test(v) || +v > max) return title + ' — от 0 до ' + max + ' минут';
+      ownSetP(f, +v); return '';
+    };
+    fn.pm = true;   // сохраняется вместе с ценой (своим запросом), а не с пространством
+    return fn;
+  }
+  SP_F.ownPack = ownMinutes('bufferMin', 120, 'Время на сборы');
+  SP_F.ownPrep = ownMinutes('prepMin', 240, 'Подготовка');
+  SP_SEG.ownConf = function(v){ ownSetP('autoConfirm', v === '1'); };
   function spTimeAfter(h){
     var wrap = spEl('.sp-hg');
     if(wrap && Array.isArray(h.hours)) hgRender(wrap, h.hours, function(){ spHoursChanged(); });
@@ -15729,15 +15690,8 @@ var PF = (function(){
     spFieldErr('hours', bad ? 'Отметьте хотя бы один рабочий час' : '');
     spSchedule(); spPreview();
   }
-  SP_SEG.hours = function(v){
-    var h = spH(), on = v === 'own';
-    h.hours = on ? (Array.isArray(h.hours) ? h.hours : hoursDraft.map(hgCopyDay)) : null;
-    spEl('.sp-hg').hidden = !on;
-    if(on) spTimeAfter(h);
-    spHoursChanged();
-  };
-  SP_SEG.durStep = function(v){ spH().durationStepMin = v === 'studio' ? null : Number(v); spSchedule(); };
-  SP_SEG.slotStep = function(v){ spH().slotStepMin = v === 'studio' ? null : Number(v); spSchedule(); };
+  SP_SEG.durStep = function(v){ spH().durationStepMin = Number(v); spSchedule(); };
+  SP_SEG.slotStep = function(v){ spH().slotStepMin = Number(v); spSchedule(); };
   SP_SEG.rent = function(v){ ntDraft.mode = v; spReBody('cTime'); spRentSave(); };
   // ---------- «Вопросы клиенту при брони» (0096) ----------
   // Тот же список, что CLIENT_QUESTIONS на сервере (lib/client-questions.js). pur — каким целям
@@ -15887,9 +15841,9 @@ var PF = (function(){
   function spPmAfter(){ renderHallPurposes(SP.i); }
   // Обновить шапку и сводки чуть позже — после того как общая форма цели перерисуется.
   function spSoon(){ if(SP.soon) return; SP.soon = requestAnimationFrame(function(){ SP.soon = 0; spRefresh(); }); }
-  var SP_AFTER = { cMedia:function(){ renderHallPhotos(SP.i); }, cWay:spWayAfter, cTime:function(h){ spTimeAfter(h); if(spEl('.sp-card[data-k="cTime"] .hall-purposes')) renderHallPurposes(SP.i); },
+  var SP_AFTER = { cMedia:function(){ renderHallPhotos(SP.i); }, cOwn:spOwnAfter,
     pricing:spPmAfter, eq:spPmAfter, purpose:spPmAfter };
-  var SP_BODY = { cAbout:spAboutBody, cMedia:spMediaBody, cWay:spWayBody, cTime:spTimeBody, cAsk:spAskBody, pricing:spPmBody('pricing'), eq:spPmBody('eq'), purpose:spPmBody('purpose') };
+  var SP_BODY = { cAbout:spAboutBody, cMedia:spMediaBody, cWay:spWayBody, cTime:spTimeBody, cAsk:spAskBody, cOwn:spOwnBody, pricing:spPmBody('pricing'), eq:spPmBody('eq'), purpose:spPmBody('purpose') };
 
   // ---------- открыть и закрыть карточку ----------
   // Заголовок нажатой карточки остаётся на месте: пока карточки выше сворачиваются,
@@ -15937,13 +15891,14 @@ var PF = (function(){
     if(!on){
       // ушли из карточки: несохранённое — сейчас; поля с ошибкой — откатываются к сохранённому
       if(SP.rt) spRentSave();
+      if(card.dataset.k === 'cOwn' && spH()) spOwnTidy(spH());
       if(SP.t) spSaveNow();
       if(SP.qt) spAskSave();
       var hadBad = card.querySelector('.sp-row.bad');
       if(hadBad){ SP.bad = {}; spState(); }
       var hh = spH(); if(hh && hh.lat == null){ hh.address = null; hh.city = null; }   // адрес без метки не сохраняем
       var body = card.querySelector(':scope > .sp-body-w > .sp-body');
-      setTimeout(function(){ if(!card.classList.contains('open')){ body.innerHTML = ''; if(card.dataset.k === 'cWay') SP.mapOn = false; } }, 420);
+      setTimeout(function(){ if(!card.classList.contains('open')){ body.innerHTML = ''; if(card.dataset.k === 'cOwn') SP.mapOn = false; } }, 420);
       spRefresh();
     }
   }
@@ -15965,6 +15920,7 @@ var PF = (function(){
     var err = fn(h, el.value);
     spFieldErr(f, err);
     if(f === 'address' && h.lat == null) return;   // ждём выбора из подсказок
+    if(fn.pm) return;
     if(f === 'hallType') spTypeSuggest(el);
     if(f === 'hallType') spAll('.sp-types .sp-chip').forEach(function(b){ b.classList.toggle('on', b.dataset.t.toLowerCase() === el.value.trim().toLowerCase()); });
     if(f === 'title') spEl('.sp-title').textContent = el.value.trim() || 'Новое пространство';
@@ -16029,13 +15985,13 @@ var PF = (function(){
         return;
       }
       if(act === 'more') return spMoreToggle(a);
+      if(act === 'ownadd' || act === 'ownrm') return spOwnPick(a.dataset.o, act === 'ownadd');
       if(act === 'askadd') return spAskAdd();
       if(act === 'askdel') return spAskDel(a.closest('.sp-row').dataset.row);
       if(act === 'sadd'){ (ntDraft.n.seasons = ntDraft.n.seasons || []).push({ name:'', from:'', to:'', wd:null, we:null, min:0 }); spReBody('cTime'); return; }
       if(act === 'sdel'){ ntDraft.n.seasons.splice(+a.dataset.s, 1); spReBody('cTime'); spRentSchedule(); return; }
       if(act === 'seg'){
         a.parentNode.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === a); x.setAttribute('aria-checked', x === a); });
-        if(a.dataset.n === 'loc') spLoc(a.dataset.v);
         if(SP_SEG[a.dataset.n]) SP_SEG[a.dataset.n](a.dataset.v, a);
         return;
       }
@@ -16045,6 +16001,7 @@ var PF = (function(){
       if(act === 'step'){
         var inp = spEl('#sp_' + a.dataset.f), cur = parseInt(inp.value, 10) || 0, nv = cur + (+a.dataset.d);
         if(a.dataset.f === 'capacity' && nv < 1) nv = 1;
+        if(/^own/.test(a.dataset.f) && nv < 0) nv = 0;
         inp.value = nv; spInput(inp); return;
       }
       if(act === 'pv'){
@@ -16111,7 +16068,7 @@ var PF = (function(){
         profileDraft = {
           name: cfg.name || '', subtitle: cfg.subtitle || '',
           city: cfg.city || '', address: cfg.address || '', phone: cfg.phone || '', extraPhones: cfg.extraPhones || [],
-          country: cfg.country || 'BY', postalCode: cfg.postalCode || '',
+          country: cfg.country || 'BY',
           lat: Number.isFinite(cfg.lat) ? cfg.lat : null,
           lon: Number.isFinite(cfg.lon) ? cfg.lon : null,
         };
