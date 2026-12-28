@@ -794,14 +794,14 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
       tr.innerHTML =
         '<td class="main"><a class="name" href="' + reviewHref(s.id) + '">' + esc(s.name || s.id) + '</a>' +
           '<div class="muted">' + esc(s.city || '') + '</div></td>' +
-        '<td><div class="st ' + (STATUS_DOT[s.status] || '') + '">' + esc(STATUS_RU[s.status] || s.status) + '</div>' +
-          (s.reviewRequestedAt ? '<div class="wait" title="Владелец отправил площадку на публикацию">ждёт проверки ' + esc(waitText(s.reviewRequestedAt)) + '</div>' : '') + '</td>' +
+        '<td><div class="st ' + (STATUS_DOT[s.status] || '') + '">' + esc(STATUS_RU[s.status] || s.status) + (s.listing === 'link' ? ', только бронь' : '') + '</div>' +
+          (s.reviewRequestedAt ? '<div class="wait" title="Владелец отправил площадку на проверку">' + (s.status === 'published' ? 'просится в каталог ' : 'ждёт проверки ') + esc(waitText(s.reviewRequestedAt)) + '</div>' : '') + '</td>' +
         '<td class="num" data-l="пространств">' + esc(s.halls) + '</td>' +
         '<td class="num" data-l="броней">' + esc(s.activeBookings) + '</td>' +
         '<td class="num" data-l="в команде">' + esc(s.members) + '</td>' +
         '<td class="acts"><div class="rowbtns"></div></td>';
       var cell = tr.querySelector('.rowbtns');
-      var waiting = s.reviewRequestedAt && s.status !== 'published';
+      var waiting = isWaiting(s);
       if(waiting) cell.innerHTML = '<a class="btn small primary" href="' + reviewHref(s.id) + '">Проверить</a>';
       (waiting ? [] : actionsFor(s.status)).forEach(function(a){
         var btn = document.createElement('button');
@@ -824,6 +824,8 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
   var RV_REASONS = ['Добавьте фото получше: светлые, чёткие, само пространство целиком', 'Проверьте адрес и метку на карте',
     'Проверьте цену', 'Опишите пространство подробнее', 'Проверьте часы работы', 'Не можем дозвониться: проверьте телефон'];
   function reviewHref(id){ return '#review/' + encodeURIComponent(id); }
+  // «Только бронь»: клиенты приходят по ссылке. Опубликованная такая площадка может проситься в каталог.
+  function isWaiting(s){ return !!s.reviewRequestedAt && (s.status !== 'published' || s.listing === 'link' || !!s.toCatalog); }
   function waitText(at){
     var h = Math.floor((Date.now() - new Date(at)) / 36e5);
     return h < 1 ? 'меньше часа' : h < 48 ? h + ' ч' : Math.floor(h / 24) + ' дн.';
@@ -873,9 +875,9 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
   }
 
   function renderReview(d){
-    var s = d.studio, waiting = !!s.reviewRequestedAt && s.status !== 'published';
+    var s = d.studio, waiting = isWaiting(s), page = !s.linkOnly || s.toCatalog;
     $('rvName').textContent = s.name || s.id;
-    $('rvSub').textContent = [s.city, STATUS_RU[s.status] || s.status, waiting ? 'ждёт проверки ' + waitText(s.reviewRequestedAt) : 'заявки нет'].filter(Boolean).join(' · ');
+    $('rvSub').textContent = [s.city, STATUS_RU[s.status] || s.status, s.linkOnly ? (s.toCatalog ? 'просится в каталог, сейчас только по ссылке' : 'только бронь, в каталоге не будет') : '', waiting ? 'ждёт проверки ' + waitText(s.reviewRequestedAt) : 'заявки нет'].filter(Boolean).join(' · ');
     var gaps = [];
     if(s.missing.length) gaps.push('Площадка: ' + s.missing.join(', '));
     if(!d.halls.length) gaps.push('Нет ни одного пространства');
@@ -885,7 +887,7 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
       (gaps.length ? '<div class="rv-warn"><b>Не хватает</b><ul>' + gaps.map(function(g){ return '<li>' + esc(g) + '</li>'; }).join('') + '</ul></div>' : '') +
       (s.reviewNote ? '<div class="rv-prev"><div class="muted">' + (waiting ? 'В прошлый раз вернули с причиной' : 'Вернули с причиной') + '</div><div class="rv-text">' + esc(s.reviewNote) + '</div></div>' : '') +
       kv([
-        s.subtitle ? ['О площадке', '<span class="rv-text">' + esc(s.subtitle) + '</span>'] : null,
+        s.subtitle && page ? ['О площадке', '<span class="rv-text">' + esc(s.subtitle) + '</span>'] : null,
         ['Адрес', s.address ? esc(s.address) + (hasPoint ? '<br>' + extLink('https://yandex.ru/maps/?pt=' + encodeURIComponent(ll) + '&z=17&l=map', 'Метка на карте ↗') : '') : ''],
         ['Телефон', s.phones.map(function(p){ return '<a href="tel:' + esc(p) + '">' + esc(p) + '</a>'; }).join('<br>')],
         ['Часы работы', esc(s.hours)]
@@ -897,23 +899,25 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
       })));
     html += d.halls.map(function(h){
       return '<h2>' + esc(h.name || 'Без названия') + (h.draft ? ' <span class="tag">черновик</span>' : '') + '</h2>' +
-        (h.photos.length ? '<div class="rv-photos">' + h.photos.map(function(p, i){
+        (h.photos.length && page ? '<div class="rv-photos">' + h.photos.map(function(p, i){
           return /^https:\/\//i.test(p) ? '<a href="' + esc(p) + '" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="' + esc(photoUrl(p, 480)) + '" alt="Фото ' + (i + 1) + '"></a>' : '';
         }).join('') + '</div>' : '') +
         kv([
-          ['Тип', esc(h.type)],
+          page ? ['Тип', esc(h.type)] : null,
           ['Цена', esc(h.price)],
-          ['Размер', esc([h.capacity ? 'до ' + h.capacity + ' чел.' : '', h.areaM2 ? h.areaM2 + ' м²' : ''].filter(Boolean).join(' · '))],
-          h.purposes.length ? ['Для чего', esc(h.purposes.join(', '))] : null,
-          ['Описание', h.description ? '<span class="rv-text">' + esc(h.description) + '</span>' : '<span class="muted">нет</span>'],
-          h.rules ? ['Правила', '<span class="rv-text">' + esc(h.rules) + '</span>'] : null,
+          ['Размер', esc([h.capacity ? 'до ' + h.capacity + ' чел.' : '', h.areaM2 && page ? h.areaM2 + ' м²' : ''].filter(Boolean).join(' · '))],
+          h.purposes.length && page ? ['Для чего', esc(h.purposes.join(', '))] : null,
+          page ? ['Описание', h.description ? '<span class="rv-text">' + esc(h.description) + '</span>' : '<span class="muted">нет</span>'] : null,
+          h.rules && page ? ['Правила', '<span class="rv-text">' + esc(h.rules) + '</span>'] : null,
           h.address ? ['Свой адрес', esc(h.address)] : null,
           h.hours ? ['Свои часы', esc(h.hours)] : null,
-          h.video || h.tour3d ? ['Видео и тур', [extLink(h.video, 'Видео ↗'), extLink(h.tour3d, '3D-тур ↗')].filter(Boolean).join(' · ') || '<span class="muted">ссылка не открывается</span>'] : null
+          page && (h.video || h.tour3d) ? ['Видео и тур', [extLink(h.video, 'Видео ↗'), extLink(h.tour3d, '3D-тур ↗')].filter(Boolean).join(' · ') || '<span class="muted">ссылка не открывается</span>'] : null
         ].concat(kvTexts(h.texts)));
     }).join('');
     $('rvBody').innerHTML = html;
     $('rvBar').hidden = !waiting;
+    // без страницы в каталоге фото и описание просить незачем
+    $('rvReasons').querySelectorAll('button').forEach(function(b){ b.hidden = !page && /фото|Опишите/.test(b.textContent); });
   }
 
   // Решение принято — сразу следующая заявка; кончились — к списку.
@@ -936,7 +940,8 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default;}
     if(!$('rvForm').hidden){ rvFormOpen(false); rvMsg(''); return; }
     var d = RV.data, shown = d.halls.filter(function(h){ return !h.draft && !h.missing.length; }).length;
     if(!shown && !confirm('Клиенты не увидят ни одного пространства: не хватает обязательного. Всё равно опубликовать?')) return;
-    rvSend('/status', { status:'published' }, '«' + (d.studio.name || d.studio.id) + '» опубликована.');
+    rvSend('/status', { status:'published' }, '«' + (d.studio.name || d.studio.id) + '» ' +
+      (d.studio.toCatalog ? 'появится в каталоге.' : d.studio.linkOnly ? 'работает по ссылке.' : 'опубликована.'));
   });
   $('rvReturn').addEventListener('click', function(){
     if(RV.busy || !RV.data) return;
