@@ -499,7 +499,7 @@ var EP = (function(){
     return v;
   }
   function pad(n){ return String(n).padStart(2, '0'); }
-  function hm(min){ return pad(Math.floor(min / 60)) + ':' + pad(min % 60); }
+  function hm(min){ return pad(Math.floor(min / 60) % 24) + ':' + pad(min % 60); }
   // Длительность без слов: «1:30», «4:00».
   function dur(min){ return Math.floor(min / 60) + ':' + pad(min % 60); }
 
@@ -3511,6 +3511,8 @@ input.stp-in:focus{background:var(--hover) !important;}
 #qbGrid .qb-sel-time{padding:0;font-size:10px;font-weight:500;line-height:1.4;text-align:center;white-space:normal;color:var(--text);}
 #qbGrid .qb-sel-handle{left:auto;right:0;top:0;bottom:0;width:16px;height:auto;padding:0;align-items:center;cursor:ew-resize;}
 #qbGrid .qb-sel-handle::before{width:3px;height:22px;}
+.qb-mid{z-index:1;width:0;pointer-events:none;border-left:1px dashed var(--text-3);}
+.qb-hour b{margin-left:5px;font-weight:600;color:var(--text);}
 .qb-now{position:relative;z-index:3;width:0;pointer-events:none;border-left:1px solid color-mix(in oklch,var(--accent) 60%,transparent);}
 #qbGridHead .qb-now{border:0;display:flex;align-items:center;justify-content:center;}
 #qbGridHead .qb-now span{flex:none;padding:3px 6px;border-radius:4px;background:var(--accent);color:var(--on-accent);font-family:var(--f-mono);font-size:10px;font-weight:500;line-height:1.3;}
@@ -6053,13 +6055,14 @@ var PF = (function(){
 
   function pgKey(d, hr){ return d+':'+hr; }
   function pgDayWin(d){ var w = hoursDraft[d]; return w ? hgCopyDay(w) : {start:9, end:22}; }
-  function pgOpen(d, hr){ return hgOpenAt(pgDayWin(d), hr * 60, (hr + 1) * 60); }
+  // Час календарного дня: рабочий сам по себе или хвост вчерашней ночи («до 02:00»).
+  function pgOpen(d, hr){ return hgOpenAt(pgDayWin(d), hr * 60, (hr + 1) * 60) || hgOpenAt(pgDayWin((d + 6) % 7), (hr + 24) * 60, (hr + 25) * 60); }
   // Ось Y — от самого раннего открытия до самого позднего закрытия по всем
   // дням; часы, когда конкретный день закрыт, рисуем штриховкой (как в сетке
   // брони) и не даём выделять.
   function pgBuildHours(){
     var s = 24, e = 0;
-    for(var d=0; d<7; d++){ var w = pgDayWin(d); if(w.end > w.start){ s = Math.min(s, w.start); e = Math.max(e, w.end); } }
+    for(var d=0; d<7; d++){ var w = pgDayWin(d); if(w.end > w.start){ s = w.end > 24 ? 0 : Math.min(s, w.start); e = Math.max(e, Math.min(24, w.end)); } }
     if(e <= s){ s = 9; e = 22; }
     var out = []; for(var hr=s; hr<e; hr++) out.push(hr);
     return out;
@@ -7882,10 +7885,28 @@ var PF = (function(){
     if(s0 < w.start * 60 || e0 > w.end * 60) return false;
     return !(Array.isArray(w.breaks) ? w.breaks : []).some(function(b){ return s0 < b.to * 60 && e0 > b.from * 60; });
   }
-  function hgCells(d){
-    var c = [];
-    for(var h = 0; h < 24; h++) c.push(hgOpenAt(d, h * 60, (h + 1) * 60));
-    return c;
+  // Закрытие после полуночи («12–2 ночи», end до 30) принадлежит дню открытия, а на
+  // сетке часы календарные: 00–02 закрашены у следующего дня.
+  var NIGHT_MAX_H = 6;
+  function hgWeekCells(week){
+    return week.map(function(w, d){
+      var c = [];
+      for(var h = 0; h < 24; h++) c.push(hgOpenAt(w, h * 60, (h + 1) * 60) || hgOpenAt(week[(d + 6) % 7], (h + 24) * 60, (h + 25) * 60));
+      return c;
+    });
+  }
+  // Обратно: часы с полуночи до 06:00, продолжающие вчерашний вечер, — хвост вчерашнего дня.
+  function hgWeekFromCells(m){
+    var tail = m.map(function(c, d){
+      if(!m[(d + 6) % 7][23]) return 0;
+      var k = c.indexOf(false);
+      return k >= 1 && k <= NIGHT_MAX_H ? k : 0;
+    });
+    return m.map(function(c, d){
+      var x = c.map(function(on, h){ return on && h >= tail[d]; });
+      for(var k = tail[(d + 1) % 7]; k > 0; k--) x.push(true);
+      return hgDay(x);
+    });
   }
   function hgDay(cells){
     var first = cells.indexOf(true), last = cells.lastIndexOf(true);
@@ -7901,7 +7922,7 @@ var PF = (function(){
   var HG_ORDER = [1,2,3,4,5,6,0];   // неделя с понедельника; индекс = getDay
   // week — массив из 7 дней, правится на месте; onChange вызывается после каждого тапа.
   function hgRender(box, week, onChange){
-    var m = week.map(hgCells);
+    var m = hgWeekCells(week);
     var mq = window.matchMedia ? matchMedia('(max-width:700px)') : { matches:false };
     var vertical = mq.matches;
     var pad2 = function(h){ return (h < 10 ? '0' : '') + h; };
@@ -7938,19 +7959,18 @@ var PF = (function(){
       });
       root.querySelector('.hg-sum').textContent = fmtWeek(week) || '';
     }
-    function commit(d){ week[d] = hgDay(m[d]); sync(); if(onChange) onChange(); }
+    function commit(){ hgWeekFromCells(m).forEach(function(w, d){ week[d] = w; }); sync(); if(onChange) onChange(); }
     root.addEventListener('click', function(e){
       var t = e.target.closest ? e.target.closest('button') : null; if(!t) return;
       if(t.classList.contains('hg-cell')){
         var d = +t.dataset.d, h = +t.dataset.h;
-        m[d][h] = !m[d][h]; commit(d);
+        m[d][h] = !m[d][h]; commit();
       } else if(t.dataset.d != null){
         var dd = +t.dataset.d, allOn = m[dd].every(Boolean);
-        m[dd] = m[dd].map(function(){ return !allOn; }); commit(dd);
+        m[dd] = m[dd].map(function(){ return !allOn; }); commit();
       } else if(t.dataset.h != null){
         var hh = +t.dataset.h, allOnH = m.every(function(row){ return row[hh]; });
-        m.forEach(function(row, d2){ row[hh] = !allOnH; week[d2] = hgDay(row); });
-        sync(); if(onChange) onChange();
+        m.forEach(function(row){ row[hh] = !allOnH; }); commit();
       }
     });
     // другая ширина экрана — другая ориентация осей
@@ -7974,10 +7994,14 @@ var PF = (function(){
   // 'future' — ещё не началась, 'started' — идёт, 'ended' — закончилась.
   function bkPhase(b){
     var now = qbWallClock(), d = String(b.date).slice(0, 10);
-    if(d > now.date) return 'future';
-    if(d < now.date) return 'ended';
-    if(now.minutes < b.start) return 'future';
-    return now.minutes >= b.end ? 'ended' : 'started';
+    if(d > now.date || (d === now.date && now.minutes < b.start)) return 'future';
+    return bkOver(b, now) ? 'ended' : 'started';
+  }
+  // Закончилась ли бронь: ночная (end больше 1440) — уже на следующий день, посуточная — в день выезда.
+  function bkOver(b, now){
+    var d = String(b.endDate || b.date).slice(0, 10), e = b.end;
+    if(e > 1440){ d = qbAddDay(d, 1); e -= 1440; }
+    return d < now.date || (d === now.date && e <= now.minutes);
   }
   function bkActions(b){
     var st = b.status;
@@ -8355,7 +8379,7 @@ var PF = (function(){
     // «Впереди» — подтверждённое, что ещё не кончилось, по дням; всё прошедшее,
     // отменённое и отклонённое — в свёрнутом «Архиве». Поиск ищет по всему.
     var now = qbWallClock();
-    var isPast = function(b){ var d = String(b.date).slice(0,10); return d < now.date || (d === now.date && b.end <= now.minutes); };
+    var isPast = function(b){ return bkOver(b, now); };
     var inClose = {}; closeQueue.forEach(function(b){ inClose[b.id] = true; });
     var byTime = function(a, b){ if(a.date !== b.date) return a.date < b.date ? -1 : 1; return a.start - b.start; };
     // «Очистить прошедшие» живёт внутри открытого архива — уносим её в сторону до перерисовки, иначе сотрётся.
@@ -8583,10 +8607,32 @@ var PF = (function(){
     return week[qbWeekday(dateStr)] || {start:0,end:0};
   }
   function qbHallById(id){ return QB.halls.find(function(x){ return x.id === id; }) || null; }
-  // Ось Y сетки — объединение окон всех пространств (остальное будет closed).
+  function qbAddDay(key, n){ var d = new Date(key + 'T00:00:00'); d.setDate(d.getDate() + n); return qbDateKey(d); }
+  // Насколько день date сдвинут от дня сетки, в минутах: завтра — 1440, вчера — −1440.
+  function qbShift(date){ return Math.round((new Date(String(date).slice(0, 10) + 'T00:00:00') - new Date(QB.date + 'T00:00:00')) / 86400000) * 1440; }
+  // Дата и минуты для сервера: час ночи правее полуночи — это уже следующий день.
+  function qbWhen(start, end){
+    var over = start >= 1440 ? 1440 : 0;
+    return { date:over ? qbAddDay(QB.date, 1) : QB.date, start:start - over, end:end - over };
+  }
+  function qbTimeText(start, end){
+    var w = qbWhen(start, end);
+    return dateLabel(w.date) + ' · ' + minLabel(start) + '–' + (w.end === 1440 ? '24:00' : minLabel(end)) + (w.end > 1440 ? ' следующего дня' : '');
+  }
+  // Окно дня на сетке, в часах: ночь после полуночи — продолжение дня (до 30, то есть 06:00).
+  // Работают без перерыва на полночь — тоже показываем её, чтобы бронь через полночь была целиком.
+  // Сегодня, пока идёт вчерашняя ночь, день начинается с полуночи.
+  function qbNightWindow(dateStr, hall){
+    var w = qbDayWindow(dateStr, hall), next = qbDayWindow(qbAddDay(dateStr, 1), hall), prev = qbDayWindow(qbAddDay(dateStr, -1), hall);
+    var open = w.end > w.start, a = open ? w.start : 0, b = open ? w.end : 0, now = qbWallClock();
+    if(open && w.end === 24 && next.start === 0 && next.end > 0) b = 24 + NIGHT_MAX_H;
+    if(prev.end > 24 && dateStr === now.date && now.minutes < (prev.end - 24) * 60){ a = 0; b = Math.max(b, prev.end - 24); }
+    return { start:a, end:b };
+  }
+  // Ось времени сетки — объединение окон всех пространств (остальное будет closed).
   function qbGridWindow(dateStr){
     var a = 24, b = 0;
-    QB.halls.forEach(function(h){ var w = qbDayWindow(dateStr, h); if(w.end > w.start){ a = Math.min(a, w.start); b = Math.max(b, w.end); } });
+    QB.halls.forEach(function(h){ var w = qbNightWindow(dateStr, h); if(w.end > w.start){ a = Math.min(a, w.start); b = Math.max(b, w.end); } });
     return b > a ? {start:a, end:b} : {start:0, end:0};
   }
   function qbMaxSlots(){ return Math.round(8*60 / QB.slotMin); }
@@ -8695,16 +8741,25 @@ var PF = (function(){
     qbRenderTitle();
     var list = qbDayList(), n = list.length, wait = list.filter(function(b){ return b.status === 'pending'; }).length, free = 0;
     var r = QBG_RANGE();
-    QB.halls.forEach(function(h){ for(var i = r.start; i < r.end; i++) if(qbCellState(h.id, i) === 'free') free += QB.slotMin; });
+    QB.halls.forEach(function(h){
+      var to = Math.min(r.end, Math.max(24, qbDayWindow(QB.date, h).end) * 60 / QB.slotMin);   // свои часы дня, без завтрашних
+      for(var i = r.start; i < to; i++) if(qbCellState(h.id, i) === 'free') free += QB.slotMin;
+    });
     free = Math.round(free / 30) / 2;
     var part = function(v, t){ return '<span><b>' + String(v).replace('.', ',') + '</b> ' + t + '</span>'; };
     $('qbCounts').innerHTML = part(n, plural(n, 'бронь', 'брони', 'броней'))
       + (wait ? part(wait, plural(wait, 'ждёт', 'ждут', 'ждут') + ' ответа') : '')
       + part(free, free % 1 ? 'свободного часа' : plural(free, 'свободный час', 'свободных часа', 'свободных часов'));
   }
+  // День, в котором бронь стоит на сетке: час ночи у «с 12 до 2» — это ещё вчерашний день.
+  function qbHomeDate(b){
+    var h = qbHallById(b.hallId), prev = qbAddDay(b.date, -1);
+    return h && qbDayWindow(prev, h).end * 60 > b.start + 1440 && !hgOpenAt(qbDayWindow(b.date, h), b.start, b.start + 15) ? prev : b.date;
+  }
   function qbDayList(){
     var src = Array.isArray(QB.dayBookings) ? QB.dayBookings : lastBookings;
-    return src.filter(function(b){ return b.date === QB.date && DETAIL_STATUSES[b.status]; });
+    var prev = qbAddDay(QB.date, -1), from = qbGridWindow(QB.date).start * 60;   // вчерашняя, чей конец виден на сетке, — тоже
+    return src.filter(function(b){ return DETAIL_STATUSES[b.status] && (qbHomeDate(b) === QB.date || (b.date === prev && b.end - 1440 > from)); });
   }
   // Заявки, которые ждут решения, — ближайшие три карточками, остальные — в списке броней.
   var QB_PEND_SHOWN = 3;
@@ -8791,7 +8846,7 @@ var PF = (function(){
     var minMin = Number.isInteger(hall.minBookingMin) ? hall.minBookingMin : QB.minBookingMin;
     var rules = Array.isArray(hall.priceRules) ? hall.priceRules : [];
     if(rules.length){
-      var dow = qbWeekday(QB.date), sm = slot * QB.slotMin;
+      var at = qbWhen(slot * QB.slotMin, 0), dow = qbWeekday(at.date), sm = at.start;
       for(var i=0;i<rules.length;i++){
         var r = rules[i];
         if(Array.isArray(r.dow) && r.dow.length && r.dow.indexOf(dow)===-1) continue;
@@ -8802,9 +8857,12 @@ var PF = (function(){
     return Math.max(1, Math.ceil(Math.ceil(minMin / st) * st / QB.slotMin));
   }
   function qbCellState(hallId, slot){
-    var w = qbDayWindow(QB.date, qbHallById(hallId));
-    var s0 = slot * QB.slotMin, e0 = s0 + QB.slotMin;
-    if(!hgOpenAt(w, s0, e0)) return 'closed';
+    var h = qbHallById(hallId), s0 = slot * QB.slotMin, e0 = s0 + QB.slotMin;
+    // открыто по своим часам дня, по хвосту вчерашней ночи или уже по завтрашним
+    var open = (s0 < 1440 || s0 < qbNightWindow(QB.date, h).end * 60) && [-1, 0, 1].some(function(k){
+      return hgOpenAt(qbDayWindow(qbAddDay(QB.date, k), h), s0 - k * 1440, e0 - k * 1440);
+    });
+    if(!open) return 'closed';
     // busy проверяем ДО past (порядок отличается от клиентского cellState()
     // нарочно): клиенту прошедшая бронь не нужна вообще, а владельцу важно
     // видеть и открывать по клику уже прошедшие брони на сегодняшней сетке —
@@ -8920,7 +8978,10 @@ var PF = (function(){
     wrap.style.gridTemplateColumns = tpl;
     wrap.style.minWidth = 'calc(var(--qb-name) + ' + (n / SPR) + ' * var(--qb-hour))';
     var i, headHtml = '<div class="qb-corner" style="grid-column:1;grid-row:1"></div>';
-    for(i = start; i < end; i += SPR) headHtml += '<div class="qb-hour" style="grid-column:'+(i-start+2)+' / span '+Math.min(SPR, end-i)+';grid-row:1">'+Math.floor(i*QB.slotMin/60)+'</div>';
+    for(i = start; i < end; i += SPR) {
+      var hr = Math.floor(i * QB.slotMin / 60);
+      headHtml += '<div class="qb-hour" style="grid-column:'+(i-start+2)+' / span '+Math.min(SPR, end-i)+';grid-row:1">'+(hr % 24)+(hr === 24 ? ' <b>'+QB_DAY_NAMES[qbWeekday(qbAddDay(QB.date, 1))].toLowerCase()+'</b>' : '')+'</div>';
+    }
     headEl.innerHTML = headHtml;
     // Явные grid-column/grid-row на КАЖДОМ элементе тела, включая .qb-booked
     // ниже, — без единого авто-расставленного элемента конфликт, что ломал
@@ -8947,6 +9008,8 @@ var PF = (function(){
         if(!on && rs >= 0){ html += '<div class="qb-off" style="'+at(row, start + rs, start + k)+'"></div>'; rs = -1; }
       }
     });
+    var mid = 1440 / QB.slotMin;   // полночь: правее — уже следующий день
+    if(mid > start && mid < end) html += '<div class="qb-mid" aria-hidden="true" style="grid-row:1 / span '+QB.halls.length+';grid-column:'+(mid-start+2)+'"></div>';
     // Выбор — один блок с временем и ручкой справа (у пакета при переносе ручки нет).
     html += QBG.blockHtml();
     // Занятость сливается в один прямоугольник на бронь/блокировку (а не
@@ -8968,7 +9031,7 @@ var PF = (function(){
           + '<b>'+esc(title)+'</b><span>'+minLabel(span.start)+'–'+minLabel(span.end)+'</span></div>';
         if(iv.prep > 0){
           var p0 = Math.max(start, Math.floor(iv.end / QB.slotMin)), p1 = Math.min(end, Math.ceil((iv.end + iv.prep) / QB.slotMin));
-          if(p1 > p0) html += '<div class="qb-prep" aria-hidden="true" title="Подготовка · '+minLabel(iv.end)+'–'+minLabel(Math.min(1440, iv.end + iv.prep))+'"'
+          if(p1 > p0) html += '<div class="qb-prep" aria-hidden="true" title="Подготовка · '+minLabel(iv.end)+'–'+minLabel(iv.end + iv.prep)+'"'
             + ' style="'+at(idx + 1, p0, p1)+'"></div>';
         }
       });
@@ -9011,14 +9074,10 @@ var PF = (function(){
   var DETAIL_STATUSES = { pending:1, confirmed:1, completed:1 };
   function qbFindDetail(hallId, slotStart, slotEnd){
     var source = Array.isArray(QB.dayBookings) ? QB.dayBookings : lastBookings;
-    var b = source.find(function(x){
-      return x.hallId === hallId && x.date === QB.date && x.start <= slotStart && x.end >= slotEnd
-        && DETAIL_STATUSES[x.status];
-    });
+    var covers = function(x){ var o = qbShift(x.date); return x.hallId === hallId && x.start + o <= slotStart && x.end + o >= slotEnd; };
+    var b = source.find(function(x){ return DETAIL_STATUSES[x.status] && covers(x); });
     if(b) return { kind:'booking', data:b };
-    var blk = blocksList.find(function(x){
-      return x.hallId === hallId && x.date === QB.date && x.start <= slotStart && x.end >= slotEnd;
-    });
+    var blk = blocksList.find(covers);
     if(blk) return { kind:'block', data:blk };
     return { kind:'external' };
   }
@@ -9033,7 +9092,7 @@ var PF = (function(){
     var durLabel = durMin % 60 === 0 ? (durMin/60) + ' ч' : Math.floor(durMin/60) + ' ч ' + (durMin%60) + ' мин';
     var rows = [
       ['Пространство', esc(hall.name)],
-      ['Время', minLabel(s) + '–' + minLabel(e) + ' · ' + durLabel],
+      ['Время', minLabel(s) + '–' + minLabel(e) + (info.kind === 'booking' && e > 1440 ? ' следующего дня' : '') + ' · ' + durLabel],
     ];
     if(info.kind === 'booking'){
       var b = info.data;
@@ -9219,8 +9278,7 @@ var PF = (function(){
     return mins % 60 ? Math.floor(mins/60) + ' ч ' + (mins%60) + ' мин' : (mins/60) + ' ч';
   }
   function qbWhenLabel(){
-    return dateLabel(QB.date) + ' · '
-      + minLabel(QB.sel.start*QB.slotMin) + '–' + minLabel(QB.sel.end*QB.slotMin);
+    return qbTimeText(QB.sel.start*QB.slotMin, QB.sel.end*QB.slotMin);
   }
   // Перенос брони: липкая полоса внизу — что делать, а как только новое время
   // выбрано — оно само и кнопка «Перенести». Новая бронь и закрытие времени
@@ -9293,7 +9351,7 @@ var PF = (function(){
     QBD.durSlots = QB.reschedule.pkgSlots
       || Math.max(1, Math.round((QBD.booking.end - QBD.booking.start) / QB.slotMin));
     var h0 = QBG.slotAt(QBD.startX, QBD.startY);
-    QBD.grab = h0 ? Math.max(0, Math.min(QBD.durSlots - 1, h0.slot - Math.floor(QBD.booking.start / QB.slotMin))) : 0;
+    QBD.grab = h0 ? Math.max(0, Math.min(QBD.durSlots - 1, h0.slot - Math.floor((QBD.booking.start + qbShift(QBD.booking.date)) / QB.slotMin))) : 0;
     try{ $('qbGridScroll').setPointerCapture(QBD.pointerId); }catch(err){}
     qbDragUpdate(QBD.lastX, QBD.lastY);
   }
@@ -9393,7 +9451,8 @@ var PF = (function(){
     var e = SCH[month] || (SCH[month] = {});
     if(e.p) return e.p;
     var days = qbDaysInMonth(+month.slice(0, 4), +month.slice(5, 7) - 1);
-    return e.p = api('GET', '/admin/schedule?from=' + month + '-01&days=' + days).then(function(d){
+    // +1 день: ночь последнего числа продолжается уже в следующем месяце
+    return e.p = api('GET', '/admin/schedule?from=' + month + '-01&days=' + (days + 1)).then(function(d){
       var json = JSON.stringify(d), changed = json !== e.json;
       e.data = d; e.json = json; e.at = Date.now(); e.p = null;
       return changed;
@@ -9407,20 +9466,34 @@ var PF = (function(){
   function schApply(){
     var d = SCH[QB.date.slice(0, 7)].data, date = QB.date;
     QB.shown = SCH[QB.date.slice(0, 7)].json;
+    var next = qbAddDay(date, 1), prev = qbAddDay(date, -1), later = d.busy[next] || {};
     QB.busy = Object.assign({}, d.busy[date]);
-    QB.dayBookings = d.bookings.filter(function(b){ return b.date <= date && (b.endDate || b.date) >= date; });
+    // Завтрашняя занятость — правее полуночи.
+    Object.keys(later).forEach(function(id){
+      QB.busy[id] = (QB.busy[id] || []).concat(later[id].map(function(iv){ return { start:iv.start + 1440, end:iv.end + 1440, prep:iv.prep }; }));
+    });
+    QB.dayBookings = d.bookings.filter(function(b){
+      return (b.date <= next && (b.endDate || b.date) >= date) || (b.date === prev && b.end > 1440);
+    });
+    // Бронь через полночь (или с подготовкой за полночь) сервер отдаёт двумя кусками — на сетке она одна.
+    QB.dayBookings.forEach(function(b){
+      var list = QB.busy[b.hallId], prep = b.prepMin || 0, full = b.end + prep;
+      if(!list || b.endDate || b.date !== date || full <= 1440 || !DETAIL_STATUSES[b.status]) return;
+      QB.busy[b.hallId] = list.filter(function(iv){
+        return !(iv.start === b.start && iv.end === Math.min(1440, b.end)) && !(iv.start === 1440 && (iv.end === b.end || iv.end === full));
+      }).concat({ start:b.start, end:b.end, prep:prep });
+    });
     // Переносимая бронь не должна мешать сама себе: на СВОЕЙ текущей дате
     // вычитаем её же интервал из занятости (иначе на неё саму нельзя было
     // бы даже кликнуть при возврате на то же время) — тот же приём, что в
     // клиентском RS-модуле.
-    if(QB.reschedule && date === QB.reschedule.originalDate){
-      var list = QB.busy[QB.reschedule.hallId];
-      if(Array.isArray(list)){
-        QB.busy[QB.reschedule.hallId] = list.filter(function(iv){
-          return !(iv.start === QB.reschedule.originalStart && iv.end === QB.reschedule.originalEnd);
-        });
-      }
-    }
+    qbDropOwn();
+  }
+  function qbDropOwn(){
+    var rs = QB.reschedule, list = rs && QB.busy[rs.hallId];
+    if(!Array.isArray(list)) return;
+    var o = qbShift(rs.originalDate), a = Math.max(0, rs.originalStart + o), b = rs.originalEnd + o;
+    QB.busy[rs.hallId] = list.filter(function(iv){ return !(iv.start === a && iv.end === b); });
   }
   function qbSetLoading(on){ $('qbGrid').closest('.qb-grid-outer').dataset.loading = String(!!on); }
   // Загрузить месяц выбранного дня и показать день. Ответ за месяц, с которого уже
@@ -9504,14 +9577,7 @@ var PF = (function(){
     qbClearSel();
     qbRenderHint();
     if(opts.fromDrag){
-      if(QB.date === booking.date){
-        var list = QB.busy[hallId];
-        if(Array.isArray(list)){
-          QB.busy[hallId] = list.filter(function(iv){
-            return !(iv.start === booking.start && iv.end === booking.end);
-          });
-        }
-      }
+      qbDropOwn();
       qbRenderGrid();
       return;
     }
@@ -9529,7 +9595,7 @@ var PF = (function(){
   function qbConfirmReschedule(){
     if(!qbSelectionValid()) return;
     var id = QB.reschedule.id;
-    var payload = { date: QB.date, start: QB.sel.start*QB.slotMin, end: QB.sel.end*QB.slotMin, version: QB.reschedule.version };
+    var payload = Object.assign(qbWhen(QB.sel.start*QB.slotMin, QB.sel.end*QB.slotMin), { version: QB.reschedule.version });
     var btn = $('qbNext'); btn.disabled = true; btn.textContent = 'Переносим…';
     api('POST', '/bookings/' + id + '/reschedule', payload).then(function(){
       pmToast('Бронь перенесена');
@@ -9715,8 +9781,11 @@ var PF = (function(){
   // Правила шага и границ для текущего режима и пространства.
   function qpRules(){
     var s = QP.s, h = qpHall();
-    if(s.mode === 'block' || !h) return { a:0, b:1440, step:30, dstep:30, min:30, max:1440 };
-    var w = qbDayWindow(QB.date, h), open = w.end > w.start, step = qbHallStep(h);
+    if(s.mode === 'block' || !h){
+      var to = Math.max(24, h ? qbNightWindow(QB.date, h).end : qbGridWindow(QB.date).end) * 60;
+      return { a:0, b:to, step:30, dstep:30, min:30, max:to };
+    }
+    var w = qbNightWindow(QB.date, h), open = w.end > w.start, step = qbHallStep(h);
     if(s.pkg != null) return { a:open ? w.start * 60 : 0, b:open ? w.end * 60 : 1440, step:step, dstep:30, min:s.pkg * 60, max:s.pkg * 60 };
     return { a:open ? w.start * 60 : 0, b:open ? w.end * 60 : 1440, step:step, dstep:qbHallDurStep(h),
       min:qbMinSlots(h, Math.floor(s.start / QB.slotMin)) * QB.slotMin, max:480 };
@@ -9781,8 +9850,8 @@ var PF = (function(){
     $('qpDate').value = QB.date;
     $('qpDate').min = qbWallClock().date;
     var opt = function(v, t, cur){ return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + t + '</option>'; };
-    var html = '', v;
-    for(v = r.a; v + Math.min(r.min, r.b - r.a) <= r.b; v += r.step) html += opt(v, minLabel(v), s.start);
+    var html = '', v, tomorrow = QB_DAY_NAMES[qbWeekday(qbAddDay(QB.date, 1))].toLowerCase();
+    for(v = r.a; v + Math.min(r.min, r.b - r.a) <= r.b; v += r.step) html += opt(v, minLabel(v) + (v >= 1440 ? ', ' + tomorrow : ''), s.start);
     $('qpStart').innerHTML = html;
     html = '';
     var top = Math.max(r.min, Math.min(r.max, r.b - s.start));
@@ -9827,7 +9896,7 @@ var PF = (function(){
   }
   // Пакеты цели, которые помещаются в этот день. Цена только за людей — пакетов нет (как на сервере).
   function qpPkgs(){
-    var h = qpHall(), p = h && qbPricedHall(h), w = h && qbDayWindow(QB.date, h);
+    var h = qpHall(), p = h && qbPricedHall(h), w = h && qbNightWindow(QB.date, h);
     return p && gpRentApplies(p.guestPricing) ? (p.packages || []).filter(function(x){ return x.hours <= w.end - w.start; }) : [];
   }
   function qpRenderPkgs(){
@@ -9889,7 +9958,7 @@ var PF = (function(){
     return qpExtras().map(function(e){ return { id:e.id, price:e.price, unit:e.unit, qty:Math.min(QP.ex[e.id] || 0, qpExCap(e)) }; }).filter(function(x){ return x.qty > 0; });
   }
   function qpLoadFree(force){
-    var s = QP.s, key = 'date=' + QB.date + '&start=' + s.start + '&end=' + (s.start + s.dur);
+    var s = QP.s, w = qbWhen(s.start, s.start + s.dur), key = 'date=' + w.date + '&start=' + w.start + '&end=' + w.end;
     if(QP.freeKey === key && !force) return;
     if(QP.freeKey !== key) QP.free = null;
     QP.freeKey = key;
@@ -9903,7 +9972,7 @@ var PF = (function(){
     return { list:s && h ? qpExtras() : [], known:!!QP.free, cap:qpExCap, side:true, money:function(n){ return +(+n).toFixed(2) + ' ' + CUR; },
       qty:function(e){ return QP.ex[e.id] || 0; }, set:function(id, n){ QP.ex[id] = n; qpRenderEx(); qpSum(); },
       sum:function(e, k){ return mul(e) * k; }, total:qpPicked().reduce(function(t, x){ return t + mul(x) * x.qty; }, 0),
-      sub:h ? h.name + ' · ' + dateLabel(QB.date) + ' · ' + minLabel(s.start) + '–' + (s.start + s.dur === 1440 ? '24:00' : minLabel(s.start + s.dur)) : '' };
+      sub:h ? h.name + ' · ' + qbTimeText(s.start, s.start + s.dur) : '' };
   }
   function qpRenderEx(){
     var o = qpExOpts(), box = $('qpEx');
@@ -9915,13 +9984,13 @@ var PF = (function(){
   // Всё, от чего зависит цена: одно тело для расчёта и для самой брони.
   function qpPriceBody(){
     var s = QP.s, people = parseInt($('qbPeople').value, 10), ex = qpPicked();
-    return {
-      hallId: s.hall, date: QB.date, start: s.start, end: s.start + s.dur,
+    return Object.assign(qbWhen(s.start, s.start + s.dur), {
+      hallId: s.hall,
       people: Number.isInteger(people) && people > 0 ? people : 1,
       purpose: QB.purpose || undefined, packageHours: s.pkg == null ? undefined : s.pkg,
       extras: ex.length ? ex.map(function(x){ return { id:x.id, qty:x.qty }; }) : undefined,
       phone: PF.isValid($('qbPhone')) ? PF.e164($('qbPhone')) : undefined,
-    };
+    });
   }
   // Сумму считает только сервер — той же функцией, что и саму бронь.
   function qpLoadQuote(){
@@ -9938,10 +10007,9 @@ var PF = (function(){
   function qpSum(){
     var s = QP.s, h = qpHall(), book = s.mode === 'book';
     if(book) qpLoadQuote();
-    var d = new Date(QB.date + 'T00:00:00').toLocaleDateString('ru-RU', { day:'numeric', month:'short' }).replace('.', '');
     var q = QP.quote, pct = q && (q.discountPct || q.clientDiscountPct);
-    $('qbFormSum').textContent = (h ? h.name : 'Все пространства') + ' · ' + d + ' · ' + minLabel(s.start) + '–' + (s.start + s.dur === 1440 ? '24:00' : minLabel(s.start + s.dur))
-      + (!book ? '' : !q ? ' · считаем…' : q.price == null ? '' : ' · ' + gpMoney(q.price) + ' ' + CUR + (pct ? ', скидка ' + pct + '%' : ''));
+    $('qbFormSum').textContent = (h ? h.name : 'Все пространства') + ' · ' + qbTimeText(s.start, s.start + s.dur)
+      + (!book ? '' : !q ? ' · считаем…' : q.price == null ? '' : ' · ' + gpMoney(q.price) + '\u00a0' + CUR + (pct ? ', скидка ' + pct + '%' : ''));
   }
   // Проверка брони. Ошибки показываем только после нажатия кнопки — и дальше держим в курсе.
   function qpCheck(){
@@ -10021,7 +10089,12 @@ var PF = (function(){
     qpRender();
   });
   $('qpAllDay').addEventListener('click', function(){
-    var h = qpHall(), w = h ? qbDayWindow(QB.date, h) : qbGridWindow(QB.date);
+    // весь рабочий день вместе с его ночью; круглосуточно — до полуночи
+    var w = { start:24, end:0 };
+    (qpHall() ? [qpHall()] : QB.halls).forEach(function(h){
+      var x = qbDayWindow(QB.date, h);
+      if(x.end > x.start){ w.start = Math.min(w.start, x.start); w.end = Math.max(w.end, x.end); }
+    });
     QP.s.start = w.end > w.start ? w.start * 60 : 0;
     QP.s.dur = w.end > w.start ? (w.end - w.start) * 60 : 1440;
     qpRender();
@@ -10075,9 +10148,15 @@ var PF = (function(){
     btn.disabled = true;
     if(s.mode === 'block'){
       btn.textContent = 'Закрываем…';
-      return api('POST', '/admin/blocks', {
-        hallId: s.hall, date: QB.date, start: s.start, end: s.start + s.dur,
-        note: $('blkQuickNote').value.trim() || undefined,
+      // Закрытое время живёт внутри одного дня: ночь закрываем двумя кусками, до полуночи и после.
+      var w = qbWhen(s.start, s.start + s.dur), note = $('blkQuickNote').value.trim() || undefined;
+      var close = function(date, a, b){ return api('POST', '/admin/blocks', { hallId:s.hall, date:date, start:a, end:b, note:note }); };
+      return close(w.date, w.start, Math.min(1440, w.end)).then(function(first){
+        if(w.end <= 1440) return;
+        return close(qbAddDay(w.date, 1), 0, w.end - 1440).catch(function(e){
+          // вторая половина не закрылась — снимаем и первую, чтобы не осталось полдела
+          return api('DELETE', '/admin/blocks/' + encodeURIComponent(first.batchId)).catch(function(){}).then(function(){ throw e; });
+        });
       }).then(function(){
         qbCloseForm();
         pmToast('Время закрыто');
@@ -12151,7 +12230,7 @@ var PF = (function(){
     if(!Array.isArray(arr) || arr.length !== 7) return '';
     var order = [1,2,3,4,5,6,0], groups = [];
     order.forEach(function(d){
-      var v = hgSegments(arr[d]).map(function(g){ return g[0] + '–' + g[1]; }).join(', ') || 'выходной', last = groups[groups.length - 1];
+      var v = hgSegments(arr[d]).map(function(g){ return g[0] + '–' + (g[1] > 24 ? g[1] - 24 + ' ночи' : g[1]); }).join(', ') || 'выходной', last = groups[groups.length - 1];
       if(last && last.v === v) last.to = d; else groups.push({ from:d, to:d, v:v });
     });
     // с перерывами внутри дня запятая уже занята — группы дней разделяем «;»
@@ -13558,6 +13637,7 @@ var PF = (function(){
     { v:'split',    t:'Будни 10–20, выходные 11–18', days:[[10,20],[10,20],[10,20],[10,20],[10,20],[11,18],[11,18]] },
     { v:'weekdays', t:'Только будни 9–20',           days:[[9,20],[9,20],[9,20],[9,20],[9,20],null,null] },
     { v:'late',     t:'Каждый день 12–24',           days:[[12,24],[12,24],[12,24],[12,24],[12,24],[12,24],[12,24]] },
+    { v:'night',    t:'Каждый день 12–2 ночи',       days:[[12,26],[12,26],[12,26],[12,26],[12,26],[12,26],[12,26]] },
     { v:'always',   t:'Круглосуточно',               days:[[0,24],[0,24],[0,24],[0,24],[0,24],[0,24],[0,24]] },
   ];
   // Условия отмены — три пресета; подробный редактор ступеней остаётся в «Правилах брони».
@@ -13593,19 +13673,18 @@ var PF = (function(){
   function obType(){ return purpProfile(OB.purps, OB.other); }
   function obHallIdx(){ var ri = readyHallIndex(); return ri >= 0 ? ri : (hallsDraft.length ? 0 : -1); }
   function obProfileOk(){ return (profileDraft.name || '').trim().length >= 2 && !!(profileDraft.city || '').trim() && !!(profileDraft.address || '').trim() && profileDraft.lat != null; }
-  function obWeekFromHours(){   // hoursDraft по getDay → сетка Пн…Вс
-    return [1,2,3,4,5,6,0].map(function(d){ return hgCells(hoursDraft[d] || { start:0, end:0 }); });
+  function obPresetWeek(p){   // Пн…Вс → по getDay
+    return [6,0,1,2,3,4,5].map(function(i){ var d = p.days[i]; return d ? { start:d[0], end:d[1] } : { start:0, end:0 }; });
   }
   function obPresetOf(){
-    var w = obWeekFromHours();
-    var p = OB_HOURS.filter(function(x){
-      return x.days.every(function(d, i){ return w[i].every(function(on, h){ return on === (!!d && h >= d[0] && h < d[1]); }); });
-    })[0];
+    var cells = function(w){ return JSON.stringify(hgWeekCells(w)); };
+    var cur = cells([0,1,2,3,4,5,6].map(function(d){ return hoursDraft[d] || { start:0, end:0 }; }));
+    var p = OB_HOURS.filter(function(x){ return cells(obPresetWeek(x)) === cur; })[0];
     return p ? p.v : null;
   }
   function obApplyHours(v){
     var p = OB_HOURS.filter(function(x){ return x.v === v; })[0]; if(!p) return;
-    p.days.forEach(function(d, i){ hoursDraft[(i + 1) % 7] = d ? { start:d[0], end:d[1] } : { start:0, end:0 }; });
+    obPresetWeek(p).forEach(function(w, d){ hoursDraft[d] = w; });
   }
   function obCancelOf(){
     var pol = policyDraft || [];
@@ -13944,7 +14023,7 @@ var PF = (function(){
     if(!e) return '';
     var d = new Date(e.date + 'T12:00:00');
     return '<span class="ob-see-t">Пример брони</span>' +
-      '<span><b>' + esc(d.toLocaleDateString('ru-RU', { weekday:'long', day:'numeric', month:'long' })) + ', ' + hhmm(e.start) + '–' + hhmm(e.end) + '</b></span>' +
+      '<span><b>' + esc(d.toLocaleDateString('ru-RU', { weekday:'long', day:'numeric', month:'long' })) + ', ' + hhmm(e.start) + '–' + (e.end > 1440 ? minLabel(e.end) + ' следующего дня' : hhmm(e.end)) + '</b></span>' +
       '<span>Клиент заплатит вам <b>' + gpMoney(e.price) + ' ' + esc(cur) + '</b> за ' + durLabel(e.end - e.start) + (e.people ? ', ' + e.people + ' ' + pmPl(e.people, 'человек', 'человека', 'человек') : '') + '.</span>' +
       '<span>' + (e.autoConfirm ? 'Бронь сразу встанет в расписание.' : 'Заявка будет ждать вашего ответа.') + '</span>';
   }
@@ -13995,7 +14074,7 @@ var PF = (function(){
     var st = spaceTypeOf(OBD.hallType, OBD.typeText), week = hoursDraft;
     if(!OB.hoursSet && !OB.hoursOwn && obScr() < 5){
       var ph = OB_HOURS.filter(function(x){ return x.v === (st ? st.hours : t.hours); })[0];
-      if(ph) week = [6,0,1,2,3,4,5].map(function(i){ var d = ph.days[i]; return d ? { start:d[0], end:d[1] } : { start:0, end:0 }; });
+      if(ph) week = obPresetWeek(ph);
     }
     return '<div class="ob-panel"><h3>Заполнено за вас</h3><p>По выбору: ' + esc(t.label) + '. Поменять — в кабинете, в любой момент.</p><dl class="ob-kv">' +
       '<dt>Для чего</dt><dd>' + (pp.length ? esc(pp.map(purposeLabel).join(', ')) : 'выберете сами') + '</dd>' +
@@ -15020,6 +15099,7 @@ var PF = (function(){
   // Часы работы студии (карточка раздела «Студия»).
   WZ_RENDERERS.studioHours = function(){
     $('wzBody').innerHTML = '<div class="muted" style="margin-bottom:12px">Закрашенная клетка — рабочий час, тап включает или выключает её. ' +
+      'Работаете после полуночи — закрасьте 00 и 01 у следующего дня: в итоге будет «12–2 ночи». ' +
       'Перерыв — это снятые часы внутри дня; выходной — день без закрашенных клеток. Флажки у строк и столбцов переключают сразу день или час. ' +
       'Свой режим можно задать отдельному пространству — в его карточке.</div><div id="wzStudioHours"></div>';
     var c = $('wzStudioHours');
