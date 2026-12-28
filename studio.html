@@ -4352,6 +4352,12 @@ html:has(#wzView:not([hidden])),#wzView,#wzView *{overflow-anchor:none;}
 #spView .sp-sum .sp-thumbs{margin:0 0 10px;}
 #spView .sp-body{padding:0 24px;}
 #spView .sp-row{padding-left:0;}
+#spView .sp-ask{grid-template-columns:minmax(0,1fr);gap:8px;}
+#spView .sp-ask .sp-l{padding-top:0;}
+.sp-ask-own{display:flex;gap:8px;align-items:center;}
+.sp-ask-own .sp-in{flex:1;min-width:0;}
+#spView .sp-ask-owns .sp-row{border-top:1px solid var(--line);}
+#spView .sp-ask-owns:first-child .sp-row:first-child{border-top:0;}
 #spView .sp-more,#spView .sp-foot,#spView .sp-hg,#spView .sp-pm > .pm-head,#spView .sp-pm > .pm-tiles,#spView .sp-pm > .pm-work,#spView .sp-pm .pm-xm{margin-left:0;padding-left:0;}
 #spView .sp-pm .pm-solo .pm-row{padding-left:0;}
 #spView .sp-todo{padding-left:0;}
@@ -5916,7 +5922,9 @@ var PF = (function(){
       rentalMode:h.rentalMode === 'nightly' ? 'nightly' : 'hourly',
       nightly:h.nightly ? JSON.parse(JSON.stringify(h.nightly)) : null,
       // Черновик (0067): у опубликованной площадки клиенты его не видят. Пишется своим запросом (/visibility).
-      draft:!!h.draft, unpublishedAt:h.unpublishedAt || null};
+      draft:!!h.draft, unpublishedAt:h.unpublishedAt || null,
+      // Вопросы клиенту (0096). Тоже своим запросом (/questions).
+      clientQuestions:clone(h.clientQuestions) || null};
     HALL_BOOLS.forEach(function(f){ o[f] = !!h[f]; });
     // Описания — тоже через белый список: поле, забытое здесь, вернулось бы
     // с сервера, не попало в черновик и ушло обратно пустым, стерев текст.
@@ -7604,6 +7612,7 @@ var PF = (function(){
           if(!cur[h.id] || !sent[h.id]) return h;
           var pur = h.purposes;                         // несохранённые цели переносит pmReload
           var m = mergeSaved(cur[h.id], sent[h.id], h); m.purposes = SV.dirty[pmKey(m)] ? m.purposes : pur;
+          m.clientQuestions = cur[h.id].clientQuestions;   // сохраняются отдельно, свежее — в черновике
           return m;
         }), true);
         u.forEach(function(h){ HALLS_BY_ID[h.id]=h; });
@@ -8378,6 +8387,7 @@ var PF = (function(){
       '<div class="who">' + (b.phone ? telHtml(b.phone) : 'Телефона нет') +
         (b.purpose ? ' <span class="muted">· ' + esc(purposeLabel(b.purpose)) + '</span>' : '') + '</div>' +
       (mkLine(b) ? '<div>Гримёрка: ' + mkLine(b) + '</div>' : '') +
+      ansList(b).map(function(x){ return '<div>' + esc(x.q) + ' ' + esc(x.a) + '</div>'; }).join('') +
       (b.status === 'pending' && !b.customerTelegramId ? '<div class="muted" style="font-size:var(--fs-xs);margin-top:4px">Клиент без Telegram — ответ ему не уйдёт сам, сообщите по телефону.</div>' : '') +
       (b.customerTgLink ? '<div class="bk-tg">' + tgBtnHtml(b.customerTgLink) + '</div>' : '');
     d.appendChild(mw);
@@ -8632,6 +8642,7 @@ var PF = (function(){
           + '<div class="qb-pend-t">' + [hall ? esc(hall) : '', b.date === qbWallClock().date ? '' : esc(dateLabel(b.date)), minLabel(b.start) + '–' + minLabel(b.end), esc(qbHoldLabel(b.holdExpiresAt))].filter(Boolean).join(' · ') + '</div>'
           + (exLine(b) ? '<div class="qb-pend-t">Допы: ' + esc(exLine(b)) + '</div>' : '')
           + (mkLine(b) ? '<div class="qb-pend-t">Гримёрка: ' + mkLine(b) + '</div>' : '')
+          + ansList(b).map(function(x){ return '<div class="qb-pend-t">' + esc(x.q) + ' ' + esc(x.a) + '</div>'; }).join('')
           + (b.customerTelegramId ? '' : '<div class="qb-pend-w">Клиент без Telegram — сообщите ответ по телефону' + (b.phone ? ' ' + telHtml(b.phone) : '') + '</div>')
           + '<div class="note"></div></div><div class="qb-pend-b"><button class="btn ghost" type="button" data-a="decline">Отклонить</button><button class="btn primary" type="button" data-a="confirm">Подтвердить</button></div>';
         card.querySelectorAll('[data-a]').forEach(function(btn){
@@ -8999,6 +9010,7 @@ var PF = (function(){
       if(b.purpose) rows.push(['Цель', esc(purposeLabel(b.purpose))]);
       if(exLine(b)) rows.push(['Допы', esc(exLine(b))]);
       if(mkLine(b)) rows.push(['Гримёрка', mkLine(b)]);
+      ansList(b).forEach(function(x){ rows.push([esc(x.q), esc(x.a)]); });
       rows.push(['Комментарий', b.comment ? esc(b.comment) : '—']);
       rows.push(['Сумма', esc(b.price) + ' ' + CUR + (b.discountPct ? ' · горящее окно −' + esc(b.discountPct) + '%'
         : b.clientDiscountPct ? ' · личная скидка −' + esc(b.clientDiscountPct) + '%' : '')]);
@@ -9727,6 +9739,8 @@ var PF = (function(){
     QBG.renderBlock();
   }
   // Допы брони одной строкой: «Вспышка, Стул × 2, Свет (2 ч)». Часы — если доп взят не на всю бронь.
+  // Ответы на остальные вопросы площадки (0096): [{ id, q, a }].
+  function ansList(b){ return Array.isArray(b.answers) ? b.answers : []; }
   // Ответ клиента «Нужна ли гримёрка?»; пусто — вопрос не задавали.
   function mkLine(b){ return b.makeupRoomNeeded == null ? '' : b.makeupRoomNeeded ? 'нужна' : 'не нужна'; }
   function exLine(b){ return (Array.isArray(b.equipment) ? b.equipment : []).map(function(e){ return e.name + (e.qty > 1 ? ' × ' + e.qty : '') + (e.hours ? ' (' + String(e.hours).replace('.', ',') + ' ч)' : ''); }).join(', '); }
@@ -10368,7 +10382,7 @@ var PF = (function(){
       // бронь — черновик не должен из-за этого пропасть. Пока секция грязная,
       // просто не трогаем её draft; svSnap — только когда действительно взяли
       // данные с сервера, иначе «чисто» было бы неправдой.
-      if(!SV.dirty.halls){
+      if(!SV.dirty.halls && !SP.qt && !SP.qbusy){
         pmReload((ov.halls||[]).filter(function(h){return h.active!==false;}).map(mapHall));
         svSnap('halls');
       }
@@ -12757,10 +12771,11 @@ var PF = (function(){
   }
   // Свернули браузер или закрывают вкладку, а правка ещё не ушла — отправляем сейчас.
   function paperPending(){
-    return !!(PS.t || PS.busy || Object.keys(PSV.t).length || Object.keys(PSV.busy).some(function(k){ return PSV.busy[k]; }));
+    return !!(PS.t || PS.busy || SP.qt || SP.qbusy || Object.keys(PSV.t).length || Object.keys(PSV.busy).some(function(k){ return PSV.busy[k]; }));
   }
   function paperFlush(){
     if(PS.t) paperSaveNow();
+    if(SP.qt) spAskSave();
     Object.keys(PSV.t).forEach(function(k){ clearTimeout(PSV.t[k]); paperSvSave(k); });
   }
   document.addEventListener('visibilitychange', function(){ if(document.hidden) paperFlush(); });
@@ -15244,7 +15259,8 @@ var PF = (function(){
     { key:'pricing', title:'Цена', body:null },
     { key:'eq', title:'Что входит в аренду', body:null },
     { key:'cWay', title:'Как добраться и правила', body:null },
-    { key:'cTime', title:'Часы и бронь', body:null } ];
+    { key:'cTime', title:'Часы и бронь', body:null },
+    { key:'cAsk', title:'Вопросы клиенту при брони', body:null } ];   // не из HALL_CARDS: на заполненность не влияет
   var SP_ST = { ok:'', req:'нужно для публикации', rec:'рекомендуем', inh:'как у площадки', own:'своё' };
 
   function spOpen(i){
@@ -15260,6 +15276,7 @@ var PF = (function(){
   function spClose(){
     if(SP.rt) spRentSave();
     if(SP.t){ clearTimeout(SP.t); SP.t = null; spSaveNow(); }
+    if(SP.qt) spAskSave();
     $('spView').hidden = true;
     $('hallsListView').hidden = false;
     SP.i = -1;
@@ -15329,6 +15346,7 @@ var PF = (function(){
     var single = pmSingle(h);
     spAll('.sp-card').forEach(function(card){
       var k = card.dataset.k, c = hcByKey(k);
+      if(k === 'cAsk'){ card.querySelector('.sp-sum').innerHTML = kvHtml(askSum(h)); return; }
       var vis = c && hcVisible(c, h);
       card.hidden = !vis;
       if(!vis) return;
@@ -15430,7 +15448,7 @@ var PF = (function(){
     var any = function(o){ return Object.keys(o || {}).some(function(k){ return o[k]; }); };
     var badField = Object.keys(SP.bad).some(function(k){ return SP.bad[k]; });
     var st = SP.err || any(PSV.failed) ? ['bad', 'Не сохранилось'] : badField || any(PSV.bad) ? ['bad', 'Проверьте отмеченное поле']
-      : SP.t || SP.rt || SP.busy || any(PSV.t) || any(PSV.busy) ? ['busy', 'Сохраняю…'] : ['ok', 'Всё сохранено'];
+      : SP.t || SP.rt || SP.qt || SP.busy || SP.qbusy || any(PSV.t) || any(PSV.busy) ? ['busy', 'Сохраняю…'] : ['ok', 'Всё сохранено'];
     el.textContent = st[1]; el.className = 'sp-saved ' + st[0];
   }
   function spSchedule(){ clearTimeout(SP.t); SP.t = setTimeout(spSaveNow, 700); spState(); }
@@ -15704,6 +15722,104 @@ var PF = (function(){
   SP_SEG.durStep = function(v){ spH().durationStepMin = v === 'studio' ? null : Number(v); spSchedule(); };
   SP_SEG.slotStep = function(v){ spH().slotStepMin = v === 'studio' ? null : Number(v); spSchedule(); };
   SP_SEG.rent = function(v){ ntDraft.mode = v; spReBody('cTime'); spRentSave(); };
+  // ---------- «Вопросы клиенту при брони» (0096) ----------
+  // Тот же список, что CLIENT_QUESTIONS на сервере (lib/client-questions.js). pur — каким целям
+  // вопрос предлагаем сразу (остальное — под «Другие вопросы»), has — без чего он не имеет смысла.
+  var ASK_YN = 'Клиент выбирает «Да» или «Нет».';
+  var CLIENT_QUESTIONS = [
+    {id:'makeup', text:'Нужна ли гримёрка?', def:'req', hint:ASK_YN + ' Вопрос есть, потому что в пространстве отмечена гримёрная.', has:function(h){ return !!h.makeupRoom; }},
+    {id:'shoot', text:'Что снимаете?', pur:['photo'], hint:'Портрет, предметы, видео или другое.'},
+    {id:'cyclorama', text:'Будете снимать на циклораме?', pur:['photo'], hint:ASK_YN + ' Вопрос есть, потому что отмечена циклорама.', has:function(h){ return !!h.whiteBackdrop; }},
+    {id:'light', text:'Нужна ли помощь со светом?', pur:['photo'], hint:ASK_YN},
+    {id:'kids', text:'Сколько будет детей?', pur:['event', 'leisure'], hint:'Клиент указывает число.'},
+    {id:'occasion', text:'Какой повод?', pur:['event', 'leisure'], hint:'День рождения, корпоратив или другое.'},
+    {id:'food', text:'Привезёте свою еду?', pur:['event', 'leisure'], hint:ASK_YN},
+    {id:'host', text:'Будет ли ведущий или аниматор?', pur:['event'], hint:ASK_YN},
+    {id:'decor', text:'Нужно ли время на украшение?', pur:['event'], hint:ASK_YN},
+    {id:'seating', text:'Как расставить места?', pur:['meeting'], hint:'Рядами, за общим столом или свободно.'},
+    {id:'screen', text:'Нужен ли экран?', pur:['meeting'], hint:ASK_YN + ' Вопрос есть, потому что экран входит в аренду.', has:function(h){
+      return activeHallPurposes(h).some(function(p){ return (p.equipment || []).some(function(c){ return ['projector', 'screen', 'tv'].indexOf(c) >= 0; }); }); }},
+    {id:'tea', text:'Нужны ли чай и кофе?', pur:['meeting'], hint:ASK_YN + ' Вопрос есть, потому что на площадке отмечена кухня.', has:function(){ return !!amenitiesDraft.kitchen; }},
+    {id:'car', text:'Приедете на машине?', hint:ASK_YN + ' Вопрос есть, потому что на площадке отмечена парковка.', has:function(){ return amenitiesDraft.parkingAvailable === true; }},
+  ];
+  var ASK_MODES = [['off', 'Скрыт'], ['opt', 'По желанию'], ['req', 'Обязательный']], ASK_OWN_MAX = 5;
+  function askMode(h, q){ var a = (h.clientQuestions || {}).ask || {}; return a[q.id] || q.def || 'off'; }
+  function askOwn(h){ return (h.clientQuestions || {}).own || []; }
+  function askLive(h){ return CLIENT_QUESTIONS.filter(function(q){ return !q.has || q.has(h); }); }
+  function askSum(h){
+    var on = askLive(h).map(function(q){ return { text:q.text, mode:askMode(h, q) }; }).concat(askOwn(h).filter(function(q){ return q.text.trim(); }));
+    var pick = function(m){ return on.filter(function(q){ return q.mode === m; }).map(function(q){ return q.text; }).join(' '); };
+    var req = pick('req'), opt = pick('opt');
+    return !req && !opt ? [['Клиенту', '', 'вопросов нет']] : [['Обязательные', req, 'нет'], ['По желанию', opt, 'нет']];
+  }
+  function askOwnRow(q){
+    return '<div class="sp-row sp-ask" data-row="' + esc(q.id) + '"><div class="sp-c"><div class="sp-ask-own">' +
+        '<input class="sp-in" data-own="' + esc(q.id) + '" value="' + esc(q.text) + '" maxlength="120" placeholder="Например, сколько будет моделей?" aria-label="Текст своего вопроса" autocomplete="off">' +
+        '<button type="button" class="sp-stp" data-sp="askdel" aria-label="Удалить вопрос">×</button></div>' +
+      spSeg('ask', ASK_MODES, q.mode) + '<div class="sp-hint">Клиент отвечает своими словами.</div></div></div>';
+  }
+  function askOwnHtml(h){
+    return askOwn(h).map(askOwnRow).join('') + (askOwn(h).length < ASK_OWN_MAX
+      ? '<div class="sp-row sp-ask"><div class="sp-c"><button type="button" class="sp-btn sm" data-sp="askadd" style="align-self:flex-start">+ Свой вопрос</button></div></div>' : '');
+  }
+  function askNear(h, q){ return !q.pur || activeHallPurposes(h).some(function(p){ return q.pur.indexOf(p.code) >= 0; }); }
+  function askOtherHint(h){
+    var n = askLive(h).filter(function(q){ return !askNear(h, q) && askMode(h, q) !== 'off'; }).length;
+    return n ? 'включено: ' + n : 'не выбраны';
+  }
+  function spAskBody(h){
+    var row = function(q){ return '<div class="sp-row sp-ask" data-row="' + q.id + '"><div class="sp-l">' + esc(q.text) + '</div><div class="sp-c">' +
+      spSeg('ask', ASK_MODES, askMode(h, q)) + '<div class="sp-hint">' + esc(q.hint) + '</div></div></div>'; };
+    var live = askLive(h), other = live.filter(function(q){ return !askNear(h, q); });
+    return live.filter(function(q){ return askNear(h, q); }).map(row).join('') + '<div class="sp-ask-owns">' + askOwnHtml(h) + '</div>' +
+      (other.length ? spMore('ask', 'Другие вопросы', askOtherHint(h), other.map(row).join('')) : '') + spFoot();
+  }
+  function askDraft(){
+    var h = spH(), c = h.clientQuestions || {};
+    return h.clientQuestions = { ask:c.ask || {}, own:c.own || [] };
+  }
+  SP_SEG.ask = function(v, a){
+    var id = a.closest('.sp-row').dataset.row, d = askDraft(), q = d.own.filter(function(x){ return x.id === id; })[0];
+    if(q) q.mode = v; else d.ask[id] = v;
+    var m = a.closest('.sp-more');
+    if(m) m.querySelector('small').textContent = askOtherHint(spH());
+    spAskSchedule();
+  };
+  function spAskText(el){
+    var q = askDraft().own.filter(function(x){ return x.id === el.dataset.own; })[0];
+    if(q){ q.text = el.value; spAskSchedule(); }
+  }
+  function spAskAdd(){
+    var id = 'own_' + Date.now().toString(36);
+    askDraft().own.push({ id:id, text:'', mode:'opt' });
+    spEl('.sp-ask-owns').innerHTML = askOwnHtml(spH());
+    spEl('[data-own="' + id + '"]').focus();
+  }
+  function spAskDel(id){
+    var d = askDraft(); d.own = d.own.filter(function(x){ return x.id !== id; });
+    spEl('.sp-ask-owns').innerHTML = askOwnHtml(spH());
+    spAskSchedule();
+  }
+  function spAskSchedule(){ clearTimeout(SP.qt); SP.qt = setTimeout(spAskSave, 700); SP.qh = spH().id; spState(); }
+  // Вопрос без текста ещё не дописан — не отправляем, он остаётся в карточке.
+  function spAskSave(){
+    clearTimeout(SP.qt); SP.qt = null;
+    if(SP.qbusy){ SP.qagain = true; return; }
+    var id = SP.qh, h = hallsDraft.filter(function(x){ return x.id === id; })[0];
+    if(!h || !id) return;
+    var c = h.clientQuestions || {};
+    SP.qbusy = true; SP.err = ''; spState();
+    api('PUT', '/admin/halls/' + encodeURIComponent(id) + '/questions',
+      { ask:c.ask || {}, own:(c.own || []).filter(function(q){ return q.text.trim(); }) }).then(function(){
+      SP.qbusy = false;
+      if(SP.qagain){ SP.qagain = false; spAskSave(); return; }
+      spRefresh();
+    }, function(e){
+      SP.qbusy = false; SP.qagain = false;
+      SP.err = (e && e.message) || 'нет связи'; spState();
+      var n = spEl('.sp-card.open .sp-note'); if(n) flash(n, 'Не сохранилось: ' + SP.err);
+    });
+  }
   // Перерисовать тело открытой карточки (смена режима) — без анимации.
   function spReBody(k){
     var card = spEl('.sp-card[data-k="' + k + '"]'), h = spH();
@@ -15756,7 +15872,7 @@ var PF = (function(){
   function spSoon(){ if(SP.soon) return; SP.soon = requestAnimationFrame(function(){ SP.soon = 0; spRefresh(); }); }
   var SP_AFTER = { cMedia:function(){ renderHallPhotos(SP.i); }, cWay:spWayAfter, cTime:function(h){ spTimeAfter(h); if(spEl('.sp-card[data-k="cTime"] .hall-purposes')) renderHallPurposes(SP.i); },
     pricing:spPmAfter, eq:spPmAfter, purpose:spPmAfter };
-  var SP_BODY = { cAbout:spAboutBody, cMedia:spMediaBody, cWay:spWayBody, cTime:spTimeBody, pricing:spPmBody('pricing'), eq:spPmBody('eq'), purpose:spPmBody('purpose') };
+  var SP_BODY = { cAbout:spAboutBody, cMedia:spMediaBody, cWay:spWayBody, cTime:spTimeBody, cAsk:spAskBody, pricing:spPmBody('pricing'), eq:spPmBody('eq'), purpose:spPmBody('purpose') };
 
   // ---------- открыть и закрыть карточку ----------
   // Заголовок нажатой карточки остаётся на месте: пока карточки выше сворачиваются,
@@ -15805,6 +15921,7 @@ var PF = (function(){
       // ушли из карточки: несохранённое — сейчас; поля с ошибкой — откатываются к сохранённому
       if(SP.rt) spRentSave();
       if(SP.t) spSaveNow();
+      if(SP.qt) spAskSave();
       var hadBad = card.querySelector('.sp-row.bad');
       if(hadBad){ SP.bad = {}; spState(); }
       var hh = spH(); if(hh && hh.lat == null){ hh.address = null; hh.city = null; }   // адрес без метки не сохраняем
@@ -15857,6 +15974,7 @@ var PF = (function(){
       var d = e.target.dataset || {};
       if(d.nt) return spNtInput(e.target);
       if(d.ns) return spNsInput(e.target);
+      if(d.own) return spAskText(e.target);
       if(d.f) spInput(e.target);
     });
     v.addEventListener('change', function(e){ var d = e.target.dataset || {}; if(d.nt && (e.target.tagName === 'SELECT' || e.target.type === 'checkbox')) spNtInput(e.target); });
@@ -15894,6 +16012,8 @@ var PF = (function(){
         return;
       }
       if(act === 'more') return spMoreToggle(a);
+      if(act === 'askadd') return spAskAdd();
+      if(act === 'askdel') return spAskDel(a.closest('.sp-row').dataset.row);
       if(act === 'sadd'){ (ntDraft.n.seasons = ntDraft.n.seasons || []).push({ name:'', from:'', to:'', wd:null, we:null, min:0 }); spReBody('cTime'); return; }
       if(act === 'sdel'){ ntDraft.n.seasons.splice(+a.dataset.s, 1); spReBody('cTime'); spRentSchedule(); return; }
       if(act === 'seg'){
