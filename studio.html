@@ -3723,12 +3723,11 @@ input.stp-in:focus{background:var(--hover) !important;}
 .nt-d.busy{background:var(--hover);}
 .nt-d.busy .n{color:var(--text-2);text-decoration:line-through;}
 .nt-d.busy .p{opacity:0;}
-.nt-d.mid{background:var(--accent-soft);}
-.nt-d.in,.nt-d.out{background:var(--accent);opacity:1;}
+.nt-d:is(.in,.mid,.out){background:var(--accent);opacity:1;}
 .nt-d.in{border-radius:10px 0 0 10px;}
 .nt-d.out{border-radius:0 10px 10px 0;}
 .nt-d.in.solo{border-radius:10px;}
-.nt-d:is(.in,.out) :is(.n,.p){color:var(--on-accent,#fff);opacity:1;text-decoration:none;}
+.nt-d:is(.in,.mid,.out) :is(.n,.p){color:var(--on-accent,#fff);opacity:1;text-decoration:none;}
 .nt-hint{margin-top:14px;min-height:20px;font-size:13px;line-height:1.5;color:var(--text-2);}
 .nt-hint.warn{color:var(--text);font-weight:500;}
 .nt-times{display:flex;gap:20px;margin-top:14px;padding:14px 0;border:1px solid var(--line);border-width:1px 0;}
