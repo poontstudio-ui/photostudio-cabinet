@@ -8369,6 +8369,7 @@ var PF = (function(){
     more.innerHTML =
       '<div class="who">' + (b.phone ? telHtml(b.phone) : 'Телефона нет') +
         (b.purpose ? ' <span class="muted">· ' + esc(purposeLabel(b.purpose)) + '</span>' : '') + '</div>' +
+      (mkLine(b) ? '<div>Гримёрка: ' + mkLine(b) + '</div>' : '') +
       (b.status === 'pending' && !b.customerTelegramId ? '<div class="muted" style="font-size:var(--fs-xs);margin-top:4px">Клиент без Telegram — ответ ему не уйдёт сам, сообщите по телефону.</div>' : '') +
       (b.customerTgLink ? '<div class="bk-tg">' + tgBtnHtml(b.customerTgLink) + '</div>' : '');
     d.appendChild(mw);
@@ -8622,6 +8623,7 @@ var PF = (function(){
         card.innerHTML = '<div><div class="qb-pend-cap">Ждёт подтверждения</div><div class="qb-pend-n">' + esc(b.name || '—') + '</div>'
           + '<div class="qb-pend-t">' + [hall ? esc(hall) : '', b.date === qbWallClock().date ? '' : esc(dateLabel(b.date)), minLabel(b.start) + '–' + minLabel(b.end), esc(qbHoldLabel(b.holdExpiresAt))].filter(Boolean).join(' · ') + '</div>'
           + (exLine(b) ? '<div class="qb-pend-t">Допы: ' + esc(exLine(b)) + '</div>' : '')
+          + (mkLine(b) ? '<div class="qb-pend-t">Гримёрка: ' + mkLine(b) + '</div>' : '')
           + (b.customerTelegramId ? '' : '<div class="qb-pend-w">Клиент без Telegram — сообщите ответ по телефону' + (b.phone ? ' ' + telHtml(b.phone) : '') + '</div>')
           + '<div class="note"></div></div><div class="qb-pend-b"><button class="btn ghost" type="button" data-a="decline">Отклонить</button><button class="btn primary" type="button" data-a="confirm">Подтвердить</button></div>';
         card.querySelectorAll('[data-a]').forEach(function(btn){
@@ -8988,6 +8990,7 @@ var PF = (function(){
       rows.push(['Гостей', esc(b.people != null ? b.people : '—')]);
       if(b.purpose) rows.push(['Цель', esc(purposeLabel(b.purpose))]);
       if(exLine(b)) rows.push(['Допы', esc(exLine(b))]);
+      if(mkLine(b)) rows.push(['Гримёрка', mkLine(b)]);
       rows.push(['Комментарий', b.comment ? esc(b.comment) : '—']);
       rows.push(['Сумма', esc(b.price) + ' ' + CUR + (b.discountPct ? ' · горящее окно −' + esc(b.discountPct) + '%'
         : b.clientDiscountPct ? ' · личная скидка −' + esc(b.clientDiscountPct) + '%' : '')]);
@@ -9716,6 +9719,8 @@ var PF = (function(){
     QBG.renderBlock();
   }
   // Допы брони одной строкой: «Вспышка, Стул × 2, Свет (2 ч)». Часы — если доп взят не на всю бронь.
+  // Ответ клиента «Нужна ли гримёрка?»; пусто — вопрос не задавали.
+  function mkLine(b){ return b.makeupRoomNeeded == null ? '' : b.makeupRoomNeeded ? 'нужна' : 'не нужна'; }
   function exLine(b){ return (Array.isArray(b.equipment) ? b.equipment : []).map(function(e){ return e.name + (e.qty > 1 ? ' × ' + e.qty : '') + (e.hours ? ' (' + String(e.hours).replace('.', ',') + ' ч)' : ''); }).join(', '); }
   // Допы в брони по звонку. Доп один на все пространства, поэтому сколько свободно —
   // спрашиваем сервер на выбранное время (QP.free); бронь с занятым допом он не примет.
