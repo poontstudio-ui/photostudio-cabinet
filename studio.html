@@ -1452,7 +1452,7 @@ var EP = (function(){
   .hg-v .hg-s1{padding-right:6px;}
   .hg-v .hg-day{text-align:center;} .hg-v .hg-hr{text-align:right;}
   .hg-ctl{display:flex;justify-content:center;align-items:center;}
-  /* Тон — мягкий (дневной плотнее, см. ниже), а не сплошной
+  /* Тон — приглушённый (--hg-on), а не сплошной
      акцент: сетка большая, сплошная синяя заливка перекрикивала всю страницу.
      Флажки — уменьшенная копия .chk: та же рамка и галочка, но светлые. */
   .hg-cb{position:relative;width:14px;height:14px;padding:0;border:1.5px solid var(--line-strong);border-radius:4px;background:var(--surface);cursor:pointer;touch-action:manipulation;}
@@ -1462,13 +1462,13 @@ var EP = (function(){
   .hg-cb[aria-checked="mixed"]::after{content:'';position:absolute;left:2.5px;top:4.75px;width:6px;height:1.5px;background:var(--accent);border-radius:1px;}
   .hg-cell{width:100%;aspect-ratio:1;min-height:20px;padding:0;border:none;border-radius:5px;background:var(--bg);cursor:pointer;touch-action:manipulation;transition:background .1s;}
   .hg-v .hg-cell{aspect-ratio:auto;height:26px;}
-  .hg-cell[aria-checked="true"]{background:var(--accent-soft);}
+  /* Общий мягкий тон --accent-soft почти сливается с пустой клеткой (1,1–1,3:1),
+     поэтому рабочий час плотнее: не ниже 3:1 к пустой, но мягче сплошного акцента. */
+  .hg{--hg-on:color-mix(in srgb, var(--accent) 56%, var(--surface));--hg-on-hover:color-mix(in srgb, var(--accent) 68%, var(--surface));}
+  :root[data-theme="dark"] .hg{--hg-on:color-mix(in srgb, var(--accent) 42%, var(--surface));--hg-on-hover:color-mix(in srgb, var(--accent) 54%, var(--surface));}
+  .hg-cell[aria-checked="true"]{background:var(--hg-on);}
   .hg-cell:hover{background:var(--hover);}
-  .hg-cell[aria-checked="true"]:hover{background:var(--accent-soft-2);}
-  /* Днём мягкий тон почти сливается с пустой клеткой (1,1:1), поэтому рабочий
-     час плотнее: не ниже 3:1 к пустой, но всё ещё мягче сплошного акцента. */
-  :root:not([data-theme="dark"]) .hg-cell[aria-checked="true"]{background:color-mix(in srgb, var(--accent) 56%, var(--surface));}
-  :root:not([data-theme="dark"]) .hg-cell[aria-checked="true"]:hover{background:color-mix(in srgb, var(--accent) 68%, var(--surface));}
+  .hg-cell[aria-checked="true"]:hover{background:var(--hg-on-hover);}
   .hg-cell:focus-visible,.hg-cb:focus-visible{outline:2px solid var(--blue);outline-offset:2px;}
   .hg-sum{margin-top:12px;font-size:var(--fs-sm);color:var(--text-2);}
   .hg-wrap{padding-top:6px;}
