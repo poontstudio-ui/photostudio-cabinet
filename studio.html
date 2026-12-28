@@ -5604,12 +5604,42 @@ var PF = (function(){
       {f:'elevator',label:'Лифт'},{f:'heating',label:'Отопление'},
       {f:'onSiteManager',label:'Администратор на площадке'},
     ]},
-    {title:'Правила — что можно', items:[
-      {f:'allowPets',label:'С животными'},{f:'allowKids',label:'С детьми'},
-      {f:'allowNsfw',label:'Ню / 18+'},{f:'allowVideo',label:'Видеосъёмка'},
-      {f:'allowSmokeMachine',label:'Дым-машина'},{f:'allowCatering',label:'Кейтеринг / еда'},
-    ]},
   ];
+  // Правила посещения (0093): на каждый пункт — явный ответ. Пункт без ответа
+  // клиенту не показываем: «не заполнено» — это не «нельзя». Коды и порядок — как в
+  // VISIT_RULES на сервере (lib/rules.js).
+  var VR_YAN = [['yes','Можно'],['ask','По согласованию'],['no','Нельзя']];
+  var VISIT_RULES = [
+    {f:'kids',label:'Дети',opts:[['yes','Можно'],['adults','Только со взрослыми'],['no','Нельзя']]},
+    {f:'pets',label:'Животные',opts:VR_YAN},
+    {f:'shoes',label:'Обувь',opts:[['any','Можно в уличной'],['change','Нужна сменная'],['covers','Бахилы на месте']]},
+    {f:'smoking',label:'Курение',opts:[['no','Нельзя'],['area','В отведённом месте']]},
+    {f:'food',label:'Своя еда и кейтеринг',opts:VR_YAN},
+    {f:'alcohol',label:'Алкоголь',opts:VR_YAN},
+    {f:'music',label:'Громкая музыка',opts:[['yes','Можно'],['until','До определённого часа'],['no','Нельзя']]},
+    {f:'mess',label:'Конфетти, блёстки, краски',opts:[['yes','Можно'],['fee','С оплатой уборки'],['no','Нельзя']]},
+    {f:'fire',label:'Свечи, открытый огонь, дым-машина',opts:VR_YAN},
+  ];
+  function visitAnswers(){
+    var r = amenitiesDraft.visitRules || {};
+    return VISIT_RULES.filter(function(x){ return r[x.f]; }).map(function(x){
+      var o = x.opts.filter(function(o){ return o[0] === r[x.f]; })[0];
+      return x.label + ': ' + (r[x.f] === 'until' ? 'до ' + r.musicUntil : o ? o[1].toLowerCase() : '');
+    });
+  }
+  // Собираем заново в порядке словаря — так же отвечает сервер, и сравнение
+  // черновика с сохранённым не видит ложной разницы.
+  function setVisitRule(f, v){
+    var cur = Object.assign({}, amenitiesDraft.visitRules), out = {};
+    cur[f] = v;
+    VISIT_RULES.forEach(function(x){
+      if(!cur[x.f]) return;
+      out[x.f] = cur[x.f];
+      if(x.f === 'music' && cur.music === 'until') out.musicUntil = cur.musicUntil || '23:00';
+    });
+    if(cur.other) out.other = cur.other;
+    amenitiesDraft.visitRules = out;
+  }
   // Варианты парковки (0041): их может быть несколько сразу — свой двор
   // бесплатно И бесплатная улица рядом, поэтому набор, а не выбор одного.
   var PARKING_OPTS = [
@@ -11865,7 +11895,7 @@ var PF = (function(){
     {key:'parking', title:'Парковка', need:'rec',
       done:function(){ return amenitiesDraft.parkingAvailable === true || amenitiesDraft.parkingAvailable === false; }},
     {key:'visitRules', title:'Правила посещения', need:'rec',
-      done:function(){ return STUDIO_AMENITY_GROUPS[1].items.some(function(x){ return amenitiesDraft[x.f]; }) || amenitiesDraft.hasVideoSurveillance === true; }},
+      done:function(){ return Object.keys(amenitiesDraft.visitRules || {}).length > 0 || amenitiesDraft.hasVideoSurveillance === true; }},
   ];
   function secNeed(sec, obj){ return typeof sec.need === 'function' ? sec.need(obj) : sec.need; }
   function secState(sec, obj){
@@ -12008,8 +12038,8 @@ var PF = (function(){
         return kvHtml([['Парковка', park, 'не указано — клиенты часто спрашивают'],
           ['Варианты', a.parkingAvailable === true ? clip(opts.join(', '), 160) : '', a.parkingAvailable === true ? 'не отмечены' : '—']]);
       case 'visitRules':
-        var pol = STUDIO_AMENITY_GROUPS[1].items.filter(function(x){ return amenitiesDraft[x.f]; }).map(function(x){ return x.label.toLowerCase(); });
-        return kvHtml([['Можно', clip(pol.join(', '), 160), 'ничего не отмечено'],
+        return kvHtml([['Правила', clip(visitAnswers().join('; '), 260), 'не указаны — клиент их не увидит'],
+          ['Другие правила', clip((amenitiesDraft.visitRules || {}).other || '', 160), 'нет'],
           ['Видеозапись', amenitiesDraft.hasVideoSurveillance ? 'ведётся' : 'нет']]);
       case 'studioHours':
         var own = hallsDraft.filter(function(h){ return Array.isArray(h.hours); }).map(function(h){ return h.title || h.name; });
@@ -14847,7 +14877,7 @@ var PF = (function(){
     var h = wzHall();
     $('wzBody').innerHTML =
       frow('Правила', frArea('wzAboutRules', h.aboutRules, 3, ' maxlength="1000" placeholder="Сменная обувь, еда только на кухне, без конфетти"'), { forId:'wzAboutRules',
-        hint:'животные, дети, 18+ — в разделе «Площадка»' });
+        hint:'только для этого пространства; общие правила — в разделе «Площадка»' });
   };
   WZ_SAVERS.rules = function(){
     var h = wzHall();
@@ -15042,12 +15072,42 @@ var PF = (function(){
   };
   WZ_RENDERERS.visitRules = function(){
     $('wzBody').innerHTML =
-      frow('Что можно', '<div class="check-grid">' + STUDIO_AMENITY_GROUPS[1].items.map(function(a){ return checkHtml('data-am', a.f, a.label, amenitiesDraft[a.f]); }).join('') + '</div>',
-        { hint:'Клиент видит это до брони — в разделе «Правила» пространства' }) +
+      '<div class="fr-note" style="margin-bottom:14px">Клиент видит ответы до брони, в разделе «Правила» пространства. Пункт без ответа не показывается; чтобы снять ответ, нажмите на него ещё раз.</div>' +
+      VISIT_RULES.map(function(x){
+        return frow(x.label, frSeg('wzVr_' + x.f, x.opts, (amenitiesDraft.visitRules || {})[x.f]) +
+          (x.f === 'music' ? '<div id="wzMusicWrap" class="fr-more" hidden><span class="nt-line">до <select class="fr-in fr-sel" id="wzMusicUntil" aria-label="До какого часа можно громкую музыку"></select></span></div>' : ''));
+      }).join('') +
+      frow('Другие правила', frArea('wzVisitOther', (amenitiesDraft.visitRules || {}).other, 3, ' maxlength="1000" placeholder="Например: мебель вернуть на место, не крепить декор к стенам"'),
+        { forId:'wzVisitOther', hint:'Общие для всей площадки' }) +
       frow('Видеонаблюдение', '<span class="seg fr-seg" id="wzVideoYesNo"></span>' +
         '<div id="wzVideoWrap" class="fr-more" hidden>' +
           frArea('wzVideoText', amenitiesDraft.aboutVideoSurveillance, 2, ' maxlength="1000" placeholder="Где камеры, как долго хранится запись" aria-label="Пояснение"') +
         '</div>', { hint:'Ведётся ли видеозапись на площадке' });
+    function syncVisit(){
+      var r = amenitiesDraft.visitRules || {};
+      VISIT_RULES.forEach(function(x){
+        $('wzVr_' + x.f).querySelectorAll('button').forEach(function(btn){
+          var on = btn.dataset.v === r[x.f];
+          btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on);
+        });
+      });
+      $('wzMusicWrap').hidden = r.music !== 'until';
+      // С 18:00 до 06:00; время из базы, которого нет в списке, не теряем.
+      var cur = r.musicUntil || '23:00', times = [];
+      for(var m = 1080; m <= 1800; m += 30) times.push(ntHm(m % 1440));
+      if(times.indexOf(cur) < 0) times.unshift(cur);
+      $('wzMusicUntil').innerHTML = times.map(function(t){ return '<option' + (t === cur ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('');
+    }
+    VISIT_RULES.forEach(function(x){
+      $('wzVr_' + x.f).addEventListener('click', function(e){
+        var btn = e.target.closest('button[data-v]'); if(!btn) return;
+        setVisitRule(x.f, (amenitiesDraft.visitRules || {})[x.f] === btn.dataset.v ? null : btn.dataset.v);
+        syncVisit();
+      });
+    });
+    syncVisit();
+    $('wzMusicUntil').addEventListener('change', function(){ setVisitRule('musicUntil', this.value); });
+    $('wzVisitOther').addEventListener('input', function(){ setVisitRule('other', this.value.trim()); });
     var vyn = $('wzVideoYesNo');
     function syncVideoWrap(){ $('wzVideoWrap').hidden = amenitiesDraft.hasVideoSurveillance !== true; }
     function renderVideoYn(){
@@ -15063,9 +15123,6 @@ var PF = (function(){
     }
     renderVideoYn(); syncVideoWrap();
     $('wzVideoText').addEventListener('input', function(){ amenitiesDraft.aboutVideoSurveillance = this.value; });
-    $('wzBody').querySelectorAll('input[data-am]').forEach(function(inp){
-      inp.addEventListener('change', function(){ amenitiesDraft[inp.dataset.am] = inp.checked; });
-    });
   };
   WZ_RENDERERS.amenities = function(){
     $('wzBody').innerHTML =
@@ -15521,7 +15578,7 @@ var PF = (function(){
     var main =
       spRow('Как пройти', spArea('aboutAccess', h.aboutAccess, { rows:3, max:1000, ph:'Этаж, куда поворачивать, домофон, кому звонить' }), { forId:'sp_aboutAccess', f:'aboutAccess' }) +
       spRow('Правила', spArea('aboutRules', h.aboutRules, { rows:3, max:1000, ph:'Сменная обувь, еда только на кухне, без конфетти' }),
-        { forId:'sp_aboutRules', f:'aboutRules', hint:'Животные, дети, 18+ — в разделе «Площадка».' });
+        { forId:'sp_aboutRules', f:'aboutRules', hint:'Только для этого пространства. Общие правила — в разделе «Площадка».' });
     var more =
       spRow('Адрес', spSeg('loc', [['studio', 'Как у площадки'], ['own', 'Свой адрес']], own ? 'own' : 'studio') +
         '<div class="sp-hint">Адрес площадки: ' + esc(studioAddr) + '</div>' +
