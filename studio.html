@@ -5606,7 +5606,7 @@ var PF = (function(){
     ]},
     {title:'Правила — что можно', items:[
       {f:'allowPets',label:'С животными'},{f:'allowKids',label:'С детьми'},
-      {f:'allowNsfw',label:'Ню / 18+'},{f:'allowVideo',label:'Видеосъёмка'},
+      {f:'allowVideo',label:'Видеосъёмка'},
       {f:'allowSmokeMachine',label:'Дым-машина'},{f:'allowCatering',label:'Кейтеринг / еда'},
     ]},
   ];
@@ -14847,7 +14847,7 @@ var PF = (function(){
     var h = wzHall();
     $('wzBody').innerHTML =
       frow('Правила', frArea('wzAboutRules', h.aboutRules, 3, ' maxlength="1000" placeholder="Сменная обувь, еда только на кухне, без конфетти"'), { forId:'wzAboutRules',
-        hint:'животные, дети, 18+ — в разделе «Площадка»' });
+        hint:'животные, дети, видеосъёмка — в разделе «Площадка»' });
   };
   WZ_SAVERS.rules = function(){
     var h = wzHall();
@@ -15521,7 +15521,7 @@ var PF = (function(){
     var main =
       spRow('Как пройти', spArea('aboutAccess', h.aboutAccess, { rows:3, max:1000, ph:'Этаж, куда поворачивать, домофон, кому звонить' }), { forId:'sp_aboutAccess', f:'aboutAccess' }) +
       spRow('Правила', spArea('aboutRules', h.aboutRules, { rows:3, max:1000, ph:'Сменная обувь, еда только на кухне, без конфетти' }),
-        { forId:'sp_aboutRules', f:'aboutRules', hint:'Животные, дети, 18+ — в разделе «Площадка».' });
+        { forId:'sp_aboutRules', f:'aboutRules', hint:'Животные, дети, видеосъёмка — в разделе «Площадка».' });
     var more =
       spRow('Адрес', spSeg('loc', [['studio', 'Как у площадки'], ['own', 'Свой адрес']], own ? 'own' : 'studio') +
         '<div class="sp-hint">Адрес площадки: ' + esc(studioAddr) + '</div>' +
