@@ -10870,7 +10870,6 @@ var PF = (function(){
     if(!list.length) return;
     var due = list.filter(function(d){ return !d.settledAt; });
     var done = list.filter(function(d){ return d.settledAt; });
-    var proposed = due.filter(function(d){ return !d.confirmedAt; });
     var sum = function(a){ return Math.round(a.reduce(function(s, d){ return s + d.amount; }, 0)); };
     var total = sum(due);
     var el = function(tag, cls, text){ var e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
@@ -10883,12 +10882,11 @@ var PF = (function(){
       tx.appendChild(el('div', 'cl-debt-total', total + ' ' + CUR));
       // Платформа деньги не принимает и сама ничего не требует: по правилам студии
       // она лишь предлагает сумму, а решает владелец.
-      if(proposed.length) tx.appendChild(el('div', 'cl-debt-hint',
-        (proposed.length === due.length ? 'Посчитан по правилам площадки.' : sum(proposed) + ' ' + CUR + ' посчитаны по правилам площадки.') + ' Подтвердите оплату или спишите.'));
+      tx.appendChild(el('div', 'cl-debt-hint', 'Посчитан по правилам площадки. Подтвердите оплату или спишите.'));
       head.appendChild(tx);
       if(due.length > 1){
         var acts = el('div', 'cl-debt-b');
-        acts.appendChild(btn('Подтвердить оплату всего долга', 'cl-act', function(){
+        acts.appendChild(btn('Подтвердить всю оплату', 'cl-act', function(){
           if(!confirm('Клиент оплатил весь долг — ' + total + ' ' + CUR + '?')) return;
           clSettleDebt(null, 'paid', acts);
         }));
