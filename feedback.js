@@ -279,33 +279,42 @@
     if (was) node.style.setProperty('position', was, prio); else node.style.removeProperty('position');
     return shift;
   }
+  // Что видно на экране в момент нажатия. Снимок готовится пару секунд, а клавиатура за это время
+  // прокручивает страницу — поэтому положение запоминаем сразу и дальше берём только отсюда.
+  function viewNow() {
+    var v = { w: innerWidth, h: innerHeight, x: scrollX, y: scrollY, stuck: new Map() };
+    if (v.x || v.y) Array.prototype.forEach.call(document.body.querySelectorAll('*'), function (n) {
+      if (/sticky/.test(getComputedStyle(n).position)) v.stuck.set(n, stickyShift(n));
+    });
+    return v;
+  }
   // Прокрученная страница сдвигается на снимке целиком, а закреплённое на экране должно остаться на месте.
-  function keepPinned(clone, stickies) {
-    if (!scrollX && !scrollY) return;
+  function keepPinned(clone, stickies, view) {
+    if (!view.x && !view.y) return;
     var stuck = [];
     Array.prototype.forEach.call(clone.querySelectorAll('*'), function (n) {
       var pos = n.style && n.style.position;
       if (pos === 'fixed') {
         for (var p = n.parentElement; p && p !== clone; p = p.parentElement) if (p.style.position === 'fixed') return;
-        n.style.setProperty('translate', scrollX + 'px ' + scrollY + 'px');
+        n.style.setProperty('translate', view.x + 'px ' + view.y + 'px');
       } else if (/sticky/.test(pos)) stuck.push(n);
     });
     if (stuck.length !== stickies.length) return;
     stuck.forEach(function (n, i) {
-      var shift = stickyShift(stickies[i]);
-      if (shift === null) return;
+      var shift = view.stuck.get(stickies[i]);
+      if (shift == null) return;
       n.style.position = 'relative';
       n.style.inset = 'auto';
       n.style.top = shift + 'px';
     });
   }
   // Видимая часть страницы, JPEG не шире 1280px. Делается, пока окно уже открыто (окно в снимок не попадает).
-  function captureScreen() {
+  function captureScreen(view) {
     // Шрифты ждём не дольше 4 секунд: снимок с системным шрифтом лучше, чем никакого.
     var fonts = withTimeout(fontCss(), 4000).catch(function () { return ''; });
     return withTimeout(Promise.all([loadLib(), fonts]).then(function (got) {
       var lib = got[0], css = got[1];
-      var w = innerWidth, h = innerHeight;
+      var w = view.w, h = view.h;
       var bg = getComputedStyle(document.body).backgroundColor;
       if (!bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') bg = getComputedStyle(document.documentElement).backgroundColor;
       var texts = [], stickies = [];
@@ -321,14 +330,14 @@
         timeout: 2500,
         autoDestruct: true,
         // margin: библиотека снимает отступы с body, и браузер возвращал свои 8px — снимок съезжал вправо и вниз.
-        style: { margin: '0', transform: 'translate(' + (-scrollX) + 'px,' + (-scrollY) + 'px)', transformOrigin: '0 0' },
+        style: { margin: '0', transform: 'translate(' + (-view.x) + 'px,' + (-view.y) + 'px)', transformOrigin: '0 0' },
         filter: function (node) {
           if (node.classList && node.classList.contains('pfb-root')) return false;
           if (node.nodeType === 3) texts.push(node);
           else if (node.nodeType === 1 && /sticky/.test(getComputedStyle(node).position)) stickies.push(node);
           return true;
         },
-        onCloneNode: function (clone) { keepLines(clone, texts); keepPinned(clone, stickies); },
+        onCloneNode: function (clone) { keepLines(clone, texts); keepPinned(clone, stickies, view); },
         // Safari показывает вложенный шрифт не с первой отрисовки: библиотека перерисует ещё несколько раз.
         onCreateForeignObjectSvg: function () { if (css) ctx.drawImageCount = Math.max(ctx.drawImageCount, 3); },
       }).then(function (c) { ctx = c; return lib.domToDataUrl(c); });
@@ -487,10 +496,11 @@
   function open() {
     if (state) return;
     haptic('light');
+    var view = viewNow();
     showSheet(context());
     var s = state;
     s.shotState = 'pending';
-    s.shotPromise = captureScreen().then(function (shot) {
+    s.shotPromise = captureScreen(view).then(function (shot) {
       if (!shot || dataUrlBytes(shot) > 1.4 * 1024 * 1024) throw new Error(shot ? 'снимок слишком большой' : 'пустой снимок');
       if (state !== s || s.shotState === 'own') return;
       s.shot = shot;
