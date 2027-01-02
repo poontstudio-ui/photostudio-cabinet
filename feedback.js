@@ -366,7 +366,7 @@
     '.pfb-back{position:fixed;inset:0;z-index:2147483001;background:rgba(10,12,16,.45);display:flex;align-items:flex-end;justify-content:center;animation:pfb-fade .15s ease}',
     '@media(min-width:640px){.pfb-back{align-items:center}}',
     '@keyframes pfb-fade{from{opacity:0}}',
-    '.pfb-sheet{width:100%;max-width:440px;max-height:92vh;overflow:auto;background:var(--pfb-surface);color:var(--pfb-text);border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 40px rgba(0,0,0,.25);animation:pfb-up .2s ease}',
+    '.pfb-sheet{width:100%;max-width:440px;max-height:min(92vh,100%);overflow:auto;overscroll-behavior:contain;background:var(--pfb-surface);color:var(--pfb-text);border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 40px rgba(0,0,0,.25);animation:pfb-up .2s ease}',
     '@media(min-width:640px){.pfb-sheet{border-radius:18px}}',
     '@keyframes pfb-up{from{transform:translateY(24px);opacity:.6}}',
     '.pfb-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:4px}',
@@ -383,7 +383,7 @@
     '.pfb-rec-text span{color:var(--pfb-text2);font-size:12.5px}',
     '.pfb-rec audio{width:100%;height:36px;margin-top:6px}',
     '.pfb-link{border:0;background:none;color:var(--pfb-accent);font:inherit;font-size:12.5px;padding:4px 0;cursor:pointer}',
-    '.pfb-text{width:100%;min-height:84px;resize:vertical;border:1px solid var(--pfb-line);border-radius:14px;padding:11px 12px;font:inherit;font-size:15px;line-height:1.4;color:var(--pfb-text);background:var(--pfb-surface2);outline:none}',
+    '.pfb-text{width:100%;min-height:84px;resize:vertical;border:1px solid var(--pfb-line);border-radius:14px;padding:11px 12px;font:inherit;font-size:16px;line-height:1.4;color:var(--pfb-text);background:var(--pfb-surface2);outline:none}', // меньше 16px Safari на iPhone приближает страницу
     '.pfb-text:focus{border-color:var(--pfb-accent)}',
     '.pfb-shot{display:flex;align-items:center;gap:10px;margin:10px 0 0;font-size:13.5px;color:var(--pfb-text2);cursor:pointer}',
     '.pfb-shot img{width:44px;height:60px;object-fit:cover;object-position:top;border-radius:6px;border:1px solid var(--pfb-line);flex:none}',
@@ -487,6 +487,9 @@
   function open() {
     if (state) return;
     haptic('light');
+    // Курсор остался в поле страницы — клавиатура не убралась бы и закрыла окно.
+    var a = document.activeElement;
+    if (a && a !== document.body && a.blur) a.blur();
     showSheet(context());
     var s = state;
     s.shotState = 'pending';
@@ -515,6 +518,30 @@
     renderForm();
     back.addEventListener('click', function (e) { if (e.target === back) close(); });
     document.addEventListener('keydown', onKey);
+    if (window.visualViewport) {
+      visualViewport.addEventListener('resize', onViewResize);
+      visualViewport.addEventListener('scroll', fitSheet);
+      fitSheet();
+    }
+  }
+
+  // Клавиатура на iPhone ложится поверх страницы и закрывает низ окна. Держим окно в видимой
+  // части экрана (так же устроено окно допов); затемнение остаётся на весь экран.
+  function fitSheet() {
+    var v = window.visualViewport;
+    if (!state || !v) return;
+    var on = v.scale <= 1.01, b = state.back;   // страницу приблизили пальцами — не двигаем
+    b.style.paddingTop = on ? Math.max(0, v.offsetTop) + 'px' : '';
+    b.style.paddingBottom = on ? Math.max(0, b.offsetHeight - v.offsetTop - v.height) + 'px' : '';
+  }
+  // Клавиатура поднялась — окно стало ниже: прокручиваем его так, чтобы поле было видно целиком.
+  function onViewResize() {
+    fitSheet();
+    var a = document.activeElement;
+    if (!state || !a || a.tagName !== 'TEXTAREA' || !state.sheet.contains(a)) return;
+    var t = a.getBoundingClientRect(), s = state.sheet.getBoundingClientRect(), gap = 12;
+    if (t.bottom > s.bottom - gap) state.sheet.scrollTop += Math.min(t.bottom - s.bottom + gap, t.top - s.top - gap);
+    else if (t.top < s.top + gap) state.sheet.scrollTop += t.top - s.top - gap;
   }
 
   function onKey(e) { if (e.key === 'Escape') close(); }
@@ -525,6 +552,10 @@
     if (state.audio && state.audio.url) URL.revokeObjectURL(state.audio.url);
     state.back.remove();
     document.removeEventListener('keydown', onKey);
+    if (window.visualViewport) {
+      visualViewport.removeEventListener('resize', onViewResize);
+      visualViewport.removeEventListener('scroll', fitSheet);
+    }
     state = null;
   }
 
