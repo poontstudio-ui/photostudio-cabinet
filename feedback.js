@@ -208,23 +208,130 @@
   function withTimeout(p, ms) {
     return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, ms); })]);
   }
+  // Шрифты страницы для снимка. Снимок рисуется отдельной картинкой, ей шрифты страницы недоступны:
+  // без них текст шёл системным шрифтом, оказывался шире и обрезался («52 м²» → «52»).
+  // Берём файлы Google Fonts (уже в кэше браузера), только латиницу и кириллицу.
+  var fontPromise = null;
+  function fontCss() {
+    if (!fontPromise) fontPromise = loadFontCss().catch(function () { fontPromise = null; return ''; });
+    return fontPromise;
+  }
+  function loadFontCss() {
+    var links = Array.prototype.slice.call(document.querySelectorAll('link[rel="stylesheet"][href^="https://fonts.googleapis.com/"]'));
+    return Promise.all(links.map(function (l) {
+      return origFetch.call(window, l.href).then(function (r) { if (!r.ok) throw new Error('fonts'); return r.text(); });
+    })).then(function (css) {
+      var files = {};
+      (css.join('\n').match(/@font-face\s*{[^}]*}/g) || []).forEach(function (face) {
+        if (/unicode-range/.test(face) && !/U\+0000-00FF|U\+0400-045F/i.test(face)) return;
+        var url = (face.match(/url\(["']?(https:[^)"']+)/) || [])[1];
+        if (!url) return;
+        var w = Number((face.match(/font-weight:\s*(\d+)/) || [])[1]) || 400;
+        // Один файл на несколько толщин (переменный шрифт) вкладываем один раз.
+        var f = files[url] || (files[url] = { face: face, min: w, max: w });
+        f.min = Math.min(f.min, w);
+        f.max = Math.max(f.max, w);
+      });
+      return Promise.all(Object.keys(files).map(function (url) {
+        return origFetch.call(window, url).then(function (r) { if (!r.ok) throw new Error('font'); return r.blob(); }).then(blobToBase64).then(function (b64) {
+          var f = files[url];
+          return f.face.replace(url, 'data:font/woff2;base64,' + b64)
+            .replace(/font-weight:[^;]+;/, 'font-weight: ' + (f.min === f.max ? f.min : f.min + ' ' + f.max) + ';');
+        });
+      }));
+    }).then(function (faces) { return faces.join('\n'); });
+  }
+  // Строка, которая на экране помещается в одну линию, и на снимке не должна переноситься:
+  // перенесённый хвост уходит за край блока. Страховка на случай, если шрифт не загрузился.
+  function oneLine(text) {
+    var p = text.parentElement;
+    if (!p || !/\S/.test(text.data) || !(p instanceof HTMLElement) || /^(TEXTAREA|OPTION|TITLE)$/.test(p.tagName)) return false;
+    var r = document.createRange();
+    r.selectNodeContents(text);
+    var rects = r.getClientRects();
+    if (!rects.length || getComputedStyle(p).whiteSpace !== 'normal') return false;
+    for (var i = 1; i < rects.length; i++) if (Math.abs(rects[i].top - rects[0].top) > 2) return false;
+    return true;
+  }
+  function keepLines(clone, texts) {
+    var walker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
+    var copies = [];
+    while (walker.nextNode()) copies.push(walker.currentNode);
+    if (copies.length !== texts.length) return;
+    copies.forEach(function (copy, i) {
+      if (copy.data !== texts[i].data || !oneLine(texts[i])) return;
+      var span = document.createElement('span');
+      span.style.whiteSpace = 'nowrap';
+      copy.parentNode.replaceChild(span, copy);
+      span.appendChild(copy);
+    });
+  }
+  // «Липкая» шапка: на сколько прокрутка страницы сдвинула её с обычного места. Внутри прокручиваемых
+  // блоков не считаем (null): на снимке они в начальном положении.
+  function stickyShift(node) {
+    for (var p = node.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (getComputedStyle(p).overflowY !== 'visible') return null;
+    }
+    var top = node.getBoundingClientRect().top;
+    var was = node.style.getPropertyValue('position'), prio = node.style.getPropertyPriority('position');
+    node.style.setProperty('position', 'static', 'important');
+    var shift = top - node.getBoundingClientRect().top;
+    if (was) node.style.setProperty('position', was, prio); else node.style.removeProperty('position');
+    return shift;
+  }
+  // Прокрученная страница сдвигается на снимке целиком, а закреплённое на экране должно остаться на месте.
+  function keepPinned(clone, stickies) {
+    if (!scrollX && !scrollY) return;
+    var stuck = [];
+    Array.prototype.forEach.call(clone.querySelectorAll('*'), function (n) {
+      var pos = n.style && n.style.position;
+      if (pos === 'fixed') {
+        for (var p = n.parentElement; p && p !== clone; p = p.parentElement) if (p.style.position === 'fixed') return;
+        n.style.setProperty('translate', scrollX + 'px ' + scrollY + 'px');
+      } else if (/sticky/.test(pos)) stuck.push(n);
+    });
+    if (stuck.length !== stickies.length) return;
+    stuck.forEach(function (n, i) {
+      var shift = stickyShift(stickies[i]);
+      if (shift === null) return;
+      n.style.position = 'relative';
+      n.style.inset = 'auto';
+      n.style.top = shift + 'px';
+    });
+  }
   // Видимая часть страницы, JPEG не шире 1280px. Делается, пока окно уже открыто (окно в снимок не попадает).
   function captureScreen() {
-    return withTimeout(loadLib().then(function (lib) {
+    // Шрифты ждём не дольше 4 секунд: снимок с системным шрифтом лучше, чем никакого.
+    var fonts = withTimeout(fontCss(), 4000).catch(function () { return ''; });
+    return withTimeout(Promise.all([loadLib(), fonts]).then(function (got) {
+      var lib = got[0], css = got[1];
       var w = innerWidth, h = innerHeight;
       var bg = getComputedStyle(document.body).backgroundColor;
       if (!bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') bg = getComputedStyle(document.documentElement).backgroundColor;
-      return lib.domToJpeg(document.body, {
+      var texts = [], stickies = [];
+      var ctx = null;
+      return lib.createContext(document.body, {
+        type: 'image/jpeg',
         quality: 0.72,
         width: w,
         height: h,
         scale: Math.min(window.devicePixelRatio || 1, 2, 1280 / w),
         backgroundColor: bg && bg !== 'rgba(0, 0, 0, 0)' ? bg : '#ffffff',
-        font: false,
+        font: css ? { cssText: css } : false,
         timeout: 2500,
-        style: { transform: 'translate(' + (-scrollX) + 'px,' + (-scrollY) + 'px)', transformOrigin: '0 0' },
-        filter: function (node) { return !(node.classList && node.classList.contains('pfb-root')); },
-      });
+        autoDestruct: true,
+        // margin: библиотека снимает отступы с body, и браузер возвращал свои 8px — снимок съезжал вправо и вниз.
+        style: { margin: '0', transform: 'translate(' + (-scrollX) + 'px,' + (-scrollY) + 'px)', transformOrigin: '0 0' },
+        filter: function (node) {
+          if (node.classList && node.classList.contains('pfb-root')) return false;
+          if (node.nodeType === 3) texts.push(node);
+          else if (node.nodeType === 1 && /sticky/.test(getComputedStyle(node).position)) stickies.push(node);
+          return true;
+        },
+        onCloneNode: function (clone) { keepLines(clone, texts); keepPinned(clone, stickies); },
+        // Safari показывает вложенный шрифт не с первой отрисовки: библиотека перерисует ещё несколько раз.
+        onCreateForeignObjectSvg: function () { if (css) ctx.drawImageCount = Math.max(ctx.drawImageCount, 3); },
+      }).then(function (c) { ctx = c; return lib.domToDataUrl(c); });
     }), 15000);
   }
   function dataUrlBytes(u) { var i = u.indexOf(','); return Math.floor((u.length - i - 1) * 3 / 4); }
